@@ -3,9 +3,11 @@ import {
   BarChart3,
   Bot,
   CalendarClock,
+  ClipboardCheck,
   Languages,
   Monitor,
   Moon,
+  Search,
   Sun,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -185,6 +187,54 @@ export function MorePage() {
               </span>
               <span className="block text-xs text-[var(--text-muted)]">
                 {t('more.weeklyPlanCardDescription')}
+              </span>
+            </span>
+          </span>
+          <ArrowRight
+            className="h-4 w-4 shrink-0 text-[var(--text-muted)] rtl:rotate-180"
+            aria-hidden={true}
+          />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate('assessments')}
+          className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3 text-start hover:border-[var(--brand-primary)]"
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand-text)]">
+              <ClipboardCheck className="h-5 w-5" aria-hidden={true} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-[var(--text-primary)]">
+                {t('more.assessmentsCardTitle')}
+              </span>
+              <span className="block text-xs text-[var(--text-muted)]">
+                {t('more.assessmentsCardDescription')}
+              </span>
+            </span>
+          </span>
+          <ArrowRight
+            className="h-4 w-4 shrink-0 text-[var(--text-muted)] rtl:rotate-180"
+            aria-hidden={true}
+          />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate('search')}
+          className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3 text-start hover:border-[var(--brand-primary)]"
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand-text)]">
+              <Search className="h-5 w-5" aria-hidden={true} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-[var(--text-primary)]">
+                {t('more.searchCardTitle')}
+              </span>
+              <span className="block text-xs text-[var(--text-muted)]">
+                {t('more.searchCardDescription')}
               </span>
             </span>
           </span>

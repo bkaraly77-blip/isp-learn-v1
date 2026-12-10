@@ -18,6 +18,7 @@ export function AppServicesProvider({ children, service }: AppServicesProviderPr
     const db = getDefaultIspLearnDatabase();
     const repos = createDexieRepositories(db);
     return createLocalApplicationService({
+      appMetadata: repos.appMetadata,
       preferences: repos.preferences,
       catalog: repos.catalog,
       progress: repos.progress,

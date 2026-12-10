@@ -1,4 +1,5 @@
 import type {
+  AppMetadataRecord,
   AssessmentAttempt,
   AssessmentDefinition,
   CanonicalResource,
@@ -16,6 +17,11 @@ import type {
   UserPreferences,
 } from '../domain';
 
+export interface AppMetadataRepository {
+  get(key: string): Promise<AppMetadataRecord | null>;
+  set(record: AppMetadataRecord): Promise<void>;
+}
+
 export interface UserPreferencesRepository {
   get(): Promise<UserPreferences | null>;
   save(preferences: UserPreferences): Promise<void>;
@@ -31,6 +37,7 @@ export interface CatalogRepository {
   getResourceById(id: string): Promise<CanonicalResource | null>;
   saveResource(resource: CanonicalResource): Promise<void>;
   getResourceContent(resourceId: string): Promise<ResourceContent | null>;
+  listResourceContents(): Promise<ResourceContent[]>;
   saveResourceContent(content: ResourceContent): Promise<void>;
   listAssessments(): Promise<AssessmentDefinition[]>;
   getAssessmentById(id: string): Promise<AssessmentDefinition | null>;

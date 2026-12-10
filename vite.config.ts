@@ -21,6 +21,31 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /node_modules[\\/](react|react-dom|scheduler)/,
+              priority: 30,
+            },
+            {
+              name: 'vendor-storage',
+              test: /node_modules[\\/](dexie|zod)/,
+              priority: 20,
+            },
+            {
+              name: 'vendor-i18n',
+              test: /node_modules[\\/](i18next|react-i18next)/,
+              priority: 10,
+            },
+          ],
+        },
+      },
+    },
+  },
   test: {
     globals: true,
     environment: 'jsdom',

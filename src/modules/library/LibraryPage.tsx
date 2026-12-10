@@ -318,7 +318,9 @@ export function LibraryPage() {
               </p>
               <p className="mt-1">
                 {overview.counts.paths} {t('library.pathsCount')} · {overview.counts.resources}{' '}
-                {t('library.resourcesCount')} · {overview.counts.learningEvents}{' '}
+                {t('library.resourcesCount')} · {overview.counts.assessments}{' '}
+                {t('library.assessmentsCount')} · {overview.counts.assessmentAttempts}{' '}
+                {t('library.attemptsCount')} · {overview.counts.learningEvents}{' '}
                 {t('library.eventsCount')} · {overview.counts.favorites}{' '}
                 {t('library.favoritesCount')} · {overview.counts.notes}{' '}
                 {t('library.notesCount')} · {overview.counts.weeklyPlanItems}{' '}

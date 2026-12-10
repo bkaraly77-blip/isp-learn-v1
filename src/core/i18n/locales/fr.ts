@@ -11,6 +11,8 @@ export const fr = {
     collapseSidebar: 'Réduire le menu latéral',
     expandSidebar: 'Développer le menu latéral',
     backToMore: 'Retour à Plus',
+    openSearch: 'Ouvrir la recherche locale',
+    backToPrevious: 'Retour',
   },
   nav: {
     home: 'Accueil',
@@ -76,6 +78,8 @@ export const fr = {
     openProgress: 'Suivi de progression',
     openWeeklyPlan: 'Plan hebdomadaire',
     openSettings: 'Langue et thème',
+    openAssessments: 'Évaluations formatives',
+    openSearch: 'Recherche locale',
   },
   catalog: {
     title: 'Formations',
@@ -98,6 +102,7 @@ export const fr = {
     optionalProgress: 'facultatives',
     estimatedDuration: 'min estimées',
     openInReader: 'Ouvrir dans le lecteur',
+    openGlobalSearch: 'Recherche locale approfondie',
   },
   reader: {
     exitReader: 'Quitter le lecteur',
@@ -135,6 +140,10 @@ export const fr = {
     deleteNote: 'Supprimer la note',
     emptyNotes: 'Aucune note enregistrée pour cette ressource.',
     noteSavedStatus: 'Note personnelle enregistrée localement.',
+    tocLabel: 'Sommaire de la ressource',
+    linkedAssessmentsTitle: 'Évaluations formatives associées',
+    openAssessment: 'Lancer l’évaluation formative',
+    externalReferenceLabel: 'Consulter la référence',
   },
   library: {
     title: 'Bibliothèque',
@@ -158,6 +167,8 @@ export const fr = {
     countsSummary: 'État actuel de la base locale',
     pathsCount: 'parcours',
     resourcesCount: 'ressources',
+    assessmentsCount: 'évaluations',
+    attemptsCount: 'tentatives',
     eventsCount: 'événements',
     favoritesCount: 'favoris',
     notesCount: 'notes',
@@ -247,6 +258,10 @@ export const fr = {
     progressCardDescription: 'Parcours, ressources terminées et positions de lecture.',
     weeklyPlanCardTitle: 'Plan hebdomadaire',
     weeklyPlanCardDescription: 'Objectifs hebdomadaires souples et sans pénalité.',
+    assessmentsCardTitle: 'Évaluations formatives',
+    assessmentsCardDescription: '4 formats d’auto-évaluation locale sans note certificative.',
+    searchCardTitle: 'Recherche locale',
+    searchCardDescription: 'Recherche instantanée FR/AR sur vos contenus hors ligne.',
     toolsSection: 'Outils complémentaires',
     aiCardTitle: 'Assistant IA',
     aiCardDescription: 'Aide à la révision documentaire (Jalon 2).',
@@ -270,6 +285,114 @@ export const fr = {
     connectedDescription:
       'L’Assistant IA nécessite une connexion au service dédié prévu au Jalon 2. Conformément aux règles de gouvernance, l’IA ne valide ni ne publie jamais de contenu scientifique ou pédagogique seule.',
   },
+  assessments: {
+    title: 'Évaluations formatives',
+    intro: 'Entraînement local sur les 4 formats EVA-01, sans note certificative ni sanction.',
+    nonCertifyingBanner:
+      'Évaluation strictement formative (BR-13 / BR-14) : aucun diplôme, aucune certification clinique ni pénalité en cas d’erreur.',
+    emptyTitle: 'Aucune évaluation locale disponible',
+    emptyDescription:
+      'Aucune évaluation formative n’est encore importée dans IndexedDB. Importez un pack JSON ISP-Learn v1 depuis la Bibliothèque.',
+    goToImport: 'Aller à l’import JSON',
+    filterAll: 'Tous les formats',
+    formats: {
+      MCQ: 'QCM formatif',
+      CASE_VIGNETTE: 'Vignette de cas fictif',
+      FLASHCARD_SELF_CHECK: 'Auto-vérification par flashcards',
+      CLINICAL_REASONING_SCENARIO: 'Scénario de raisonnement infirmier',
+    },
+    passingThresholdLabel: 'Repère indicatif',
+    attemptsCountLabel: 'tentatives locales',
+    lastScoreLabel: 'Dernier repère',
+    startOrResume: 'Ouvrir l’évaluation',
+    backToList: 'Toutes les évaluations',
+    fictionalCaseNotice:
+      'Cas clinique fictif et anonymisé à but exclusivement pédagogique (D-18).',
+    multipleChoiceHint: 'Plusieurs choix possibles.',
+    singleChoiceHint: 'Un seul choix attendu.',
+    submitButton: 'Valider l’entraînement formatif',
+    retryButton: 'Nouvelle tentative formative',
+    selectAnswerPrompt: 'Veuillez sélectionner au moins une réponse avant de valider.',
+    resultTitle: 'Bilan formatif local',
+    scoreLabel: 'Score formatif',
+    thresholdMet: 'Repère formatif atteint',
+    thresholdNotMet: 'Révision conseillée (sans pénalité)',
+    nonCertifyingResultNote:
+      'Ce résultat reste purement indicatif et ne certifie pas la maîtrise clinique.',
+    savedAttemptStatus: 'Tentative formative enregistrée localement dans IndexedDB.',
+    rationaleLabel: 'Justification pédagogique',
+    correctAnswerLabel: 'Réponse(s) attendue(s)',
+    yourAnswerLabel: 'Votre choix',
+    flashcardProgress: 'Carte',
+    revealAnswer: 'Révéler la réponse',
+    hideAnswer: 'Masquer la réponse',
+    previousCard: 'Carte précédente',
+    nextCard: 'Carte suivante',
+    selfCheckPrompt: 'Auto-évaluation sur cette carte',
+    scenarioProgress: 'Étape',
+    previousStep: 'Étape précédente',
+    nextStep: 'Étape suivante',
+    historyTitle: 'Historique local des tentatives',
+    emptyHistory: 'Aucune tentative enregistrée pour cette évaluation.',
+    questionWord: 'question',
+    questionsWord: 'questions',
+  },
+  recommendations: {
+    title: 'Recommandations explicables',
+    subtitle: 'Calculées localement selon votre progression réelle et vos objectifs hebdomadaires.',
+    whyLabel: 'Pourquoi cette recommandation ?',
+    evidenceLabel: 'Donnée réelle associée',
+    dismissButton: 'Ignorer',
+    restoreButton: 'Rétablir',
+    restoreAllButton: 'Tout rétablir',
+    dismissedTitle: 'Recommandations ignorées (réversibles)',
+    dismissedCount: 'ignorée(s)',
+    allCompletedTitle: 'Toutes les ressources locales sont terminées',
+    allCompletedDescription:
+      'Aucune action en attente : vous pouvez réviser une évaluation formative ou importer de nouveaux contenus.',
+    allDismissedTitle: 'Toutes les recommandations actuelles sont masquées',
+    allDismissedDescription:
+      'Vous pouvez rétablir à tout moment les suggestions ignorées ci-dessous.',
+    openResourceAction: 'Ouvrir dans le lecteur',
+    openAssessmentAction: 'Réviser l’évaluation',
+    reasons: {
+      WEEKLY_PLAN_LINKED: 'Plan hebdomadaire',
+      CONTINUE_IN_PROGRESS_RESOURCE: 'Ressource commencée',
+      ASSESSMENT_REINFORCEMENT: 'Révision formative',
+      NEXT_REQUIRED_IN_ACTIVE_PATH: 'Parcours en cours',
+      START_NEXT_PATH_REQUIRED: 'Nouveau parcours',
+      STANDALONE_UNCOMPLETED_RESOURCE: 'À découvrir',
+    },
+  },
+  search: {
+    shortAction: 'Recherche',
+    title: 'Recherche locale',
+    intro: 'Recherche instantanée sur les parcours, ressources, évaluations et notes présents sur cet appareil.',
+    privacyBanner:
+      'Confidentialité BR-15 : recherche 100 % locale sans requête réseau. L’historique de recherche est désactivé par défaut en v1.',
+    inputLabel: 'Rechercher dans les contenus locaux',
+    inputPlaceholder: 'Mots-clés en français ou en arabe…',
+    clearButton: 'Effacer',
+    filters: {
+      ALL: 'Tout',
+      LEARNING_PATH: 'Parcours',
+      RESOURCE: 'Ressources',
+      ASSESSMENT: 'Évaluations',
+      NOTE: 'Notes',
+    },
+    promptTitle: 'Saisissez un mot-clé pour rechercher',
+    promptDescription:
+      'La recherche explore les titres, résumés, sections de cours, questions d’évaluation et notes anonymisées stockées en local.',
+    emptyCatalogTitle: 'Aucun contenu local à indexer',
+    emptyCatalogDescription:
+      'Importez d’abord un pack JSON dans la Bibliothèque pour rechercher des formations en local.',
+    resultsCount: 'résultat(s) local(aux)',
+    noResultsTitle: 'Aucun résultat local trouvé',
+    noResultsDescription: 'Essayez un autre terme ou modifiez le filtre de catégorie.',
+    openAction: 'Ouvrir',
+    openAssessmentAction: 'Lancer l’évaluation',
+    matchedInLabel: 'Correspondance',
+  },
 } as const;
 
 export type TranslationDictionary = {
@@ -285,6 +408,8 @@ export type TranslationDictionary = {
     collapseSidebar: string;
     expandSidebar: string;
     backToMore: string;
+    openSearch: string;
+    backToPrevious: string;
   };
   nav: {
     home: string;
@@ -347,6 +472,8 @@ export type TranslationDictionary = {
     openProgress: string;
     openWeeklyPlan: string;
     openSettings: string;
+    openAssessments: string;
+    openSearch: string;
   };
   catalog: {
     title: string;
@@ -368,6 +495,7 @@ export type TranslationDictionary = {
     optionalProgress: string;
     estimatedDuration: string;
     openInReader: string;
+    openGlobalSearch: string;
   };
   reader: {
     exitReader: string;
@@ -401,6 +529,10 @@ export type TranslationDictionary = {
     deleteNote: string;
     emptyNotes: string;
     noteSavedStatus: string;
+    tocLabel: string;
+    linkedAssessmentsTitle: string;
+    openAssessment: string;
+    externalReferenceLabel: string;
   };
   library: {
     title: string;
@@ -421,6 +553,8 @@ export type TranslationDictionary = {
     countsSummary: string;
     pathsCount: string;
     resourcesCount: string;
+    assessmentsCount: string;
+    attemptsCount: string;
     eventsCount: string;
     favoritesCount: string;
     notesCount: string;
@@ -504,6 +638,10 @@ export type TranslationDictionary = {
     progressCardDescription: string;
     weeklyPlanCardTitle: string;
     weeklyPlanCardDescription: string;
+    assessmentsCardTitle: string;
+    assessmentsCardDescription: string;
+    searchCardTitle: string;
+    searchCardDescription: string;
     toolsSection: string;
     aiCardTitle: string;
     aiCardDescription: string;
@@ -525,5 +663,104 @@ export type TranslationDictionary = {
     title: string;
     intro: string;
     connectedDescription: string;
+  };
+  assessments: {
+    title: string;
+    intro: string;
+    nonCertifyingBanner: string;
+    emptyTitle: string;
+    emptyDescription: string;
+    goToImport: string;
+    filterAll: string;
+    formats: {
+      MCQ: string;
+      CASE_VIGNETTE: string;
+      FLASHCARD_SELF_CHECK: string;
+      CLINICAL_REASONING_SCENARIO: string;
+    };
+    passingThresholdLabel: string;
+    attemptsCountLabel: string;
+    lastScoreLabel: string;
+    startOrResume: string;
+    backToList: string;
+    fictionalCaseNotice: string;
+    multipleChoiceHint: string;
+    singleChoiceHint: string;
+    submitButton: string;
+    retryButton: string;
+    selectAnswerPrompt: string;
+    resultTitle: string;
+    scoreLabel: string;
+    thresholdMet: string;
+    thresholdNotMet: string;
+    nonCertifyingResultNote: string;
+    savedAttemptStatus: string;
+    rationaleLabel: string;
+    correctAnswerLabel: string;
+    yourAnswerLabel: string;
+    flashcardProgress: string;
+    revealAnswer: string;
+    hideAnswer: string;
+    previousCard: string;
+    nextCard: string;
+    selfCheckPrompt: string;
+    scenarioProgress: string;
+    previousStep: string;
+    nextStep: string;
+    historyTitle: string;
+    emptyHistory: string;
+    questionWord: string;
+    questionsWord: string;
+  };
+  recommendations: {
+    title: string;
+    subtitle: string;
+    whyLabel: string;
+    evidenceLabel: string;
+    dismissButton: string;
+    restoreButton: string;
+    restoreAllButton: string;
+    dismissedTitle: string;
+    dismissedCount: string;
+    allCompletedTitle: string;
+    allCompletedDescription: string;
+    allDismissedTitle: string;
+    allDismissedDescription: string;
+    openResourceAction: string;
+    openAssessmentAction: string;
+    reasons: {
+      WEEKLY_PLAN_LINKED: string;
+      CONTINUE_IN_PROGRESS_RESOURCE: string;
+      ASSESSMENT_REINFORCEMENT: string;
+      NEXT_REQUIRED_IN_ACTIVE_PATH: string;
+      START_NEXT_PATH_REQUIRED: string;
+      STANDALONE_UNCOMPLETED_RESOURCE: string;
+    };
+  };
+  search: {
+    shortAction: string;
+    title: string;
+    intro: string;
+    privacyBanner: string;
+    inputLabel: string;
+    inputPlaceholder: string;
+    clearButton: string;
+    filters: {
+      ALL: string;
+      LEARNING_PATH: string;
+      RESOURCE: string;
+      ASSESSMENT: string;
+      NOTE: string;
+    };
+    promptTitle: string;
+    promptDescription: string;
+    emptyCatalogTitle: string;
+    emptyCatalogDescription: string;
+    resultsCount: string;
+    noResultsTitle: string;
+    noResultsDescription: string;
+    openAction: string;
+    openAssessmentAction: string;
+    matchedInLabel: string;
   };
 };

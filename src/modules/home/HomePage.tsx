@@ -4,9 +4,11 @@ import {
   BookOpen,
   CalendarClock,
   CheckCircle2,
+  ClipboardCheck,
   FolderInput,
   GraduationCap,
   Layers,
+  Search,
   SlidersHorizontal,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -21,11 +23,12 @@ import { StatusAlert } from '../../shared/ui/StatusAlert';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
 import { getCurrentIsoWeek } from '../../shared/utils/iso-week';
 import { resolveLocalizedText } from '../../shared/utils/localized-text';
+import { RecommendationsPanel } from '../recommendations/RecommendationsPanel';
 
 export function HomePage() {
   const { t, i18n } = useTranslation();
-  const { navigate, openResource } = useRouter();
-  const { service, revision } = useAppServices();
+  const { navigate, openResource, openAssessment } = useRouter();
+  const { service, revision, notifyDataChanged } = useAppServices();
   const [overview, setOverview] = useState<HomeOverview | null>(null);
   const [error, setError] = useState<FormattedUiError | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -58,6 +61,36 @@ export function HomePage() {
       active = false;
     };
   }, [service, revision, weekIso, t]);
+
+  async function handleDismissRecommendation(recommendationId: string) {
+    setError(null);
+    try {
+      await service.dismissRecommendation(recommendationId);
+      notifyDataChanged();
+    } catch (err: unknown) {
+      setError(formatUiError(err, t('errors.genericWrite')));
+    }
+  }
+
+  async function handleRestoreRecommendation(recommendationId: string) {
+    setError(null);
+    try {
+      await service.restoreRecommendation(recommendationId);
+      notifyDataChanged();
+    } catch (err: unknown) {
+      setError(formatUiError(err, t('errors.genericWrite')));
+    }
+  }
+
+  async function handleRestoreAllRecommendations() {
+    setError(null);
+    try {
+      await service.restoreAllRecommendations();
+      notifyDataChanged();
+    } catch (err: unknown) {
+      setError(formatUiError(err, t('errors.genericWrite')));
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -159,6 +192,26 @@ export function HomePage() {
             </div>
           </div>
         </Card>
+      ) : null}
+
+      {overview ? (
+        <RecommendationsPanel
+          hasCatalogContent={overview.hasCatalogContent}
+          recommendations={overview.recommendations}
+          dismissedRecommendations={overview.dismissedRecommendations}
+          onOpenResource={(resourceId, learningPathId) =>
+            openResource(resourceId, {
+              ...(learningPathId ? { learningPathId } : {}),
+              returnTo: 'home',
+            })
+          }
+          onOpenAssessment={(assessmentId) =>
+            openAssessment(assessmentId, { returnTo: 'home' })
+          }
+          onDismiss={(id) => void handleDismissRecommendation(id)}
+          onRestore={(id) => void handleRestoreRecommendation(id)}
+          onRestoreAll={() => void handleRestoreAllRecommendations()}
+        />
       ) : null}
 
       {overview && overview.activePaths.length > 0 ? (
@@ -309,6 +362,30 @@ export function HomePage() {
             <span className="flex items-center gap-2.5">
               <CalendarClock className="h-4 w-4 shrink-0 text-[var(--brand-text)]" aria-hidden={true} />
               <span>{t('home.openWeeklyPlan')}</span>
+            </span>
+            <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] rtl:rotate-180" aria-hidden={true} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('assessments')}
+            className="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3 text-start text-sm font-medium text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+          >
+            <span className="flex items-center gap-2.5">
+              <ClipboardCheck className="h-4 w-4 shrink-0 text-[var(--brand-text)]" aria-hidden={true} />
+              <span>{t('home.openAssessments')}</span>
+            </span>
+            <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] rtl:rotate-180" aria-hidden={true} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('search')}
+            className="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3 text-start text-sm font-medium text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+          >
+            <span className="flex items-center gap-2.5">
+              <Search className="h-4 w-4 shrink-0 text-[var(--brand-text)]" aria-hidden={true} />
+              <span>{t('home.openSearch')}</span>
             </span>
             <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] rtl:rotate-180" aria-hidden={true} />
           </button>

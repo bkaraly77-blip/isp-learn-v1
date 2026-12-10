@@ -2,17 +2,25 @@ import {
   IspLearnError,
   canModifyOrSkipWeeklyPlanItem,
   computeLearningPathProgress,
+  computeLocalRecommendations,
   computeResourceProgress,
   computeWeeklyPlanSummary,
+  evaluateFormativeAssessment,
   isVisibleToLearners,
+  type AssessmentAnswer,
+  type AssessmentAttempt,
+  type AssessmentDefinition,
   type CanonicalResource,
+  type ComputedRecommendation,
   type FavoriteEntry,
+  type FormativeAssessmentEvaluation,
   type ImportSummary,
   type IsoDateTimeString,
   type LearningEvent,
   type LearningEventType,
   type LearningPath,
   type LearningPathItem,
+  type LocalSearchCorpus,
   type PersonalNoteEntry,
   type ProgressProjection,
   type ReadingPosition,
@@ -24,6 +32,7 @@ import {
   type WeeklyPlanSummary,
 } from '../domain';
 import type {
+  AppMetadataRepository,
   BackupSerializer,
   CatalogRepository,
   LearningProgressRepository,
@@ -40,7 +49,10 @@ import {
   updateUserPreferences,
 } from './use-cases';
 
+const DISMISSED_RECOMMENDATIONS_KEY = 'dismissed_recommendation_ids';
+
 export interface LocalApplicationServiceDeps {
+  appMetadata?: AppMetadataRepository;
   preferences: UserPreferencesRepository;
   catalog: CatalogRepository;
   progress: LearningProgressRepository;
@@ -70,6 +82,13 @@ export interface LearningPathWithProgress {
   items: ResolvedPathItem[];
 }
 
+export interface ResolvedRecommendation {
+  recommendation: ComputedRecommendation;
+  resource: CanonicalResource;
+  learningPath: LearningPath | null;
+  assessment: AssessmentDefinition | null;
+}
+
 export interface HomeOverview {
   hasCatalogContent: boolean;
   totalPaths: number;
@@ -85,6 +104,8 @@ export interface HomeOverview {
   weeklyPlanItems: WeeklyPlanItem[];
   favoritesCount: number;
   notesCount: number;
+  recommendations: ResolvedRecommendation[];
+  dismissedRecommendations: ResolvedRecommendation[];
 }
 
 export interface CatalogOverview {
@@ -104,6 +125,7 @@ export interface ResourceReaderData {
   favoriteId: string | null;
   notes: PersonalNoteEntry[];
   learningPath: LearningPath | null;
+  linkedAssessments: AssessmentDefinition[];
 }
 
 export interface LibraryFavoriteItem {
@@ -120,10 +142,26 @@ export interface LibraryNoteItem {
 export interface LibraryStorageCounts {
   paths: number;
   resources: number;
+  assessments: number;
+  assessmentAttempts: number;
   learningEvents: number;
   favorites: number;
   notes: number;
   weeklyPlanItems: number;
+}
+
+export interface AssessmentOverviewItem {
+  assessment: AssessmentDefinition;
+  resource: CanonicalResource | null;
+  learningPath: LearningPath | null;
+  attempts: AssessmentAttempt[];
+  latestAttempt: AssessmentAttempt | null;
+}
+
+export interface AssessmentsOverview {
+  hasAssessments: boolean;
+  assessments: AssessmentOverviewItem[];
+  totalAttempts: number;
 }
 
 export interface LibraryOverview {
@@ -197,6 +235,15 @@ export interface LocalApplicationService {
   updatePreferences(
     patch: Partial<Omit<UserPreferences, 'id' | 'updatedAt'>>,
   ): Promise<UserPreferences>;
+  getAssessmentsOverview(): Promise<AssessmentsOverview>;
+  submitAssessmentAttempt(input: {
+    assessmentId: string;
+    answers: readonly AssessmentAnswer[];
+  }): Promise<FormativeAssessmentEvaluation>;
+  dismissRecommendation(recommendationId: string): Promise<void>;
+  restoreRecommendation(recommendationId: string): Promise<void>;
+  restoreAllRecommendations(): Promise<void>;
+  getLocalSearchCorpus(): Promise<LocalSearchCorpus>;
 }
 
 function defaultNow(): IsoDateTimeString {
@@ -223,6 +270,81 @@ export function createLocalApplicationService(
 ): LocalApplicationService {
   const now = deps.now ?? defaultNow;
   const createId = deps.createId ?? defaultCreateId;
+  const inMemoryDismissedIds = new Set<string>();
+
+  async function loadDismissedRecommendationIds(): Promise<string[]> {
+    if (!deps.appMetadata) {
+      return Array.from(inMemoryDismissedIds);
+    }
+    const record = await deps.appMetadata.get(DISMISSED_RECOMMENDATIONS_KEY);
+    if (!record || typeof record.value !== 'string') {
+      return [];
+    }
+    try {
+      const parsed: unknown = JSON.parse(record.value);
+      if (Array.isArray(parsed)) {
+        return parsed.filter((item): item is string => typeof item === 'string');
+      }
+      return [];
+    } catch {
+      return [];
+    }
+  }
+
+  async function saveDismissedRecommendationIds(ids: readonly string[]): Promise<void> {
+    const unique = Array.from(new Set(ids));
+    if (!deps.appMetadata) {
+      inMemoryDismissedIds.clear();
+      for (const id of unique) {
+        inMemoryDismissedIds.add(id);
+      }
+      return;
+    }
+    await deps.appMetadata.set({
+      key: DISMISSED_RECOMMENDATIONS_KEY,
+      value: JSON.stringify(unique),
+      updatedAt: now(),
+    });
+  }
+
+  async function normalizeUpdatedPathProjections(
+    updatedPathProjections: readonly ProgressProjection[],
+    timestamp: IsoDateTimeString,
+  ): Promise<ProgressProjection[]> {
+    if (updatedPathProjections.length === 0) {
+      return [];
+    }
+    const [allPaths, allResources, allEvents] = await Promise.all([
+      deps.catalog.listLearningPaths(),
+      deps.catalog.listResources(),
+      deps.progress.listLearningEvents(),
+    ]);
+    const visibleIds = new Set(
+      allResources.filter((item) => isVisibleToLearners(item.status)).map((item) => item.id),
+    );
+    const normalizedProjections: ProgressProjection[] = [];
+
+    for (const projection of updatedPathProjections) {
+      const path = allPaths.find((candidate) => candidate.id === projection.targetId);
+      if (!path || !isVisibleToLearners(path.status)) {
+        continue;
+      }
+      const visibleItems = path.items.filter((item) => visibleIds.has(item.resourceId));
+      if (visibleItems.length !== path.items.length) {
+        const visibleProjection = computeLearningPathProgress(
+          { ...path, items: visibleItems },
+          allEvents,
+          timestamp,
+        );
+        await deps.progress.saveProgressProjection(visibleProjection);
+        normalizedProjections.push(visibleProjection);
+      } else {
+        normalizedProjections.push(projection);
+      }
+    }
+
+    return normalizedProjections;
+  }
 
   async function loadVisibleCatalogAndProgress() {
     const [allPaths, allResources, events, storedProjections, entries] = await Promise.all([
@@ -332,7 +454,13 @@ export function createLocalApplicationService(
 
   return {
     async getHomeOverview(weekIso) {
-      const state = await loadVisibleCatalogAndProgress();
+      const [state, allAssessments, allAttempts, dismissedIds] = await Promise.all([
+        loadVisibleCatalogAndProgress(),
+        deps.catalog.listAssessments(),
+        deps.progress.listAssessmentAttempts(),
+        loadDismissedRecommendationIds(),
+      ]);
+
       const totalPaths = state.pathsWithProgress.length;
       const completedPaths = state.pathsWithProgress.filter(
         (entry) => entry.progress.status === 'COMPLETED',
@@ -364,6 +492,47 @@ export function createLocalApplicationService(
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
       const weeklyPlanSummary = computeWeeklyPlanSummary(state.weeklyPlanItems, weekIso);
 
+      const visibleAssessments = allAssessments.filter((assessment) =>
+        isVisibleToLearners(assessment.status),
+      );
+      const pathById = new Map<string, LearningPath>(
+        state.visiblePaths.map((path) => [path.id, path]),
+      );
+      const assessmentById = new Map<string, AssessmentDefinition>(
+        visibleAssessments.map((assessment) => [assessment.id, assessment]),
+      );
+
+      const recommendationSet = computeLocalRecommendations({
+        weekIso,
+        paths: state.pathsWithProgress,
+        resources: state.resourcesWithProgress,
+        weeklyPlanItems: state.weeklyPlanItems,
+        assessments: visibleAssessments,
+        attempts: allAttempts,
+        dismissedIds,
+      });
+
+      const resolveRecommendations = (
+        items: readonly ComputedRecommendation[],
+      ): ResolvedRecommendation[] =>
+        items.reduce<ResolvedRecommendation[]>((acc, recommendation) => {
+          const resource = state.resourceById.get(recommendation.targetResourceId);
+          if (!resource) {
+            return acc;
+          }
+          acc.push({
+            recommendation,
+            resource,
+            learningPath: recommendation.learningPathId
+              ? (pathById.get(recommendation.learningPathId) ?? null)
+              : null,
+            assessment: recommendation.assessmentId
+              ? (assessmentById.get(recommendation.assessmentId) ?? null)
+              : null,
+          });
+          return acc;
+        }, []);
+
       return {
         hasCatalogContent: totalPaths > 0 || totalResources > 0,
         totalPaths,
@@ -379,6 +548,8 @@ export function createLocalApplicationService(
         weeklyPlanItems,
         favoritesCount: state.favorites.length,
         notesCount: state.notes.length,
+        recommendations: resolveRecommendations(recommendationSet.active),
+        dismissedRecommendations: resolveRecommendations(recommendationSet.dismissed),
       };
     },
 
@@ -417,13 +588,15 @@ export function createLocalApplicationService(
         return null;
       }
 
-      const [content, readingPosition, events, entries, learningPath] = await Promise.all([
-        deps.catalog.getResourceContent(resourceId),
-        deps.progress.getReadingPosition(resourceId),
-        deps.progress.listLearningEvents({ resourceId }),
-        deps.personalWorkspace.listEntries(),
-        learningPathId ? deps.catalog.getLearningPathById(learningPathId) : Promise.resolve(null),
-      ]);
+      const [content, readingPosition, events, entries, learningPath, allAssessments] =
+        await Promise.all([
+          deps.catalog.getResourceContent(resourceId),
+          deps.progress.getReadingPosition(resourceId),
+          deps.progress.listLearningEvents({ resourceId }),
+          deps.personalWorkspace.listEntries(),
+          learningPathId ? deps.catalog.getLearningPathById(learningPathId) : Promise.resolve(null),
+          deps.catalog.listAssessments(),
+        ]);
 
       const progress = computeResourceProgress(resourceId, events, now());
 
@@ -442,6 +615,13 @@ export function createLocalApplicationService(
       const visiblePath =
         learningPath && isVisibleToLearners(learningPath.status) ? learningPath : null;
 
+      const linkedAssessments = allAssessments.filter(
+        (assessment) =>
+          isVisibleToLearners(assessment.status) &&
+          (assessment.resourceId === resourceId ||
+            (visiblePath !== null && assessment.learningPathId === visiblePath.id)),
+      );
+
       return {
         resource,
         content,
@@ -451,6 +631,7 @@ export function createLocalApplicationService(
         favoriteId: favoriteEntry?.id ?? null,
         notes,
         learningPath: visiblePath,
+        linkedAssessments,
       };
     },
 
@@ -481,38 +662,10 @@ export function createLocalApplicationService(
         timestamp,
       );
 
-      if (result.updatedPathProjections.length === 0) {
-        return result;
-      }
-
-      const [allPaths, allResources, allEvents] = await Promise.all([
-        deps.catalog.listLearningPaths(),
-        deps.catalog.listResources(),
-        deps.progress.listLearningEvents(),
-      ]);
-      const visibleIds = new Set(
-        allResources.filter((item) => isVisibleToLearners(item.status)).map((item) => item.id),
+      const normalizedProjections = await normalizeUpdatedPathProjections(
+        result.updatedPathProjections,
+        timestamp,
       );
-      const normalizedProjections: ProgressProjection[] = [];
-
-      for (const projection of result.updatedPathProjections) {
-        const path = allPaths.find((candidate) => candidate.id === projection.targetId);
-        if (!path || !isVisibleToLearners(path.status)) {
-          continue;
-        }
-        const visibleItems = path.items.filter((item) => visibleIds.has(item.resourceId));
-        if (visibleItems.length !== path.items.length) {
-          const visibleProjection = computeLearningPathProgress(
-            { ...path, items: visibleItems },
-            allEvents,
-            timestamp,
-          );
-          await deps.progress.saveProgressProjection(visibleProjection);
-          normalizedProjections.push(visibleProjection);
-        } else {
-          normalizedProjections.push(projection);
-        }
-      }
 
       return {
         resourceProjection: result.resourceProjection,
@@ -584,7 +737,15 @@ export function createLocalApplicationService(
     },
 
     async getLibraryOverview() {
-      const state = await loadVisibleCatalogAndProgress();
+      const [state, allAssessments, allAttempts] = await Promise.all([
+        loadVisibleCatalogAndProgress(),
+        deps.catalog.listAssessments(),
+        deps.progress.listAssessmentAttempts(),
+      ]);
+
+      const visibleAssessments = allAssessments.filter((assessment) =>
+        isVisibleToLearners(assessment.status),
+      );
 
       const progressByResourceId = new Map<string, ProgressProjection>(
         state.resourcesWithProgress.map((item) => [item.resource.id, item.progress]),
@@ -611,6 +772,8 @@ export function createLocalApplicationService(
         counts: {
           paths: state.visiblePaths.length,
           resources: state.visibleResources.length,
+          assessments: visibleAssessments.length,
+          assessmentAttempts: allAttempts.length,
           learningEvents: state.events.length,
           favorites: state.favorites.length,
           notes: state.notes.length,
@@ -769,6 +932,155 @@ export function createLocalApplicationService(
 
     async updatePreferences(patch) {
       return updateUserPreferences(deps.preferences, patch, now());
+    },
+
+    async getAssessmentsOverview() {
+      const [allAssessments, allResources, allPaths, allAttempts] = await Promise.all([
+        deps.catalog.listAssessments(),
+        deps.catalog.listResources(),
+        deps.catalog.listLearningPaths(),
+        deps.progress.listAssessmentAttempts(),
+      ]);
+
+      const visibleResources = new Map(
+        allResources
+          .filter((resource) => isVisibleToLearners(resource.status))
+          .map((resource) => [resource.id, resource]),
+      );
+      const visiblePaths = new Map(
+        allPaths
+          .filter((path) => isVisibleToLearners(path.status))
+          .map((path) => [path.id, path]),
+      );
+
+      const visibleAssessments = allAssessments.filter((assessment) =>
+        isVisibleToLearners(assessment.status),
+      );
+
+      const attemptsByAssessmentId = new Map<string, AssessmentAttempt[]>();
+      for (const attempt of allAttempts) {
+        const list = attemptsByAssessmentId.get(attempt.assessmentId) ?? [];
+        list.push(attempt);
+        attemptsByAssessmentId.set(attempt.assessmentId, list);
+      }
+
+      const items: AssessmentOverviewItem[] = visibleAssessments.map((assessment) => {
+        const attempts = [...(attemptsByAssessmentId.get(assessment.id) ?? [])].sort((a, b) =>
+          b.completedAt.localeCompare(a.completedAt),
+        );
+        return {
+          assessment,
+          resource: assessment.resourceId
+            ? (visibleResources.get(assessment.resourceId) ?? null)
+            : null,
+          learningPath: assessment.learningPathId
+            ? (visiblePaths.get(assessment.learningPathId) ?? null)
+            : null,
+          attempts,
+          latestAttempt: attempts[0] ?? null,
+        };
+      });
+
+      return {
+        hasAssessments: items.length > 0,
+        assessments: items,
+        totalAttempts: allAttempts.length,
+      };
+    },
+
+    async submitAssessmentAttempt(input) {
+      const assessment = await deps.catalog.getAssessmentById(input.assessmentId);
+      if (!assessment || !isVisibleToLearners(assessment.status)) {
+        throw new IspLearnError(
+          'VALIDATION_ERROR',
+          'Évaluation formative introuvable ou indisponible dans le catalogue local.',
+        );
+      }
+
+      const timestamp = now();
+      const evaluation = evaluateFormativeAssessment(assessment, input.answers, {
+        attemptId: createId('att'),
+        completedAt: timestamp,
+      });
+
+      await deps.progress.saveAssessmentAttempt(evaluation.attempt);
+
+      if (assessment.resourceId) {
+        const linkedResource = await deps.catalog.getResourceById(assessment.resourceId);
+        if (linkedResource && isVisibleToLearners(linkedResource.status)) {
+          const event: LearningEvent = {
+            id: createId('evt'),
+            resourceId: assessment.resourceId,
+            ...(assessment.learningPathId ? { learningPathId: assessment.learningPathId } : {}),
+            type: 'ASSESSMENT_SUBMITTED',
+            scorePercent: evaluation.attempt.scorePercent,
+            occurredAt: timestamp,
+          };
+          const progressResult = await recordLearningEventAndRecomputeProgress(
+            {
+              progressRepo: deps.progress,
+              catalogRepo: deps.catalog,
+            },
+            event,
+            timestamp,
+          );
+          await normalizeUpdatedPathProjections(progressResult.updatedPathProjections, timestamp);
+        }
+      }
+
+      return evaluation;
+    },
+
+    async dismissRecommendation(recommendationId) {
+      const current = await loadDismissedRecommendationIds();
+      if (!current.includes(recommendationId)) {
+        await saveDismissedRecommendationIds([...current, recommendationId]);
+      }
+    },
+
+    async restoreRecommendation(recommendationId) {
+      const current = await loadDismissedRecommendationIds();
+      const filtered = current.filter((id) => id !== recommendationId);
+      if (filtered.length !== current.length) {
+        await saveDismissedRecommendationIds(filtered);
+      }
+    },
+
+    async restoreAllRecommendations() {
+      await saveDismissedRecommendationIds([]);
+    },
+
+    async getLocalSearchCorpus() {
+      const [taxonomy, allPaths, allResources, resourceContents, allAssessments, allEntries] =
+        await Promise.all([
+          deps.catalog.listTaxonomy(),
+          deps.catalog.listLearningPaths(),
+          deps.catalog.listResources(),
+          deps.catalog.listResourceContents(),
+          deps.catalog.listAssessments(),
+          deps.personalWorkspace.listEntries('NOTE'),
+        ]);
+
+      const visibleResources = allResources.filter((resource) =>
+        isVisibleToLearners(resource.status),
+      );
+      const visibleResourceIds = new Set(visibleResources.map((resource) => resource.id));
+
+      return {
+        taxonomy,
+        paths: allPaths.filter((path) => isVisibleToLearners(path.status)),
+        resources: visibleResources,
+        resourceContents: resourceContents.filter((content) =>
+          visibleResourceIds.has(content.resourceId),
+        ),
+        assessments: allAssessments.filter((assessment) =>
+          isVisibleToLearners(assessment.status),
+        ),
+        notes: allEntries.filter(
+          (entry): entry is PersonalNoteEntry =>
+            entry.entryType === 'NOTE' && visibleResourceIds.has(entry.resourceId),
+        ),
+      };
     },
   };
 }

@@ -6,11 +6,14 @@ export type AppRoute =
   | 'ai-assistant'
   | 'progress'
   | 'weekly-plan'
+  | 'assessments'
+  | 'search'
   | 'content-reader';
 
 export interface RouteParams {
   resourceId?: string;
   learningPathId?: string;
+  assessmentId?: string;
 }
 
 export interface ParsedLocation {
@@ -27,6 +30,8 @@ export const ROUTE_HASH_MAP: Record<AppRoute, string> = {
   'ai-assistant': '#/plus/assistant-ia',
   progress: '#/plus/progression',
   'weekly-plan': '#/plus/plan-hebdomadaire',
+  assessments: '#/plus/evaluations',
+  search: '#/recherche',
   'content-reader': '#/lecteur',
 };
 
@@ -41,6 +46,8 @@ const HASH_ROUTE_MAP: Record<string, AppRoute> = {
   '#/plus/assistant-ia': 'ai-assistant',
   '#/plus/progression': 'progress',
   '#/plus/plan-hebdomadaire': 'weekly-plan',
+  '#/plus/evaluations': 'assessments',
+  '#/recherche': 'search',
 };
 
 export function buildReaderHash(resourceId: string, learningPathId?: string): string {
@@ -49,6 +56,13 @@ export function buildReaderHash(resourceId: string, learningPathId?: string): st
     return `${base}?path=${encodeURIComponent(learningPathId)}`;
   }
   return base;
+}
+
+export function buildAssessmentHash(assessmentId?: string): string {
+  if (!assessmentId) {
+    return ROUTE_HASH_MAP.assessments;
+  }
+  return `#/plus/evaluations/${encodeURIComponent(assessmentId)}`;
 }
 
 export function parseLocationFromHash(hash: string): ParsedLocation {
@@ -76,6 +90,18 @@ export function parseLocationFromHash(hash: string): ParsedLocation {
     return { route: 'catalog', params: {} };
   }
 
+  if (normalized.startsWith('#/plus/evaluations/')) {
+    const rawId = trimmed.slice('#/plus/evaluations/'.length);
+    const assessmentId = rawId ? decodeURIComponent(rawId) : '';
+    if (assessmentId.length > 0) {
+      return {
+        route: 'assessments',
+        params: { assessmentId },
+      };
+    }
+    return { route: 'assessments', params: {} };
+  }
+
   return {
     route: HASH_ROUTE_MAP[normalized] ?? 'home',
     params: {},
@@ -87,10 +113,15 @@ export function parseRouteFromHash(hash: string): AppRoute {
 }
 
 export function getPrimaryNavForRoute(route: AppRoute): PrimaryNavId {
-  if (route === 'ai-assistant' || route === 'progress' || route === 'weekly-plan') {
+  if (
+    route === 'ai-assistant' ||
+    route === 'progress' ||
+    route === 'weekly-plan' ||
+    route === 'assessments'
+  ) {
     return 'more';
   }
-  if (route === 'content-reader') {
+  if (route === 'content-reader' || route === 'search') {
     return 'catalog';
   }
   return route;
@@ -105,7 +136,12 @@ export interface RouterContextValue {
     resourceId: string,
     options?: { learningPathId?: string; returnTo?: AppRoute },
   ) => void;
+  openAssessment: (
+    assessmentId?: string,
+    options?: { returnTo?: AppRoute },
+  ) => void;
   returnFromReader: () => void;
+  returnFromAssessment: () => void;
   getHref: (route: AppRoute) => string;
 }
 

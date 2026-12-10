@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import {
   ROUTE_HASH_MAP,
   RouterContext,
+  buildAssessmentHash,
   buildReaderHash,
   getPrimaryNavForRoute,
   parseLocationFromHash,
@@ -19,7 +20,14 @@ export function RouterProvider({ children }: RouterProviderProps) {
       ? parseLocationFromHash(window.location.hash)
       : { route: 'home', params: {} },
   );
-  const [readerReturnRoute, setReaderReturnRoute] = useState<AppRoute>('catalog');
+  const [readerReturnLocation, setReaderReturnLocation] = useState<ParsedLocation>({
+    route: 'catalog',
+    params: {},
+  });
+  const [assessmentReturnLocation, setAssessmentReturnLocation] = useState<ParsedLocation>({
+    route: 'more',
+    params: {},
+  });
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -47,10 +55,14 @@ export function RouterProvider({ children }: RouterProviderProps) {
       resourceId: string,
       options?: { learningPathId?: string; returnTo?: AppRoute },
     ) => {
-      const returnRoute =
-        options?.returnTo ??
-        (locationState.route === 'content-reader' ? readerReturnRoute : locationState.route);
-      setReaderReturnRoute(returnRoute === 'content-reader' ? 'catalog' : returnRoute);
+      if (options?.returnTo) {
+        setReaderReturnLocation({
+          route: options.returnTo === 'content-reader' ? 'catalog' : options.returnTo,
+          params: {},
+        });
+      } else if (locationState.route !== 'content-reader') {
+        setReaderReturnLocation(locationState);
+      }
 
       const targetHash = buildReaderHash(resourceId, options?.learningPathId);
       if (typeof window !== 'undefined' && window.location.hash !== targetHash) {
@@ -63,13 +75,70 @@ export function RouterProvider({ children }: RouterProviderProps) {
           : { resourceId },
       });
     },
-    [locationState.route, readerReturnRoute],
+    [locationState],
+  );
+
+  const openAssessment = useCallback(
+    (assessmentId?: string, options?: { returnTo?: AppRoute }) => {
+      if (options?.returnTo) {
+        setAssessmentReturnLocation({
+          route: options.returnTo === 'assessments' ? 'more' : options.returnTo,
+          params: options.returnTo === 'content-reader' ? locationState.params : {},
+        });
+      } else if (locationState.route !== 'assessments') {
+        setAssessmentReturnLocation(locationState);
+      }
+
+      const targetHash = buildAssessmentHash(assessmentId);
+      if (typeof window !== 'undefined' && window.location.hash !== targetHash) {
+        window.location.hash = targetHash;
+      }
+      setLocationState({
+        route: 'assessments',
+        params: assessmentId ? { assessmentId } : {},
+      });
+    },
+    [locationState],
   );
 
   const returnFromReader = useCallback(() => {
-    const fallbackRoute = readerReturnRoute === 'content-reader' ? 'catalog' : readerReturnRoute;
+    const fallback =
+      readerReturnLocation.route === 'content-reader'
+        ? { route: 'catalog' as AppRoute, params: {} }
+        : readerReturnLocation;
+    const targetHash =
+      fallback.route === 'assessments'
+        ? buildAssessmentHash(fallback.params.assessmentId)
+        : ROUTE_HASH_MAP[fallback.route];
+    if (typeof window !== 'undefined' && window.location.hash !== targetHash) {
+      window.location.hash = targetHash;
+    }
+    setLocationState(fallback);
+  }, [readerReturnLocation]);
+
+  const returnFromAssessment = useCallback(() => {
+    if (
+      assessmentReturnLocation.route === 'content-reader' &&
+      assessmentReturnLocation.params.resourceId
+    ) {
+      const targetHash = buildReaderHash(
+        assessmentReturnLocation.params.resourceId,
+        assessmentReturnLocation.params.learningPathId,
+      );
+      if (typeof window !== 'undefined' && window.location.hash !== targetHash) {
+        window.location.hash = targetHash;
+      }
+      setLocationState(assessmentReturnLocation);
+      return;
+    }
+
+    const fallbackRoute =
+      assessmentReturnLocation.route === 'assessments' ||
+      assessmentReturnLocation.route === 'content-reader'
+        ? 'more'
+        : assessmentReturnLocation.route;
     navigate(fallbackRoute);
-  }, [navigate, readerReturnRoute]);
+  }, [assessmentReturnLocation, navigate]);
 
   const activeNav = getPrimaryNavForRoute(locationState.route);
 
@@ -80,10 +149,21 @@ export function RouterProvider({ children }: RouterProviderProps) {
       activeNav,
       navigate,
       openResource,
+      openAssessment,
       returnFromReader,
+      returnFromAssessment,
       getHref,
     }),
-    [locationState, activeNav, navigate, openResource, returnFromReader, getHref],
+    [
+      locationState,
+      activeNav,
+      navigate,
+      openResource,
+      openAssessment,
+      returnFromReader,
+      returnFromAssessment,
+      getHref,
+    ],
   );
 
   return <RouterContext.Provider value={value}>{children}</RouterContext.Provider>;

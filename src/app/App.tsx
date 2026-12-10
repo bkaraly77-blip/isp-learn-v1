@@ -1,19 +1,56 @@
+import { Suspense, lazy } from 'react';
+import { useTranslation } from 'react-i18next';
 import '../core/i18n';
 import type { LocalApplicationService } from '../core/application';
 import { AiAssistantPage } from '../modules/ai-assistant/AiAssistantPage';
-import { CatalogPage } from '../modules/catalog/CatalogPage';
-import { ContentReaderPage } from '../modules/content-reader/ContentReaderPage';
 import { HomePage } from '../modules/home/HomePage';
-import { LibraryPage } from '../modules/library/LibraryPage';
 import { MorePage } from '../modules/profile-settings/MorePage';
-import { ProgressPage } from '../modules/progress/ProgressPage';
 import { ScientificWatchPage } from '../modules/scientific-watch/ScientificWatchPage';
-import { WeeklyPlanPage } from '../modules/weekly-plan/WeeklyPlanPage';
 import { AppShell } from '../shared/ui/AppShell';
+import { Card } from '../shared/ui/Card';
 import { AppServicesProvider } from './AppServicesProvider';
 import { RouterProvider } from './RouterProvider';
 import { ThemeProvider } from './ThemeProvider';
 import { useRouter } from './router-context';
+
+const CatalogPage = lazy(() =>
+  import('../modules/catalog/CatalogPage').then((module) => ({ default: module.CatalogPage })),
+);
+const ContentReaderPage = lazy(() =>
+  import('../modules/content-reader/ContentReaderPage').then((module) => ({
+    default: module.ContentReaderPage,
+  })),
+);
+const LibraryPage = lazy(() =>
+  import('../modules/library/LibraryPage').then((module) => ({ default: module.LibraryPage })),
+);
+const ProgressPage = lazy(() =>
+  import('../modules/progress/ProgressPage').then((module) => ({ default: module.ProgressPage })),
+);
+const WeeklyPlanPage = lazy(() =>
+  import('../modules/weekly-plan/WeeklyPlanPage').then((module) => ({
+    default: module.WeeklyPlanPage,
+  })),
+);
+const AssessmentsPage = lazy(() =>
+  import('../modules/assessments/AssessmentsPage').then((module) => ({
+    default: module.AssessmentsPage,
+  })),
+);
+const SearchPage = lazy(() =>
+  import('../modules/search/SearchPage').then((module) => ({ default: module.SearchPage })),
+);
+
+function RouteLoadingFallback() {
+  const { t } = useTranslation();
+  return (
+    <Card>
+      <p role="status" className="text-sm text-[var(--text-secondary)]">
+        {t('status.loading')}
+      </p>
+    </Card>
+  );
+}
 
 function ActiveRouteView() {
   const { route } = useRouter();
@@ -35,6 +72,10 @@ function ActiveRouteView() {
       return <ProgressPage />;
     case 'weekly-plan':
       return <WeeklyPlanPage />;
+    case 'assessments':
+      return <AssessmentsPage />;
+    case 'search':
+      return <SearchPage />;
     case 'home':
     default:
       return <HomePage />;
@@ -51,7 +92,9 @@ export function App({ service }: AppProps = {}) {
       <ThemeProvider>
         <RouterProvider>
           <AppShell>
-            <ActiveRouteView />
+            <Suspense fallback={<RouteLoadingFallback />}>
+              <ActiveRouteView />
+            </Suspense>
           </AppShell>
         </RouterProvider>
       </ThemeProvider>

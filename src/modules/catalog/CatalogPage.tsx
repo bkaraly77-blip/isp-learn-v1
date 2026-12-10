@@ -158,9 +158,19 @@ export function CatalogPage() {
                   className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] py-2.5 ps-10 pe-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
                 />
               </div>
-              <p className="text-xs text-[var(--text-muted)]">
-                {t('catalog.noSearchHistoryNotice')}
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-[var(--text-muted)]">
+                  {t('catalog.noSearchHistoryNotice')}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => navigate('search')}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-text)] hover:border-[var(--brand-primary)]"
+                >
+                  <Search className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
+                  <span>{t('catalog.openGlobalSearch')}</span>
+                </button>
+              </div>
             </div>
 
             {overview.domains.length > 0 ? (

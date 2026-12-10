@@ -1,4 +1,5 @@
 import type {
+  AppMetadataRepository,
   BackupSerializer,
   CatalogRepository,
   LearningEventFilter,
@@ -10,6 +11,7 @@ import type {
 import {
   IspLearnError,
   OFFICIAL_STORE_NAMES,
+  type AppMetadataRecord,
   type AssessmentAttempt,
   type AssessmentDefinition,
   type CanonicalResource,
@@ -29,6 +31,7 @@ import {
 import type { IspLearnDatabase } from './database';
 import { ZodBackupSerializer } from './json-backup-serializer';
 import {
+  appMetadataRecordSchema,
   assessmentAttemptSchema,
   assessmentDefinitionSchema,
   canonicalResourceSchema,
@@ -179,6 +182,12 @@ export class DexieCatalogRepository implements CatalogRepository {
       const found = await this.db.resource_contents.get(resourceId);
       return found ?? null;
     });
+  }
+
+  async listResourceContents(): Promise<ResourceContent[]> {
+    return wrapStorageRead('resource_contents.toArray', () =>
+      this.db.resource_contents.toArray(),
+    );
   }
 
   async saveResourceContent(content: ResourceContent): Promise<void> {
@@ -490,7 +499,35 @@ export class DexieLocalBackupRepository implements LocalBackupRepository {
   }
 }
 
+export class DexieAppMetadataRepository implements AppMetadataRepository {
+  private readonly db: IspLearnDatabase;
+
+  constructor(db: IspLearnDatabase) {
+    this.db = db;
+  }
+
+  async get(key: string): Promise<AppMetadataRecord | null> {
+    return wrapStorageRead('app_metadata.get', async () => {
+      const found = await this.db.app_metadata.get(key);
+      return found ?? null;
+    });
+  }
+
+  async set(record: AppMetadataRecord): Promise<void> {
+    const validated = parseOrThrow(
+      appMetadataRecordSchema,
+      record,
+      'VALIDATION_ERROR',
+      'Métadonnée applicative invalide.',
+    );
+    await wrapStorageWrite('app_metadata.put', async () => {
+      await this.db.app_metadata.put(validated);
+    });
+  }
+}
+
 export interface InfrastructureRepositories {
+  appMetadata: AppMetadataRepository;
   preferences: UserPreferencesRepository;
   catalog: CatalogRepository;
   progress: LearningProgressRepository;
@@ -501,6 +538,7 @@ export interface InfrastructureRepositories {
 
 export function createDexieRepositories(db: IspLearnDatabase): InfrastructureRepositories {
   return {
+    appMetadata: new DexieAppMetadataRepository(db),
     preferences: new DexieUserPreferencesRepository(db),
     catalog: new DexieCatalogRepository(db),
     progress: new DexieLearningProgressRepository(db),

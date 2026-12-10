@@ -1,8 +1,12 @@
 import {
   ArrowLeft,
+  ArrowRight,
   Bookmark,
   CheckCircle2,
+  ClipboardCheck,
+  ExternalLink,
   FileText,
+  ListTree,
   Play,
   RotateCcw,
   Star,
@@ -19,10 +23,23 @@ import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
 import { resolveLocalizedText } from '../../shared/utils/localized-text';
+import { StructuredContentRenderer } from './StructuredContentRenderer';
+
+function isSafeHttpUrl(rawUrl: string | undefined): rawUrl is string {
+  if (!rawUrl) {
+    return false;
+  }
+  try {
+    const parsed = new URL(rawUrl);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
 
 export function ContentReaderPage() {
   const { t, i18n } = useTranslation();
-  const { params, navigate } = useRouter();
+  const { params, navigate, openAssessment } = useRouter();
   const { service, revision, notifyDataChanged } = useAppServices();
 
   const [data, setData] = useState<ResourceReaderData | null>(null);
@@ -191,10 +208,27 @@ export function ContentReaderPage() {
     );
   }
 
-  const { resource, content, readingPosition, progress, isFavorite, notes, learningPath } = data;
+  const {
+    resource,
+    content,
+    readingPosition,
+    progress,
+    isFavorite,
+    notes,
+    learningPath,
+    linkedAssessments,
+  } = data;
   const sortedSections = content
     ? [...content.sections].sort((a, b) => a.order - b.order)
     : [];
+
+  function scrollToSection(sectionId: string) {
+    if (typeof document === 'undefined') {
+      return;
+    }
+    const element = document.getElementById(`section-${sectionId}`);
+    element?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   return (
     <div className="space-y-6">
@@ -359,6 +393,31 @@ export function ContentReaderPage() {
           {t('reader.contentSectionTitle')}
         </h2>
 
+        {sortedSections.length > 1 ? (
+          <nav
+            aria-label={t('reader.tocLabel')}
+            className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5"
+          >
+            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
+              <ListTree className="h-4 w-4 shrink-0 text-[var(--brand-text)]" aria-hidden={true} />
+              <span>{t('reader.tocLabel')}</span>
+            </div>
+            <ol className="flex flex-wrap gap-2">
+              {sortedSections.map((section, idx) => (
+                <li key={section.id}>
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection(section.id)}
+                    className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                  >
+                    {idx + 1}. {section.heading}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        ) : null}
+
         {!content || sortedSections.length === 0 ? (
           <p className="rounded-xl bg-[var(--surface-subtle)] p-4 text-sm text-[var(--text-secondary)]">
             {t('reader.contentMissingNotice')}
@@ -372,8 +431,9 @@ export function ContentReaderPage() {
               );
               return (
                 <article
+                  id={`section-${section.id}`}
                   key={section.id}
-                  className="space-y-2 border-b border-[var(--border-subtle)] pb-4 last:border-b-0 last:pb-0"
+                  className="space-y-3 border-b border-[var(--border-subtle)] pb-4 last:border-b-0 last:pb-0"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-base font-semibold text-[var(--text-primary)]">
@@ -388,9 +448,7 @@ export function ContentReaderPage() {
                       <span>{t('reader.saveSectionMarker')}</span>
                     </button>
                   </div>
-                  <div className="space-y-2 whitespace-pre-line text-sm leading-relaxed text-[var(--text-secondary)]">
-                    {section.bodyMarkdown}
-                  </div>
+                  <StructuredContentRenderer markdown={section.bodyMarkdown} />
                 </article>
               );
             })}
@@ -415,17 +473,74 @@ export function ContentReaderPage() {
             <h3 className="text-sm font-semibold text-[var(--text-primary)]">
               {t('reader.referencesTitle')}
             </h3>
-            <ul className="list-disc space-y-1 ps-5 text-xs text-[var(--text-muted)]">
+            <ul className="list-disc space-y-1.5 ps-5 text-xs text-[var(--text-muted)]">
               {content.references.map((ref) => (
                 <li key={ref.id}>
-                  {ref.citation}
-                  {ref.year ? ` (${ref.year})` : ''}
+                  <span>
+                    {ref.citation}
+                    {ref.year ? ` (${ref.year})` : ''}
+                  </span>
+                  {isSafeHttpUrl(ref.url) ? (
+                    <a
+                      href={ref.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ms-2 inline-flex items-center gap-1 font-medium text-[var(--brand-text)] underline"
+                    >
+                      <span>{t('reader.externalReferenceLabel')}</span>
+                      <ExternalLink className="h-3 w-3" aria-hidden={true} />
+                    </a>
+                  ) : null}
                 </li>
               ))}
             </ul>
           </div>
         ) : null}
       </Card>
+
+      {linkedAssessments.length > 0 ? (
+        <Card className="space-y-3 text-start">
+          <div className="flex items-center gap-2">
+            <ClipboardCheck
+              className="h-5 w-5 shrink-0 text-[var(--brand-text)]"
+              aria-hidden={true}
+            />
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">
+              {t('reader.linkedAssessmentsTitle')}
+            </h2>
+          </div>
+          <ul className="space-y-2">
+            {linkedAssessments.map((assessment) => (
+              <li
+                key={assessment.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5"
+              >
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className="text-sm font-semibold text-[var(--text-primary)]">
+                    {resolveLocalizedText(assessment.title, i18n.language)}
+                  </p>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    {t(`assessments.formats.${assessment.format}`)} · {assessment.questions.length}{' '}
+                    {assessment.questions.length > 1
+                      ? t('assessments.questionsWord')
+                      : t('assessments.questionWord')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    openAssessment(assessment.id, { returnTo: 'content-reader' })
+                  }
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-on-primary)]"
+                >
+                  <span>{t('reader.openAssessment')}</span>
+                  <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden={true} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
 
       <Card className="space-y-4 text-start">
         <div className="space-y-1">
