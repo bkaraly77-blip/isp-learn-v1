@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+dist-ssr/
+*.local
+
+# Environment & Secrets (STRICTLY FORBIDDEN IN GIT)
+.env
+.env.*
+*.pem
+*.key
+
+# Editor & OS
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+Thumbs.db
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Logs & Test reports
+logs/
+*.log
+npm-debug.log*
+coverage/
+playwright-report/
+test-results/
