@@ -44,6 +44,7 @@ export interface LearningEventFilter {
 
 export interface LearningProgressRepository {
   getReadingPosition(resourceId: string): Promise<ReadingPosition | null>;
+  listReadingPositions(): Promise<ReadingPosition[]>;
   saveReadingPosition(position: ReadingPosition): Promise<void>;
   appendLearningEvent(event: LearningEvent): Promise<void>;
   listLearningEvents(filter?: LearningEventFilter): Promise<LearningEvent[]>;

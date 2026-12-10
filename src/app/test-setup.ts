@@ -1,7 +1,9 @@
+import 'fake-indexeddb/auto';
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach } from 'vitest';
 import { changeAppLanguage } from '../core/i18n';
+import { getDefaultIspLearnDatabase } from '../core/infrastructure';
 
 let systemPrefersDark = false;
 const listeners = new Set<(event: MediaQueryListEvent) => void>();
@@ -51,6 +53,10 @@ beforeEach(() => {
 
 afterEach(async () => {
   cleanup();
+  const db = getDefaultIspLearnDatabase();
+  if (db.isOpen()) {
+    await Promise.all(db.tables.map((table) => table.clear()));
+  }
   window.localStorage.clear();
   window.location.hash = '';
   document.documentElement.className = '';

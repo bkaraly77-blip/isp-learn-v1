@@ -233,6 +233,13 @@ export class DexieLearningProgressRepository implements LearningProgressReposito
     });
   }
 
+  async listReadingPositions(): Promise<ReadingPosition[]> {
+    return wrapStorageRead('reading_positions.list', async () => {
+      const rows = await this.db.reading_positions.toArray();
+      return rows.sort((a, b) => b.lastOpenedAt.localeCompare(a.lastOpenedAt));
+    });
+  }
+
   async saveReadingPosition(position: ReadingPosition): Promise<void> {
     const validated = parseOrThrow(
       readingPositionSchema,

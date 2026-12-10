@@ -1,0 +1,774 @@
+import {
+  IspLearnError,
+  canModifyOrSkipWeeklyPlanItem,
+  computeLearningPathProgress,
+  computeResourceProgress,
+  computeWeeklyPlanSummary,
+  isVisibleToLearners,
+  type CanonicalResource,
+  type FavoriteEntry,
+  type ImportSummary,
+  type IsoDateTimeString,
+  type LearningEvent,
+  type LearningEventType,
+  type LearningPath,
+  type LearningPathItem,
+  type PersonalNoteEntry,
+  type ProgressProjection,
+  type ReadingPosition,
+  type ResourceContent,
+  type TaxonomyNode,
+  type UserPreferences,
+  type WeeklyPlanItem,
+  type WeeklyPlanStatus,
+  type WeeklyPlanSummary,
+} from '../domain';
+import type {
+  BackupSerializer,
+  CatalogRepository,
+  LearningProgressRepository,
+  LocalBackupRepository,
+  PersonalWorkspaceRepository,
+  UserPreferencesRepository,
+} from './repositories';
+import {
+  exportLocalDataToJson,
+  importLocalDataFromJson,
+  recordLearningEventAndRecomputeProgress,
+  savePersonalWorkspaceEntry,
+  saveReadingPosition,
+  updateUserPreferences,
+} from './use-cases';
+
+export interface LocalApplicationServiceDeps {
+  preferences: UserPreferencesRepository;
+  catalog: CatalogRepository;
+  progress: LearningProgressRepository;
+  personalWorkspace: PersonalWorkspaceRepository;
+  backup: LocalBackupRepository;
+  serializer: BackupSerializer;
+  now?: () => IsoDateTimeString;
+  createId?: (prefix: string) => string;
+}
+
+export interface ResourceWithProgress {
+  resource: CanonicalResource;
+  progress: ProgressProjection;
+  isFavorite: boolean;
+}
+
+export interface ResolvedPathItem {
+  item: LearningPathItem;
+  resource: CanonicalResource;
+  progress: ProgressProjection;
+  isFavorite: boolean;
+}
+
+export interface LearningPathWithProgress {
+  path: LearningPath;
+  progress: ProgressProjection;
+  items: ResolvedPathItem[];
+}
+
+export interface HomeOverview {
+  hasCatalogContent: boolean;
+  totalPaths: number;
+  completedPaths: number;
+  inProgressPaths: number;
+  totalResources: number;
+  completedResources: number;
+  inProgressResources: number;
+  overallCompletionPercent: number;
+  activePaths: LearningPathWithProgress[];
+  recentActivityCount: number;
+  weeklyPlanSummary: WeeklyPlanSummary;
+  weeklyPlanItems: WeeklyPlanItem[];
+  favoritesCount: number;
+  notesCount: number;
+}
+
+export interface CatalogOverview {
+  domains: TaxonomyNode[];
+  competencies: TaxonomyNode[];
+  paths: LearningPathWithProgress[];
+  standaloneResources: ResourceWithProgress[];
+  allResources: ResourceWithProgress[];
+}
+
+export interface ResourceReaderData {
+  resource: CanonicalResource;
+  content: ResourceContent | null;
+  readingPosition: ReadingPosition | null;
+  progress: ProgressProjection;
+  isFavorite: boolean;
+  favoriteId: string | null;
+  notes: PersonalNoteEntry[];
+  learningPath: LearningPath | null;
+}
+
+export interface LibraryFavoriteItem {
+  entry: FavoriteEntry;
+  resource: CanonicalResource | null;
+  progress: ProgressProjection | null;
+}
+
+export interface LibraryNoteItem {
+  entry: PersonalNoteEntry;
+  resource: CanonicalResource | null;
+}
+
+export interface LibraryStorageCounts {
+  paths: number;
+  resources: number;
+  learningEvents: number;
+  favorites: number;
+  notes: number;
+  weeklyPlanItems: number;
+}
+
+export interface LibraryOverview {
+  favorites: LibraryFavoriteItem[];
+  notes: LibraryNoteItem[];
+  counts: LibraryStorageCounts;
+}
+
+export interface ReadingPositionView {
+  position: ReadingPosition;
+  resource: CanonicalResource | null;
+}
+
+export interface ProgressOverview {
+  hasCatalogContent: boolean;
+  paths: LearningPathWithProgress[];
+  resources: ResourceWithProgress[];
+  recentEvents: LearningEvent[];
+  readingPositions: ReadingPositionView[];
+  completedPaths: number;
+  completedResources: number;
+  totalEvents: number;
+}
+
+export interface WeeklyPlanOverview {
+  weekIso: string;
+  items: WeeklyPlanItem[];
+  summary: WeeklyPlanSummary;
+  availableResources: CanonicalResource[];
+}
+
+export interface LocalApplicationService {
+  getHomeOverview(weekIso: string): Promise<HomeOverview>;
+  getCatalogOverview(): Promise<CatalogOverview>;
+  getResourceReaderData(resourceId: string, learningPathId?: string): Promise<ResourceReaderData | null>;
+  markResourceStatus(input: {
+    resourceId: string;
+    learningPathId?: string;
+    action: 'START' | 'COMPLETE' | 'RESET';
+  }): Promise<{
+    resourceProjection: ProgressProjection;
+    updatedPathProjections: ProgressProjection[];
+  }>;
+  updateReadingPosition(input: {
+    resourceId: string;
+    sectionId?: string;
+    scrollPercent: number;
+  }): Promise<ReadingPosition>;
+  toggleFavorite(resourceId: string): Promise<{ isFavorite: boolean; entry?: FavoriteEntry }>;
+  savePersonalNote(input: {
+    id?: string;
+    resourceId: string;
+    body: string;
+  }): Promise<PersonalNoteEntry>;
+  deleteWorkspaceEntry(id: string): Promise<void>;
+  getLibraryOverview(): Promise<LibraryOverview>;
+  getProgressOverview(): Promise<ProgressOverview>;
+  getWeeklyPlanOverview(weekIso: string): Promise<WeeklyPlanOverview>;
+  saveWeeklyPlanItem(input: {
+    id?: string;
+    weekIso: string;
+    label: string;
+    plannedMinutes: number;
+    resourceId?: string;
+    learningPathId?: string;
+    status?: WeeklyPlanStatus;
+  }): Promise<WeeklyPlanItem>;
+  updateWeeklyPlanItemStatus(id: string, status: WeeklyPlanStatus): Promise<WeeklyPlanItem>;
+  exportBackupJson(): Promise<{ json: string; filename: string; exportedAt: IsoDateTimeString }>;
+  importBackupJson(rawJson: string, mode: 'REPLACE' | 'MERGE'): Promise<ImportSummary>;
+  updatePreferences(
+    patch: Partial<Omit<UserPreferences, 'id' | 'updatedAt'>>,
+  ): Promise<UserPreferences>;
+}
+
+function defaultNow(): IsoDateTimeString {
+  return new Date().toISOString();
+}
+
+function defaultCreateId(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function mapActionToEventType(action: 'START' | 'COMPLETE' | 'RESET'): LearningEventType {
+  switch (action) {
+    case 'START':
+      return 'RESOURCE_STARTED';
+    case 'COMPLETE':
+      return 'RESOURCE_COMPLETED';
+    case 'RESET':
+      return 'RESOURCE_RESET';
+  }
+}
+
+export function createLocalApplicationService(
+  deps: LocalApplicationServiceDeps,
+): LocalApplicationService {
+  const now = deps.now ?? defaultNow;
+  const createId = deps.createId ?? defaultCreateId;
+
+  async function loadVisibleCatalogAndProgress() {
+    const [allPaths, allResources, events, storedProjections, entries] = await Promise.all([
+      deps.catalog.listLearningPaths(),
+      deps.catalog.listResources(),
+      deps.progress.listLearningEvents(),
+      deps.progress.listProgressProjections(),
+      deps.personalWorkspace.listEntries(),
+    ]);
+
+    const timestamp = now();
+    const visibleResources = allResources.filter((resource) => isVisibleToLearners(resource.status));
+    const visiblePaths = allPaths.filter((path) => isVisibleToLearners(path.status));
+
+    const resourceById = new Map<string, CanonicalResource>(
+      visibleResources.map((resource) => [resource.id, resource]),
+    );
+    const projectionById = new Map<string, ProgressProjection>(
+      storedProjections.map((projection) => [projection.id, projection]),
+    );
+
+    const favorites: FavoriteEntry[] = [];
+    const notes: PersonalNoteEntry[] = [];
+    const weeklyPlanItems: WeeklyPlanItem[] = [];
+    const favoriteResourceIds = new Set<string>();
+
+    for (const entry of entries) {
+      if (entry.entryType === 'FAVORITE') {
+        favorites.push(entry);
+        favoriteResourceIds.add(entry.resourceId);
+      } else if (entry.entryType === 'NOTE') {
+        notes.push(entry);
+      } else if (entry.entryType === 'WEEKLY_PLAN') {
+        weeklyPlanItems.push(entry);
+      }
+    }
+
+    const resolveResourceProjection = (resourceId: string): ProgressProjection => {
+      const existing = projectionById.get(`resource:${resourceId}`);
+      if (existing) {
+        return existing;
+      }
+      return computeResourceProgress(resourceId, events, timestamp);
+    };
+
+    const resourcesWithProgress: ResourceWithProgress[] = visibleResources.map((resource) => ({
+      resource,
+      progress: resolveResourceProjection(resource.id),
+      isFavorite: favoriteResourceIds.has(resource.id),
+    }));
+
+    const pathsWithProgress: LearningPathWithProgress[] = visiblePaths.map((path) => {
+      const items: ResolvedPathItem[] = [...path.items]
+        .sort((a, b) => a.order - b.order)
+        .reduce<ResolvedPathItem[]>((acc, item) => {
+          const resource = resourceById.get(item.resourceId);
+          if (!resource) {
+            return acc;
+          }
+          acc.push({
+            item,
+            resource,
+            progress: resolveResourceProjection(resource.id),
+            isFavorite: favoriteResourceIds.has(resource.id),
+          });
+          return acc;
+        }, []);
+
+      const visibleOnlyPath: LearningPath = {
+        ...path,
+        items: items.map((entry) => entry.item),
+      };
+
+      const existingPathProjection = projectionById.get(`path:${path.id}`);
+      const computedPathProjection = computeLearningPathProgress(
+        visibleOnlyPath,
+        events,
+        timestamp,
+      );
+      const progress =
+        existingPathProjection &&
+        existingPathProjection.totalRequiredCount === computedPathProjection.totalRequiredCount &&
+        existingPathProjection.totalOptionalCount === computedPathProjection.totalOptionalCount
+          ? existingPathProjection
+          : computedPathProjection;
+
+      return {
+        path: visibleOnlyPath,
+        progress,
+        items,
+      };
+    });
+
+    return {
+      visibleResources,
+      visiblePaths,
+      resourceById,
+      resourcesWithProgress,
+      pathsWithProgress,
+      events,
+      favorites,
+      notes,
+      weeklyPlanItems,
+      favoriteResourceIds,
+    };
+  }
+
+  return {
+    async getHomeOverview(weekIso) {
+      const state = await loadVisibleCatalogAndProgress();
+      const totalPaths = state.pathsWithProgress.length;
+      const completedPaths = state.pathsWithProgress.filter(
+        (entry) => entry.progress.status === 'COMPLETED',
+      ).length;
+      const inProgressPaths = state.pathsWithProgress.filter(
+        (entry) => entry.progress.status === 'IN_PROGRESS',
+      ).length;
+
+      const totalResources = state.resourcesWithProgress.length;
+      const completedResources = state.resourcesWithProgress.filter(
+        (entry) => entry.progress.status === 'COMPLETED',
+      ).length;
+      const inProgressResources = state.resourcesWithProgress.filter(
+        (entry) => entry.progress.status === 'IN_PROGRESS',
+      ).length;
+
+      const overallCompletionPercent =
+        totalResources === 0 ? 0 : Math.round((completedResources / totalResources) * 100);
+
+      const activePaths = state.pathsWithProgress
+        .filter((entry) => entry.progress.status === 'IN_PROGRESS')
+        .concat(
+          state.pathsWithProgress.filter((entry) => entry.progress.status !== 'IN_PROGRESS'),
+        )
+        .slice(0, 4);
+
+      const weeklyPlanItems = state.weeklyPlanItems
+        .filter((item) => item.weekIso === weekIso)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      const weeklyPlanSummary = computeWeeklyPlanSummary(state.weeklyPlanItems, weekIso);
+
+      return {
+        hasCatalogContent: totalPaths > 0 || totalResources > 0,
+        totalPaths,
+        completedPaths,
+        inProgressPaths,
+        totalResources,
+        completedResources,
+        inProgressResources,
+        overallCompletionPercent,
+        activePaths,
+        recentActivityCount: state.events.length,
+        weeklyPlanSummary,
+        weeklyPlanItems,
+        favoritesCount: state.favorites.length,
+        notesCount: state.notes.length,
+      };
+    },
+
+    async getCatalogOverview() {
+      const [taxonomy, state] = await Promise.all([
+        deps.catalog.listTaxonomy(),
+        loadVisibleCatalogAndProgress(),
+      ]);
+
+      const domains = taxonomy.filter((node) => node.kind === 'DOMAIN');
+      const competencies = taxonomy.filter((node) => node.kind === 'COMPETENCY');
+
+      const pathResourceIds = new Set<string>();
+      for (const pathEntry of state.pathsWithProgress) {
+        for (const item of pathEntry.items) {
+          pathResourceIds.add(item.resource.id);
+        }
+      }
+
+      const standaloneResources = state.resourcesWithProgress.filter(
+        (entry) => !pathResourceIds.has(entry.resource.id),
+      );
+
+      return {
+        domains,
+        competencies,
+        paths: state.pathsWithProgress,
+        standaloneResources,
+        allResources: state.resourcesWithProgress,
+      };
+    },
+
+    async getResourceReaderData(resourceId, learningPathId) {
+      const resource = await deps.catalog.getResourceById(resourceId);
+      if (!resource || !isVisibleToLearners(resource.status)) {
+        return null;
+      }
+
+      const [content, readingPosition, events, entries, learningPath] = await Promise.all([
+        deps.catalog.getResourceContent(resourceId),
+        deps.progress.getReadingPosition(resourceId),
+        deps.progress.listLearningEvents({ resourceId }),
+        deps.personalWorkspace.listEntries(),
+        learningPathId ? deps.catalog.getLearningPathById(learningPathId) : Promise.resolve(null),
+      ]);
+
+      const progress = computeResourceProgress(resourceId, events, now());
+
+      const favoriteEntry = entries.find(
+        (entry): entry is FavoriteEntry =>
+          entry.entryType === 'FAVORITE' && entry.resourceId === resourceId,
+      );
+
+      const notes = entries
+        .filter(
+          (entry): entry is PersonalNoteEntry =>
+            entry.entryType === 'NOTE' && entry.resourceId === resourceId,
+        )
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+
+      const visiblePath =
+        learningPath && isVisibleToLearners(learningPath.status) ? learningPath : null;
+
+      return {
+        resource,
+        content,
+        readingPosition,
+        progress,
+        isFavorite: Boolean(favoriteEntry),
+        favoriteId: favoriteEntry?.id ?? null,
+        notes,
+        learningPath: visiblePath,
+      };
+    },
+
+    async markResourceStatus(input) {
+      const resource = await deps.catalog.getResourceById(input.resourceId);
+      if (!resource || !isVisibleToLearners(resource.status)) {
+        throw new IspLearnError(
+          'VALIDATION_ERROR',
+          'Ressource introuvable ou indisponible dans le catalogue local.',
+        );
+      }
+
+      const timestamp = now();
+      const event: LearningEvent = {
+        id: createId('evt'),
+        resourceId: input.resourceId,
+        ...(input.learningPathId ? { learningPathId: input.learningPathId } : {}),
+        type: mapActionToEventType(input.action),
+        occurredAt: timestamp,
+      };
+
+      const result = await recordLearningEventAndRecomputeProgress(
+        {
+          progressRepo: deps.progress,
+          catalogRepo: deps.catalog,
+        },
+        event,
+        timestamp,
+      );
+
+      if (result.updatedPathProjections.length === 0) {
+        return result;
+      }
+
+      const [allPaths, allResources, allEvents] = await Promise.all([
+        deps.catalog.listLearningPaths(),
+        deps.catalog.listResources(),
+        deps.progress.listLearningEvents(),
+      ]);
+      const visibleIds = new Set(
+        allResources.filter((item) => isVisibleToLearners(item.status)).map((item) => item.id),
+      );
+      const normalizedProjections: ProgressProjection[] = [];
+
+      for (const projection of result.updatedPathProjections) {
+        const path = allPaths.find((candidate) => candidate.id === projection.targetId);
+        if (!path || !isVisibleToLearners(path.status)) {
+          continue;
+        }
+        const visibleItems = path.items.filter((item) => visibleIds.has(item.resourceId));
+        if (visibleItems.length !== path.items.length) {
+          const visibleProjection = computeLearningPathProgress(
+            { ...path, items: visibleItems },
+            allEvents,
+            timestamp,
+          );
+          await deps.progress.saveProgressProjection(visibleProjection);
+          normalizedProjections.push(visibleProjection);
+        } else {
+          normalizedProjections.push(projection);
+        }
+      }
+
+      return {
+        resourceProjection: result.resourceProjection,
+        updatedPathProjections: normalizedProjections,
+      };
+    },
+
+    async updateReadingPosition(input) {
+      const position: ReadingPosition = {
+        resourceId: input.resourceId,
+        ...(input.sectionId ? { sectionId: input.sectionId } : {}),
+        scrollPercent: Math.round(input.scrollPercent),
+        lastOpenedAt: now(),
+      };
+      await saveReadingPosition(deps.progress, position);
+      return position;
+    },
+
+    async toggleFavorite(resourceId) {
+      const entries = await deps.personalWorkspace.listEntries('FAVORITE');
+      const existing = entries.find(
+        (entry): entry is FavoriteEntry =>
+          entry.entryType === 'FAVORITE' && entry.resourceId === resourceId,
+      );
+
+      if (existing) {
+        await deps.personalWorkspace.deleteEntry(existing.id);
+        return { isFavorite: false };
+      }
+
+      const timestamp = now();
+      const created: FavoriteEntry = {
+        id: createId('fav'),
+        entryType: 'FAVORITE',
+        resourceId,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      };
+      await savePersonalWorkspaceEntry(deps.personalWorkspace, created);
+      return { isFavorite: true, entry: created };
+    },
+
+    async savePersonalNote(input) {
+      const trimmedBody = input.body.trim();
+      if (trimmedBody.length === 0) {
+        throw new IspLearnError(
+          'VALIDATION_ERROR',
+          'La note personnelle ne peut pas être vide.',
+        );
+      }
+
+      const timestamp = now();
+      const existing = input.id ? await deps.personalWorkspace.getEntryById(input.id) : null;
+      const entry: PersonalNoteEntry = {
+        id: existing?.id ?? createId('note'),
+        entryType: 'NOTE',
+        resourceId: input.resourceId,
+        body: trimmedBody,
+        createdAt: existing?.createdAt ?? timestamp,
+        updatedAt: timestamp,
+      };
+
+      await savePersonalWorkspaceEntry(deps.personalWorkspace, entry);
+      return entry;
+    },
+
+    async deleteWorkspaceEntry(id) {
+      await deps.personalWorkspace.deleteEntry(id);
+    },
+
+    async getLibraryOverview() {
+      const state = await loadVisibleCatalogAndProgress();
+
+      const progressByResourceId = new Map<string, ProgressProjection>(
+        state.resourcesWithProgress.map((item) => [item.resource.id, item.progress]),
+      );
+
+      const favorites: LibraryFavoriteItem[] = [...state.favorites]
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+        .map((entry) => ({
+          entry,
+          resource: state.resourceById.get(entry.resourceId) ?? null,
+          progress: progressByResourceId.get(entry.resourceId) ?? null,
+        }));
+
+      const notes: LibraryNoteItem[] = [...state.notes]
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+        .map((entry) => ({
+          entry,
+          resource: state.resourceById.get(entry.resourceId) ?? null,
+        }));
+
+      return {
+        favorites,
+        notes,
+        counts: {
+          paths: state.visiblePaths.length,
+          resources: state.visibleResources.length,
+          learningEvents: state.events.length,
+          favorites: state.favorites.length,
+          notes: state.notes.length,
+          weeklyPlanItems: state.weeklyPlanItems.length,
+        },
+      };
+    },
+
+    async getProgressOverview() {
+      const [state, rawReadingPositions] = await Promise.all([
+        loadVisibleCatalogAndProgress(),
+        deps.progress.listReadingPositions(),
+      ]);
+
+      const completedPaths = state.pathsWithProgress.filter(
+        (entry) => entry.progress.status === 'COMPLETED',
+      ).length;
+      const completedResources = state.resourcesWithProgress.filter(
+        (entry) => entry.progress.status === 'COMPLETED',
+      ).length;
+
+      const recentEvents = [...state.events]
+        .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
+        .slice(0, 20);
+
+      const readingPositions: ReadingPositionView[] = rawReadingPositions
+        .filter((position) => state.resourceById.has(position.resourceId))
+        .map((position) => ({
+          position,
+          resource: state.resourceById.get(position.resourceId) ?? null,
+        }));
+
+      return {
+        hasCatalogContent: state.pathsWithProgress.length > 0 || state.resourcesWithProgress.length > 0,
+        paths: state.pathsWithProgress,
+        resources: state.resourcesWithProgress,
+        recentEvents,
+        readingPositions,
+        completedPaths,
+        completedResources,
+        totalEvents: state.events.length,
+      };
+    },
+
+    async getWeeklyPlanOverview(weekIso) {
+      const [entries, allResources] = await Promise.all([
+        deps.personalWorkspace.listEntries('WEEKLY_PLAN'),
+        deps.catalog.listResources(),
+      ]);
+
+      const allPlanItems = entries.filter(
+        (entry): entry is WeeklyPlanItem => entry.entryType === 'WEEKLY_PLAN',
+      );
+      const items = allPlanItems
+        .filter((item) => item.weekIso === weekIso)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      const summary = computeWeeklyPlanSummary(allPlanItems, weekIso);
+      const availableResources = allResources.filter((resource) =>
+        isVisibleToLearners(resource.status),
+      );
+
+      return {
+        weekIso,
+        items,
+        summary,
+        availableResources,
+      };
+    },
+
+    async saveWeeklyPlanItem(input) {
+      const trimmedLabel = input.label.trim();
+      if (trimmedLabel.length === 0) {
+        throw new IspLearnError(
+          'VALIDATION_ERROR',
+          'Le libellé de l’objectif hebdomadaire est obligatoire.',
+        );
+      }
+
+      if (!Number.isInteger(input.plannedMinutes) || input.plannedMinutes < 0) {
+        throw new IspLearnError(
+          'VALIDATION_ERROR',
+          'La durée prévue doit être un nombre entier positif ou nul (en minutes).',
+        );
+      }
+
+      const timestamp = now();
+      const existing = input.id ? await deps.personalWorkspace.getEntryById(input.id) : null;
+      const existingPlan =
+        existing && existing.entryType === 'WEEKLY_PLAN' ? existing : null;
+
+      const item: WeeklyPlanItem = {
+        id: existingPlan?.id ?? createId('plan'),
+        entryType: 'WEEKLY_PLAN',
+        weekIso: input.weekIso,
+        ...(input.resourceId ? { resourceId: input.resourceId } : {}),
+        ...(input.learningPathId ? { learningPathId: input.learningPathId } : {}),
+        label: trimmedLabel,
+        plannedMinutes: input.plannedMinutes,
+        status: input.status ?? existingPlan?.status ?? 'PLANNED',
+        isOptional: true,
+        createdAt: existingPlan?.createdAt ?? timestamp,
+        updatedAt: timestamp,
+      };
+
+      canModifyOrSkipWeeklyPlanItem(item);
+      await savePersonalWorkspaceEntry(deps.personalWorkspace, item);
+      return item;
+    },
+
+    async updateWeeklyPlanItemStatus(id, status) {
+      const existing = await deps.personalWorkspace.getEntryById(id);
+      if (!existing || existing.entryType !== 'WEEKLY_PLAN') {
+        throw new IspLearnError(
+          'VALIDATION_ERROR',
+          'Élément de programme hebdomadaire introuvable.',
+        );
+      }
+
+      canModifyOrSkipWeeklyPlanItem(existing);
+      const updated: WeeklyPlanItem = {
+        ...existing,
+        status,
+        updatedAt: now(),
+      };
+      await savePersonalWorkspaceEntry(deps.personalWorkspace, updated);
+      return updated;
+    },
+
+    async exportBackupJson() {
+      const exportedAt = now();
+      const json = await exportLocalDataToJson(
+        {
+          backupRepo: deps.backup,
+          serializer: deps.serializer,
+        },
+        exportedAt,
+      );
+      const dateSlug = exportedAt.slice(0, 10);
+      return {
+        json,
+        filename: `isp-learn-sauvegarde-${dateSlug}.json`,
+        exportedAt,
+      };
+    },
+
+    async importBackupJson(rawJson, mode) {
+      return importLocalDataFromJson(
+        {
+          backupRepo: deps.backup,
+          serializer: deps.serializer,
+        },
+        rawJson,
+        mode,
+      );
+    },
+
+    async updatePreferences(patch) {
+      return updateUserPreferences(deps.preferences, patch, now());
+    },
+  };
+}

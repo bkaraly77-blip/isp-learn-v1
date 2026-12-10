@@ -19,6 +19,12 @@
   --notice-bg: #fffbeb;
   --notice-border: #d97706;
   --notice-text: #78350f;
+  --success-bg: #ecfdf5;
+  --success-border: #059669;
+  --success-text: #065f46;
+  --danger-bg: #fef2f2;
+  --danger-border: #dc2626;
+  --danger-text: #991b1b;
 }
 
 .dark {
@@ -38,6 +44,12 @@
   --notice-bg: #251e10;
   --notice-border: #d97706;
   --notice-text: #fde68a;
+  --success-bg: #0f2922;
+  --success-border: #10b981;
+  --success-text: #a7f3d0;
+  --danger-bg: #2b1418;
+  --danger-border: #f87171;
+  --danger-text: #fecaca;
 }
 
 @layer base {

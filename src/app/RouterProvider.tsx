@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import {
   ROUTE_HASH_MAP,
   RouterContext,
+  buildReaderHash,
   getPrimaryNavForRoute,
-  parseRouteFromHash,
+  parseLocationFromHash,
   type AppRoute,
+  type ParsedLocation,
 } from './router-context';
 
 interface RouterProviderProps {
@@ -12,13 +14,16 @@ interface RouterProviderProps {
 }
 
 export function RouterProvider({ children }: RouterProviderProps) {
-  const [route, setRoute] = useState<AppRoute>(() =>
-    typeof window !== 'undefined' ? parseRouteFromHash(window.location.hash) : 'home',
+  const [locationState, setLocationState] = useState<ParsedLocation>(() =>
+    typeof window !== 'undefined'
+      ? parseLocationFromHash(window.location.hash)
+      : { route: 'home', params: {} },
   );
+  const [readerReturnRoute, setReaderReturnRoute] = useState<AppRoute>('catalog');
 
   useEffect(() => {
     const handleHashChange = () => {
-      setRoute(parseRouteFromHash(window.location.hash));
+      setLocationState(parseLocationFromHash(window.location.hash));
     };
 
     window.addEventListener('hashchange', handleHashChange);
@@ -34,19 +39,51 @@ export function RouterProvider({ children }: RouterProviderProps) {
     if (typeof window !== 'undefined' && window.location.hash !== targetHash) {
       window.location.hash = targetHash;
     }
-    setRoute(target);
+    setLocationState({ route: target, params: {} });
   }, []);
 
-  const activeNav = getPrimaryNavForRoute(route);
+  const openResource = useCallback(
+    (
+      resourceId: string,
+      options?: { learningPathId?: string; returnTo?: AppRoute },
+    ) => {
+      const returnRoute =
+        options?.returnTo ??
+        (locationState.route === 'content-reader' ? readerReturnRoute : locationState.route);
+      setReaderReturnRoute(returnRoute === 'content-reader' ? 'catalog' : returnRoute);
+
+      const targetHash = buildReaderHash(resourceId, options?.learningPathId);
+      if (typeof window !== 'undefined' && window.location.hash !== targetHash) {
+        window.location.hash = targetHash;
+      }
+      setLocationState({
+        route: 'content-reader',
+        params: options?.learningPathId
+          ? { resourceId, learningPathId: options.learningPathId }
+          : { resourceId },
+      });
+    },
+    [locationState.route, readerReturnRoute],
+  );
+
+  const returnFromReader = useCallback(() => {
+    const fallbackRoute = readerReturnRoute === 'content-reader' ? 'catalog' : readerReturnRoute;
+    navigate(fallbackRoute);
+  }, [navigate, readerReturnRoute]);
+
+  const activeNav = getPrimaryNavForRoute(locationState.route);
 
   const value = useMemo(
     () => ({
-      route,
+      route: locationState.route,
+      params: locationState.params,
       activeNav,
       navigate,
+      openResource,
+      returnFromReader,
       getHref,
     }),
-    [route, activeNav, navigate, getHref],
+    [locationState, activeNav, navigate, openResource, returnFromReader, getHref],
   );
 
   return <RouterContext.Provider value={value}>{children}</RouterContext.Provider>;

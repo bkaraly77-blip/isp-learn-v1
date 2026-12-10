@@ -1,4 +1,5 @@
 import {
+  ArrowLeft,
   BookOpen,
   Compass,
   FolderHeart,
@@ -38,7 +39,7 @@ interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   const { t, i18n } = useTranslation();
-  const { activeNav, getHref, navigate } = useRouter();
+  const { route, activeNav, getHref, navigate, returnFromReader } = useRouter();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   const handleNavClick = (event: MouseEvent<HTMLAnchorElement>, id: PrimaryNavId) => {
@@ -47,6 +48,48 @@ export function AppShell({ children }: AppShellProps) {
   };
 
   const currentLang = i18n.language === 'ar' ? 'AR' : 'FR';
+  const isDedicatedReader = route === 'content-reader';
+
+  if (isDedicatedReader) {
+    return (
+      <div className="min-h-screen bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-lg focus:bg-[var(--brand-primary)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--brand-on-primary)] focus:shadow-lg"
+        >
+          {t('a11y.skipToContent')}
+        </a>
+
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 md:px-8">
+          <button
+            type="button"
+            onClick={returnFromReader}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+          >
+            <ArrowLeft className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden={true} />
+            <span>{t('reader.exitReader')}</span>
+          </button>
+
+          <div className="flex items-center gap-2">
+            <span className="inline-flex min-h-8 items-center rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 text-xs font-semibold text-[var(--text-secondary)]">
+              {t('app.milestoneBadge')}
+            </span>
+            <span className="inline-flex min-h-8 items-center rounded-full bg-[var(--brand-soft)] px-2.5 text-xs font-bold text-[var(--brand-text)]">
+              {currentLang}
+            </span>
+          </div>
+        </header>
+
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-3xl px-4 py-6 pb-12 focus:outline-none md:px-8 md:py-8"
+        >
+          {children}
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[var(--surface-canvas)] text-[var(--text-primary)] md:flex">

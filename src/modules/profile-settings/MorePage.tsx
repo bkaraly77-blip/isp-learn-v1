@@ -1,10 +1,23 @@
-import { ArrowRight, Bot, Languages, Monitor, Moon, Sun } from 'lucide-react';
+import {
+  ArrowRight,
+  BarChart3,
+  Bot,
+  CalendarClock,
+  Languages,
+  Monitor,
+  Moon,
+  Sun,
+} from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAppServices } from '../../app/app-services-context';
 import { useRouter } from '../../app/router-context';
 import { useTheme, type ThemeMode } from '../../app/theme-context';
 import { changeAppLanguage, type SupportedLanguage } from '../../core/i18n';
 import { Card } from '../../shared/ui/Card';
 import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
+import { StatusAlert } from '../../shared/ui/StatusAlert';
+import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
 
 const THEME_OPTIONS: readonly {
   value: ThemeMode;
@@ -29,8 +42,28 @@ export function MorePage() {
   const { t, i18n } = useTranslation();
   const { theme, setTheme } = useTheme();
   const { navigate } = useRouter();
+  const { service } = useAppServices();
+  const [preferenceError, setPreferenceError] = useState<FormattedUiError | null>(null);
 
   const currentLang: SupportedLanguage = i18n.language === 'ar' ? 'ar' : 'fr';
+
+  async function handleLanguageSelect(language: SupportedLanguage) {
+    setPreferenceError(null);
+    await changeAppLanguage(language);
+    try {
+      await service.updatePreferences({ language });
+    } catch (err: unknown) {
+      setPreferenceError(formatUiError(err, t('errors.genericWrite')));
+    }
+  }
+
+  function handleThemeSelect(nextTheme: ThemeMode) {
+    setPreferenceError(null);
+    setTheme(nextTheme);
+    void service.updatePreferences({ theme: nextTheme }).catch((err: unknown) => {
+      setPreferenceError(formatUiError(err, t('errors.genericWrite')));
+    });
+  }
 
   return (
     <div className="space-y-6">
@@ -40,6 +73,14 @@ export function MorePage() {
         </h1>
         <p className="text-base leading-relaxed text-[var(--text-secondary)]">{t('more.intro')}</p>
       </div>
+
+      {preferenceError ? (
+        <StatusAlert
+          variant="error"
+          message={preferenceError.message}
+          details={preferenceError.details}
+        />
+      ) : null}
 
       <Card className="space-y-4">
         <div className="flex items-center gap-2.5 text-start">
@@ -57,7 +98,7 @@ export function MorePage() {
                 key={option.value}
                 type="button"
                 aria-pressed={isSelected}
-                onClick={() => void changeAppLanguage(option.value)}
+                onClick={() => void handleLanguageSelect(option.value)}
                 className={`flex min-h-14 flex-col items-start justify-center rounded-xl border px-4 py-3 text-start transition-colors ${
                   isSelected
                     ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
@@ -85,7 +126,7 @@ export function MorePage() {
                 key={value}
                 type="button"
                 aria-pressed={isSelected}
-                onClick={() => setTheme(value)}
+                onClick={() => handleThemeSelect(value)}
                 className={`flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition-colors ${
                   isSelected
                     ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] font-semibold text-[var(--brand-text)]'
@@ -98,6 +139,60 @@ export function MorePage() {
             );
           })}
         </div>
+      </Card>
+
+      <Card className="space-y-3">
+        <h2 className="text-start text-base font-semibold text-[var(--text-primary)]">
+          {t('more.localTrackingSection')}
+        </h2>
+
+        <button
+          type="button"
+          onClick={() => navigate('progress')}
+          className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3 text-start hover:border-[var(--brand-primary)]"
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand-text)]">
+              <BarChart3 className="h-5 w-5" aria-hidden={true} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-[var(--text-primary)]">
+                {t('more.progressCardTitle')}
+              </span>
+              <span className="block text-xs text-[var(--text-muted)]">
+                {t('more.progressCardDescription')}
+              </span>
+            </span>
+          </span>
+          <ArrowRight
+            className="h-4 w-4 shrink-0 text-[var(--text-muted)] rtl:rotate-180"
+            aria-hidden={true}
+          />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate('weekly-plan')}
+          className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3 text-start hover:border-[var(--brand-primary)]"
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand-text)]">
+              <CalendarClock className="h-5 w-5" aria-hidden={true} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-[var(--text-primary)]">
+                {t('more.weeklyPlanCardTitle')}
+              </span>
+              <span className="block text-xs text-[var(--text-muted)]">
+                {t('more.weeklyPlanCardDescription')}
+              </span>
+            </span>
+          </span>
+          <ArrowRight
+            className="h-4 w-4 shrink-0 text-[var(--text-muted)] rtl:rotate-180"
+            aria-hidden={true}
+          />
+        </button>
       </Card>
 
       <Card className="space-y-4">
