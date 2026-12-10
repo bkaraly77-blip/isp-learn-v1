@@ -107,6 +107,8 @@ export default defineConfig(({ mode }) => {
       globals: true,
       environment: 'jsdom',
       setupFiles: ['./src/app/test-setup.ts'],
+      include: ['src/**/*.test.{ts,tsx}'],
+      exclude: ['node_modules/**', 'dist/**', 'e2e/**'],
     },
   };
 });
