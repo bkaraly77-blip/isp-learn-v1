@@ -410,6 +410,40 @@ export const fr = {
     registrationErrorDescription:
       'L’enregistrement du mode hors-ligne a échoué. Vos données IndexedDB restent toutefois accessibles.',
   },
+  auth: {
+    sectionTitle: 'Compte connecté (optionnel)',
+    sectionDescription:
+      'La formation continue locale reste 100 % accessible sans compte. La connexion prépare les futurs usages connectés et rôles éditoriaux.',
+    unconfiguredBadge: 'Mode local uniquement — serveur non configuré',
+    unconfiguredDescription:
+      'Aucune instance serveur n’est configurée sur cet appareil. Vos parcours, quiz, notes et sauvegardes JSON fonctionnent intégralement hors-ligne en local.',
+    localWithoutAccountBadge: 'Mode local actif (sans compte)',
+    loadingStatus: 'Vérification de la session…',
+    connectedBadge: 'Compte connecté',
+    offlineWarning:
+      'Vous êtes hors ligne : la connexion au serveur est temporairement indisponible, mais vos données locales restent intactes.',
+    emailLabel: 'Adresse e-mail professionnelle',
+    emailPlaceholder: 'infirmier@exemple.dz',
+    passwordLabel: 'Mot de passe',
+    passwordPlaceholder: '••••••••',
+    signInButton: 'Se connecter (optionnel)',
+    signingInButton: 'Connexion…',
+    signOutButton: 'Se déconnecter et revenir en mode local',
+    signingOutButton: 'Déconnexion…',
+    signedInAsLabel: 'Connecté en tant que',
+    rolesLabel: 'Rôle(s) attribué(s)',
+    syncNotice:
+      'Vos données locales restent sur cet appareil : la synchronisation Outbox sera activée dans une phase ultérieure.',
+    genericAuthError: 'La connexion optionnelle n’a pas pu aboutir.',
+    roles: {
+      APPRENANT: 'Apprenant',
+      AUTEUR: 'Auteur',
+      RELECTEUR_SCIENTIFIQUE: 'Relecteur scientifique',
+      RELECTEUR_PEDAGOGIQUE: 'Relecteur pédagogique',
+      RESPONSABLE_EDITORIAL: 'Responsable éditorial',
+      ADMINISTRATEUR: 'Administrateur',
+    },
+  },
 } as const;
 
 export type TranslationDictionary = {
@@ -793,5 +827,35 @@ export type TranslationDictionary = {
     dismissNotification: string;
     registrationErrorTitle: string;
     registrationErrorDescription: string;
+  };
+  auth: {
+    sectionTitle: string;
+    sectionDescription: string;
+    unconfiguredBadge: string;
+    unconfiguredDescription: string;
+    localWithoutAccountBadge: string;
+    loadingStatus: string;
+    connectedBadge: string;
+    offlineWarning: string;
+    emailLabel: string;
+    emailPlaceholder: string;
+    passwordLabel: string;
+    passwordPlaceholder: string;
+    signInButton: string;
+    signingInButton: string;
+    signOutButton: string;
+    signingOutButton: string;
+    signedInAsLabel: string;
+    rolesLabel: string;
+    syncNotice: string;
+    genericAuthError: string;
+    roles: {
+      APPRENANT: string;
+      AUTEUR: string;
+      RELECTEUR_SCIENTIFIQUE: string;
+      RELECTEUR_PEDAGOGIQUE: string;
+      RESPONSABLE_EDITORIAL: string;
+      ADMINISTRATEUR: string;
+    };
   };
 };

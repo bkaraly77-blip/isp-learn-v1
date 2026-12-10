@@ -1,6 +1,6 @@
 # ISP-Learn — Feuille de Route Jalon 2 (`J2-Roadmap`)
 
-- **Statut** : `PROPOSÉ — En attente de validation`
+- **Statut** : `ACCEPTÉ — Exécution J2 Phase 1 en cours`
 - **Date** : `2026-12-10`
 - **Référence socle gelée** : Tag `v1.0-j1` (PWA locale autonome, zéro backend, 4 couches, FR/AR, WCAG 2.2 AA)
 - **Documents d'architecture associés** :
@@ -21,7 +21,7 @@
 
 ## 2. Découpage en Phases (`J2 — Phase 0` à `J2 — Phase 6`)
 
-### `J2 — Phase 0` : Cadrage Architectural, ADR & Découpage *(Phase actuelle)*
+### `J2 — Phase 0` : Cadrage Architectural, ADR & Découpage *(Clôturée)*
 - **Objectif** : Figer les choix techniques Backend/Hébergement (`ADR-001`), le contrat Outbox Sync (`ADR-002`), les garde-fous `M06`/`M07` (`ADR-003`) et la feuille de route J2 avant toute écriture de code connecté.
 - **Prérequis** : Validation du Jalon 1 (`v1.0-j1`).
 - **Périmètre** : Uniquement `docs/j2/*.md`. Aucune modification de `src/`, aucune dépendance npm ajoutée.
@@ -31,7 +31,7 @@
 
 ---
 
-### `J2 — Phase 1` : Socle Backend Supabase, RBAC 6 Rôles, Auth Optionnelle & Audit `BR-16`
+### `J2 — Phase 1` : Socle Backend Supabase, RBAC 6 Rôles, Auth Optionnelle & Audit `BR-16` *(Phase en cours)*
 - **Objectif** : Mettre en place l'infrastructure PostgreSQL/Supabase isolée derrière des ports `Application`, l'authentification **optionnelle** côté PWA et le journal d'audit serveur `BR-16`.
 - **Prérequis** : Validation explicite d'`ADR-001` et accord pour installer `@supabase/supabase-js` dans ce lot.
 - **Périmètre** :

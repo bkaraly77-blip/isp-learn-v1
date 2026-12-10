@@ -405,4 +405,38 @@ export const ar: TranslationDictionary = {
     registrationErrorDescription:
       'تعذّر تسجيل Service Worker لوضع عدم الاتصال، لكن بيانات IndexedDB تبقى متاحة.',
   },
+  auth: {
+    sectionTitle: 'الحساب المتصل (اختياري)',
+    sectionDescription:
+      'يبقى التكوين المستمر المحلي متاحاً 100% دون حساب. يتيح تسجيل الدخول تهيئة الميزات المتصلة والأدوار التحريرية لاحقاً.',
+    unconfiguredBadge: 'الوضع المحلي فقط — الخادم غير مهيأ',
+    unconfiguredDescription:
+      'لا يوجد أي خادم متصل مهيأ على هذا الجهاز. تعمل مساراتك واختباراتك وملاحظاتك ونسخ JSON الاحتياطية محلياً بالكامل دون اتصال.',
+    localWithoutAccountBadge: 'الوضع المحلي نشط (دون حساب)',
+    loadingStatus: 'جارٍ التحقق من الجلسة…',
+    connectedBadge: 'حساب متصل',
+    offlineWarning:
+      'أنت غير متصل بالإنترنت: تسجيل الدخول غير متاح مؤقتاً، لكن بياناتك المحلية تبقى محفوظة بالكامل.',
+    emailLabel: 'البريد الإلكتروني المهني',
+    emailPlaceholder: 'infirmier@exemple.dz',
+    passwordLabel: 'كلمة المرور',
+    passwordPlaceholder: '••••••••',
+    signInButton: 'تسجيل الدخول (اختياري)',
+    signingInButton: 'جارٍ تسجيل الدخول…',
+    signOutButton: 'تسجيل الخروج والعودة للوضع المحلي',
+    signingOutButton: 'جارٍ تسجيل الخروج…',
+    signedInAsLabel: 'مسجل الدخول باسم',
+    rolesLabel: 'الأدوار المسندة',
+    syncNotice:
+      'تبقى بياناتك المحلية على هذا الجهاز: سيتم تفعيل المزامنة التلقائية في مرحلة لاحقة.',
+    genericAuthError: 'تعذّر إتمام عملية تسجيل الدخول الاختيارية.',
+    roles: {
+      APPRENANT: 'متعلم',
+      AUTEUR: 'مؤلف',
+      RELECTEUR_SCIENTIFIQUE: 'مراجع علمي',
+      RELECTEUR_PEDAGOGIQUE: 'مراجع بيداغوجي',
+      RESPONSABLE_EDITORIAL: 'مسؤول تحريري',
+      ADMINISTRATEUR: 'مدير النظام',
+    },
+  },
 };

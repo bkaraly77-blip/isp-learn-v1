@@ -11,6 +11,7 @@ dist-ssr/
 # Environment & Secrets (STRICTLY FORBIDDEN IN GIT)
 .env
 .env.*
+!.env.example
 *.pem
 *.key
 

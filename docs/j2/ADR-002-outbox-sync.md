@@ -1,7 +1,7 @@
 # ADR-002 — Contrat d'Architecture Outbox Sync (Offline-First Strict)
 
 - **Identifiant** : `ADR-002`
-- **Statut** : `PROPOSÉ — En attente de validation`
+- **Statut** : `ACCEPTÉ — Validé pour Jalon 2`
 - **Date** : `2026-12-10`
 - **Périmètre** : Synchronisation bidirectionnelle Offline-First entre IndexedDB (`Dexie.js`) et le backend PostgreSQL (`ADR-001`)
 - **Références** :

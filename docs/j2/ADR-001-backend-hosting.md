@@ -1,7 +1,7 @@
 # ADR-001 — Choix du Backend, de l'Hébergement PWA et du Socle Connecté (NR-03)
 
 - **Identifiant** : `ADR-001`
-- **Statut** : `PROPOSÉ — En attente de validation (Porte J1 → J2)`
+- **Statut** : `ACCEPTÉ — Validé pour Jalon 2 (Option A : Supabase + Cloudflare Pages)`
 - **Date** : `2026-12-10`
 - **Périmètre** : Jalon 2 (Backend, Auth, RBAC serveur 6 rôles, Outbox Sync, Médias lourds P1, Veille n8n, Assistant IA RAG, Espace éditorial, Audit BR-16, Hébergement PWA)
 - **Références** :
@@ -114,7 +114,7 @@ Le passage au **Jalon 2** impose l'ajout d'un socle connecté sans remettre en c
 
 ## 4. Décision Recommandée et Conditions Architecturales
 
-### Décision proposée
+### Décision retenue
 
 Retenir **l'Option A** :
 - **Backend & Données** : **Supabase** (`PostgreSQL` + `Supabase Auth` + `RLS` + `Storage` + `Edge Functions` + `pgvector`).

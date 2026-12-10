@@ -7,7 +7,11 @@ export type DomainErrorCode =
   | 'STORAGE_READ_ERROR'
   | 'STORAGE_WRITE_ERROR'
   | 'IMPORT_VALIDATION_ERROR'
-  | 'SYNC_DISABLED_IN_J1';
+  | 'SYNC_DISABLED_IN_J1'
+  | 'AUTH_NOT_CONFIGURED'
+  | 'AUTH_ERROR'
+  | 'UNAUTHORIZED_ROLE'
+  | 'AUDIT_IMMUTABILITY_VIOLATION';
 
 export interface IspLearnErrorOptions {
   details?: readonly string[];

@@ -6,3 +6,4 @@ export * from './progress';
 export * from './assessments';
 export * from './recommendations';
 export * from './search';
+export * from './rbac-audit';

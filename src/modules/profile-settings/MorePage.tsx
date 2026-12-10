@@ -5,17 +5,23 @@ import {
   CalendarClock,
   ClipboardCheck,
   Languages,
+  LogIn,
+  LogOut,
   Monitor,
   Moon,
   Search,
+  ShieldCheck,
   Sun,
+  WifiOff,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppServices } from '../../app/app-services-context';
+import { useAuth } from '../../app/auth-context';
 import { useRouter } from '../../app/router-context';
 import { useTheme, type ThemeMode } from '../../app/theme-context';
 import { changeAppLanguage, type SupportedLanguage } from '../../core/i18n';
+import { useOnlineStatus } from '../../shared/hooks/useOnlineStatus';
 import { Card } from '../../shared/ui/Card';
 import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
@@ -45,9 +51,34 @@ export function MorePage() {
   const { theme, setTheme } = useTheme();
   const { navigate } = useRouter();
   const { service } = useAppServices();
+  const { status: authStatus, session, isSubmitting, signIn, signOut } = useAuth();
+  const isOnline = useOnlineStatus();
   const [preferenceError, setPreferenceError] = useState<FormattedUiError | null>(null);
+  const [authError, setAuthError] = useState<FormattedUiError | null>(null);
+  const [emailInput, setEmailInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
 
   const currentLang: SupportedLanguage = i18n.language === 'ar' ? 'ar' : 'fr';
+
+  async function handleSignInSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAuthError(null);
+    try {
+      await signIn({ email: emailInput, password: passwordInput });
+      setPasswordInput('');
+    } catch (err: unknown) {
+      setAuthError(formatUiError(err, t('auth.genericAuthError')));
+    }
+  }
+
+  async function handleSignOut() {
+    setAuthError(null);
+    try {
+      await signOut();
+    } catch (err: unknown) {
+      setAuthError(formatUiError(err, t('auth.genericAuthError')));
+    }
+  }
 
   async function handleLanguageSelect(language: SupportedLanguage) {
     setPreferenceError(null);
@@ -279,6 +310,159 @@ export function MorePage() {
             />
           </span>
         </button>
+      </Card>
+
+      <Card className="space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-2 text-start">
+          <div className="flex items-center gap-2.5">
+            <ShieldCheck
+              className="h-5 w-5 shrink-0 text-[var(--brand-text)]"
+              aria-hidden={true}
+            />
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">
+              {t('auth.sectionTitle')}
+            </h2>
+          </div>
+
+          <span className="inline-flex min-h-7 items-center rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
+            {authStatus === 'AUTHENTICATED'
+              ? t('auth.connectedBadge')
+              : authStatus === 'UNCONFIGURED'
+                ? t('auth.unconfiguredBadge')
+                : t('auth.localWithoutAccountBadge')}
+          </span>
+        </div>
+
+        <p className="text-start text-sm leading-relaxed text-[var(--text-secondary)]">
+          {t('auth.sectionDescription')}
+        </p>
+
+        {authError ? (
+          <StatusAlert
+            variant="error"
+            message={authError.message}
+            details={authError.details}
+          />
+        ) : null}
+
+        {authStatus === 'UNCONFIGURED' ? (
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4 text-start">
+            <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+              {t('auth.unconfiguredDescription')}
+            </p>
+          </div>
+        ) : null}
+
+        {authStatus === 'LOADING' ? (
+          <p role="status" aria-live="polite" className="text-start text-sm text-[var(--text-muted)]">
+            {t('auth.loadingStatus')}
+          </p>
+        ) : null}
+
+        {authStatus === 'LOCAL_ONLY' ? (
+          <div className="space-y-4 text-start">
+            {!isOnline ? (
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex items-start gap-2.5 rounded-xl border border-[var(--notice-border)] bg-[var(--notice-bg)] p-3.5 text-start text-sm text-[var(--notice-text)]"
+              >
+                <WifiOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden={true} />
+                <p>{t('auth.offlineWarning')}</p>
+              </div>
+            ) : null}
+
+            <form onSubmit={(event) => void handleSignInSubmit(event)} className="space-y-3">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="auth-email-input"
+                  className="block text-start text-sm font-medium text-[var(--text-primary)]"
+                >
+                  {t('auth.emailLabel')}
+                </label>
+                <input
+                  id="auth-email-input"
+                  type="email"
+                  autoComplete="email"
+                  value={emailInput}
+                  onChange={(event) => setEmailInput(event.target.value)}
+                  placeholder={t('auth.emailPlaceholder')}
+                  disabled={!isOnline || isSubmitting}
+                  className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-start text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] disabled:cursor-not-allowed disabled:opacity-60"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="auth-password-input"
+                  className="block text-start text-sm font-medium text-[var(--text-primary)]"
+                >
+                  {t('auth.passwordLabel')}
+                </label>
+                <input
+                  id="auth-password-input"
+                  type="password"
+                  autoComplete="current-password"
+                  value={passwordInput}
+                  onChange={(event) => setPasswordInput(event.target.value)}
+                  placeholder={t('auth.passwordPlaceholder')}
+                  disabled={!isOnline || isSubmitting}
+                  className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-start text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] disabled:cursor-not-allowed disabled:opacity-60"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={!isOnline || isSubmitting}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--brand-on-primary)] transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <LogIn className="h-4 w-4 shrink-0" aria-hidden={true} />
+                <span>{isSubmitting ? t('auth.signingInButton') : t('auth.signInButton')}</span>
+              </button>
+            </form>
+          </div>
+        ) : null}
+
+        {authStatus === 'AUTHENTICATED' && session ? (
+          <div className="space-y-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4 text-start">
+            <div className="space-y-1">
+              <p className="text-xs font-medium text-[var(--text-muted)]">
+                {t('auth.signedInAsLabel')}
+              </p>
+              <p className="text-base font-semibold text-[var(--text-primary)]">
+                {session.user.displayName}
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-[var(--text-muted)]">{t('auth.rolesLabel')}</p>
+              <ul className="flex flex-wrap gap-2">
+                {session.user.roles.map((role) => (
+                  <li
+                    key={role}
+                    className="inline-flex min-h-7 items-center rounded-full bg-[var(--brand-soft)] px-3 py-0.5 text-xs font-semibold text-[var(--brand-text)]"
+                  >
+                    {t(`auth.roles.${role}`)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+              {t('auth.syncNotice')}
+            </p>
+
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => void handleSignOut()}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-card)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:border-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <LogOut className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden={true} />
+              <span>{isSubmitting ? t('auth.signingOutButton') : t('auth.signOutButton')}</span>
+            </button>
+          </div>
+        ) : null}
       </Card>
 
       <NonClinicalNotice />

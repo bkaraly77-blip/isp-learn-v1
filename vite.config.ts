@@ -89,6 +89,11 @@ export default defineConfig(({ mode }) => {
                 priority: 20,
               },
               {
+                name: 'vendor-remote',
+                test: /node_modules[\\/]@supabase[\\/]/,
+                priority: 15,
+              },
+              {
                 name: 'vendor-i18n',
                 test: /node_modules[\\/](i18next|react-i18next)/,
                 priority: 10,

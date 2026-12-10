@@ -1,7 +1,7 @@
 import { Suspense, lazy } from 'react';
 import { useTranslation } from 'react-i18next';
 import '../core/i18n';
-import type { LocalApplicationService, PwaUpdateAdapter } from '../core/application';
+import type { AuthPort, LocalApplicationService, PwaUpdateAdapter } from '../core/application';
 import { AiAssistantPage } from '../modules/ai-assistant/AiAssistantPage';
 import { HomePage } from '../modules/home/HomePage';
 import { MorePage } from '../modules/profile-settings/MorePage';
@@ -9,6 +9,7 @@ import { ScientificWatchPage } from '../modules/scientific-watch/ScientificWatch
 import { AppShell } from '../shared/ui/AppShell';
 import { Card } from '../shared/ui/Card';
 import { AppServicesProvider } from './AppServicesProvider';
+import { AuthProvider } from './AuthProvider';
 import { PwaProvider } from './PwaProvider';
 import { RouterProvider } from './RouterProvider';
 import { ThemeProvider } from './ThemeProvider';
@@ -86,22 +87,25 @@ function ActiveRouteView() {
 interface AppProps {
   service?: LocalApplicationService;
   pwaAdapter?: PwaUpdateAdapter;
+  authAdapter?: AuthPort;
 }
 
-export function App({ service, pwaAdapter }: AppProps = {}) {
+export function App({ service, pwaAdapter, authAdapter }: AppProps = {}) {
   return (
     <AppServicesProvider service={service}>
-      <ThemeProvider>
-        <PwaProvider adapter={pwaAdapter}>
-          <RouterProvider>
-            <AppShell>
-              <Suspense fallback={<RouteLoadingFallback />}>
-                <ActiveRouteView />
-              </Suspense>
-            </AppShell>
-          </RouterProvider>
-        </PwaProvider>
-      </ThemeProvider>
+      <AuthProvider adapter={authAdapter}>
+        <ThemeProvider>
+          <PwaProvider adapter={pwaAdapter}>
+            <RouterProvider>
+              <AppShell>
+                <Suspense fallback={<RouteLoadingFallback />}>
+                  <ActiveRouteView />
+                </Suspense>
+              </AppShell>
+            </RouterProvider>
+          </PwaProvider>
+        </ThemeProvider>
+      </AuthProvider>
     </AppServicesProvider>
   );
 }

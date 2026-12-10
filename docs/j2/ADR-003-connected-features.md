@@ -1,7 +1,7 @@
 # ADR-003 — Contrats et Garde-fous des Fonctionnalités Connectées (`Veille scientifique M06` & `Assistant IA M07`)
 
 - **Identifiant** : `ADR-003`
-- **Statut** : `PROPOSÉ — En attente de validation`
+- **Statut** : `ACCEPTÉ — Validé pour Jalon 2`
 - **Date** : `2026-12-10`
 - **Périmètre** : Activation connectée de `M06 Veille scientifique` et `M07 Assistant IA` en Jalon 2
 - **Références** :
