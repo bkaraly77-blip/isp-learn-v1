@@ -4,12 +4,14 @@ import {
   Bot,
   CalendarClock,
   ClipboardCheck,
+  FilePenLine,
   Languages,
   LogIn,
   LogOut,
   Monitor,
   Moon,
   Search,
+  Shield,
   ShieldCheck,
   Sun,
   WifiOff,
@@ -20,6 +22,10 @@ import { useAppServices } from '../../app/app-services-context';
 import { useAuth } from '../../app/auth-context';
 import { useRouter } from '../../app/router-context';
 import { useTheme, type ThemeMode } from '../../app/theme-context';
+import {
+  canAccessAdminConsole,
+  canAccessEditorialWorkspace,
+} from '../../core/application';
 import { changeAppLanguage, type SupportedLanguage } from '../../core/i18n';
 import { useOnlineStatus } from '../../shared/hooks/useOnlineStatus';
 import { Card } from '../../shared/ui/Card';
@@ -60,6 +66,14 @@ export function MorePage() {
   const [passwordInput, setPasswordInput] = useState('');
 
   const currentLang: SupportedLanguage = i18n.language === 'ar' ? 'ar' : 'fr';
+  const showEditorialEntry =
+    authStatus === 'AUTHENTICATED' &&
+    session !== null &&
+    canAccessEditorialWorkspace(session.user.roles);
+  const showAdminEntry =
+    authStatus === 'AUTHENTICATED' &&
+    session !== null &&
+    canAccessAdminConsole(session.user.roles);
 
   async function handleSignInSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -467,6 +481,66 @@ export function MorePage() {
       </Card>
 
       <SyncStatusSection />
+
+      {showEditorialEntry || showAdminEntry ? (
+        <Card className="space-y-4">
+          <h2 className="text-start text-base font-semibold text-[var(--text-primary)]">
+            {t('more.governanceSection')}
+          </h2>
+
+          {showEditorialEntry ? (
+            <button
+              type="button"
+              onClick={() => navigate('editorial')}
+              className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3 text-start hover:border-[var(--brand-primary)]"
+            >
+              <span className="flex min-w-0 items-center gap-3">
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand-text)]">
+                  <FilePenLine className="h-5 w-5" aria-hidden={true} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-[var(--text-primary)]">
+                    {t('more.editorialCardTitle')}
+                  </span>
+                  <span className="block text-xs text-[var(--text-muted)]">
+                    {t('more.editorialCardDescription')}
+                  </span>
+                </span>
+              </span>
+              <ArrowRight
+                className="h-4 w-4 shrink-0 text-[var(--text-muted)] rtl:rotate-180"
+                aria-hidden={true}
+              />
+            </button>
+          ) : null}
+
+          {showAdminEntry ? (
+            <button
+              type="button"
+              onClick={() => navigate('admin')}
+              className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3 text-start hover:border-[var(--brand-primary)]"
+            >
+              <span className="flex min-w-0 items-center gap-3">
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand-text)]">
+                  <Shield className="h-5 w-5" aria-hidden={true} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-[var(--text-primary)]">
+                    {t('more.adminCardTitle')}
+                  </span>
+                  <span className="block text-xs text-[var(--text-muted)]">
+                    {t('more.adminCardDescription')}
+                  </span>
+                </span>
+              </span>
+              <ArrowRight
+                className="h-4 w-4 shrink-0 text-[var(--text-muted)] rtl:rotate-180"
+                aria-hidden={true}
+              />
+            </button>
+          ) : null}
+        </Card>
+      ) : null}
 
       <NonClinicalNotice />
     </div>

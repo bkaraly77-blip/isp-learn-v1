@@ -21,7 +21,11 @@ export type DomainErrorCode =
   | 'WATCH_SYNC_ERROR'
   | 'AI_ASSISTANT_NOT_CONFIGURED'
   | 'AI_ASSISTANT_ERROR'
-  | 'AI_RATE_LIMITED';
+  | 'AI_RATE_LIMITED'
+  | 'EDITORIAL_NOT_CONFIGURED'
+  | 'MEDIA_STORAGE_ERROR'
+  | 'MEDIA_VALIDATION_ERROR'
+  | 'ADMIN_NOT_CONFIGURED';
 
 export interface IspLearnErrorOptions {
   details?: readonly string[];

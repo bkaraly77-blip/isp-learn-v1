@@ -2,10 +2,15 @@ import { Suspense, lazy } from 'react';
 import { useTranslation } from 'react-i18next';
 import '../core/i18n';
 import type {
+  AdminGovernancePort,
+  AdminGovernanceService,
   AiAssistantPort,
   AiAssistantService,
   AuthPort,
+  EditorialWorkflowPort,
+  EditorialWorkflowService,
   LocalApplicationService,
+  MediaStoragePort,
   OutboxSyncService,
   PwaUpdateAdapter,
   ScientificWatchService,
@@ -53,6 +58,16 @@ const AssessmentsPage = lazy(() =>
 const SearchPage = lazy(() =>
   import('../modules/search/SearchPage').then((module) => ({ default: module.SearchPage })),
 );
+const EditorialWorkspacePage = lazy(() =>
+  import('../modules/editorial/EditorialWorkspacePage').then((module) => ({
+    default: module.EditorialWorkspacePage,
+  })),
+);
+const AdminConsolePage = lazy(() =>
+  import('../modules/admin/AdminConsolePage').then((module) => ({
+    default: module.AdminConsolePage,
+  })),
+);
 
 function RouteLoadingFallback() {
   const { t } = useTranslation();
@@ -81,6 +96,10 @@ function ActiveRouteView() {
       return <MorePage />;
     case 'ai-assistant':
       return <AiAssistantPage />;
+    case 'editorial':
+      return <EditorialWorkspacePage />;
+    case 'admin':
+      return <AdminConsolePage />;
     case 'progress':
       return <ProgressPage />;
     case 'weekly-plan':
@@ -105,6 +124,11 @@ interface AppProps {
   watchService?: ScientificWatchService;
   aiPort?: AiAssistantPort;
   aiService?: AiAssistantService;
+  editorialPort?: EditorialWorkflowPort;
+  mediaPort?: MediaStoragePort;
+  editorialService?: EditorialWorkflowService;
+  adminPort?: AdminGovernancePort;
+  adminService?: AdminGovernanceService;
 }
 
 export function App({
@@ -117,6 +141,11 @@ export function App({
   watchService,
   aiPort,
   aiService,
+  editorialPort,
+  mediaPort,
+  editorialService,
+  adminPort,
+  adminService,
 }: AppProps = {}) {
   return (
     <AuthProvider adapter={authAdapter}>
@@ -126,6 +155,11 @@ export function App({
         watchService={watchService}
         aiPort={aiPort}
         aiService={aiService}
+        editorialPort={editorialPort}
+        mediaPort={mediaPort}
+        editorialService={editorialService}
+        adminPort={adminPort}
+        adminService={adminService}
       >
         <SyncProvider transport={syncTransport} syncService={syncService}>
           <ThemeProvider>

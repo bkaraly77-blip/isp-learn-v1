@@ -1,0 +1,1561 @@
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Download,
+  FilePenLine,
+  FilePlus2,
+  Lock,
+  Paperclip,
+  RefreshCw,
+  Send,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+  Upload,
+  WifiOff,
+} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useAppServices } from '../../app/app-services-context';
+import { useAuth } from '../../app/auth-context';
+import { useRouter } from '../../app/router-context';
+import {
+  EDITORIAL_STATUSES,
+  REVIEW_OUTCOMES,
+  REVIEW_TRACKS,
+  canAccessEditorialWorkspace,
+  canManageEditorialMedia,
+  canModifyPublishedVersionInPlace,
+  canSubmitValidationTrack,
+  hasDualValidation,
+  hasPermission,
+  suggestNextEditorialVersion,
+  validateEditorialDraftInput,
+  validateEditorialMediaUpload,
+  type EditorialActorContext,
+  type EditorialMediaAsset,
+  type EditorialResourceRecord,
+  type EditorialStatus,
+  type RejectionTargetStatus,
+  type ResourceKind,
+  type ReviewOutcome,
+  type ReviewTrack,
+  type ValidationReview,
+} from '../../core/application';
+import { useOnlineStatus } from '../../shared/hooks/useOnlineStatus';
+import { Card } from '../../shared/ui/Card';
+import { HonestStateCard } from '../../shared/ui/HonestStateCard';
+import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
+import { StatusAlert } from '../../shared/ui/StatusAlert';
+
+const RESOURCE_KINDS: readonly ResourceKind[] = [
+  'LESSON',
+  'PROCEDURE',
+  'CASE_STUDY',
+  'SHEET',
+  'QUIZ',
+  'FLASHCARDS',
+];
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) {
+    return `${bytes} o`;
+  }
+  if (bytes < 1024 * 1024) {
+    return `${Math.round(bytes / 1024)} Ko`;
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(2)} Mo`;
+}
+
+export function EditorialWorkspacePage() {
+  const { t, i18n } = useTranslation();
+  const { navigate } = useRouter();
+  const { editorialService } = useAppServices();
+  const { status: authStatus, session } = useAuth();
+  const isOnline = useOnlineStatus();
+
+  const [resources, setResources] = useState<EditorialResourceRecord[]>([]);
+  const [selectedResourceId, setSelectedResourceId] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<'ALL' | EditorialStatus>('ALL');
+  const [reviews, setReviews] = useState<ValidationReview[]>([]);
+  const [mediaAssets, setMediaAssets] = useState<EditorialMediaAsset[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isBusy, setIsBusy] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorDetails, setErrorDetails] = useState<string[]>([]);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [signedUrlPreview, setSignedUrlPreview] = useState<string | null>(null);
+
+  // Draft form state (M11)
+  const [isCreatingNew, setIsCreatingNew] = useState(false);
+  const [slugInput, setSlugInput] = useState('');
+  const [versionInput, setVersionInput] = useState('1.0.0');
+  const [kindInput, setKindInput] = useState<ResourceKind>('LESSON');
+  const [titleFrInput, setTitleFrInput] = useState('');
+  const [titleArInput, setTitleArInput] = useState('');
+  const [summaryFrInput, setSummaryFrInput] = useState('');
+  const [summaryArInput, setSummaryArInput] = useState('');
+  const [bodyFrInput, setBodyFrInput] = useState('');
+  const [bodyArInput, setBodyArInput] = useState('');
+  const [nonClinicalConfirmed, setNonClinicalConfirmed] = useState(true);
+  const [zeroPatientConfirmed, setZeroPatientConfirmed] = useState(false);
+
+  // Review form state (M12)
+  const [reviewTrack, setReviewTrack] = useState<ReviewTrack>('SCIENTIFIC');
+  const [reviewOutcome, setReviewOutcome] = useState<ReviewOutcome>('APPROVED');
+  const [reviewReason, setReviewReason] = useState('');
+  const [rejectionTarget, setRejectionTarget] =
+    useState<RejectionTargetStatus>('REVISION_REQUIRED');
+
+  // Lifecycle transition state (M13)
+  const [transitionReason, setTransitionReason] = useState('');
+  const [noErrorVerified, setNoErrorVerified] = useState(false);
+
+  // Media upload state (P1)
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [mediaTitleFr, setMediaTitleFr] = useState('');
+  const [mediaTitleAr, setMediaTitleAr] = useState('');
+  const [mediaAltFr, setMediaAltFr] = useState('');
+  const [mediaAltAr, setMediaAltAr] = useState('');
+  const [mediaZeroPatientConfirmed, setMediaZeroPatientConfirmed] = useState(false);
+  const hasAutoSelectedRef = useRef(false);
+
+  const actor: EditorialActorContext | null = useMemo(() => {
+    if (authStatus !== 'AUTHENTICATED' || !session) {
+      return null;
+    }
+    return {
+      userId: session.user.id,
+      roles: session.user.roles,
+    };
+  }, [authStatus, session]);
+
+  const hasEditorialAccess = actor ? canAccessEditorialWorkspace(actor.roles) : false;
+  const isUnconfigured = editorialService.mode === 'LOCAL_NOOP';
+
+  const selectedResource = useMemo(
+    () => resources.find((item) => item.id === selectedResourceId) ?? null,
+    [resources, selectedResourceId],
+  );
+
+  const filteredResources = useMemo(() => {
+    if (statusFilter === 'ALL') {
+      return resources;
+    }
+    return resources.filter((item) => item.status === statusFilter);
+  }, [resources, statusFilter]);
+
+  function populateDraftForm(resource: EditorialResourceRecord | null) {
+    if (!resource) {
+      setSlugInput('');
+      setVersionInput('1.0.0');
+      setKindInput('LESSON');
+      setTitleFrInput('');
+      setTitleArInput('');
+      setSummaryFrInput('');
+      setSummaryArInput('');
+      setBodyFrInput('');
+      setBodyArInput('');
+      setNonClinicalConfirmed(true);
+      setZeroPatientConfirmed(false);
+      return;
+    }
+    setSlugInput(resource.canonicalSlug);
+    setVersionInput(resource.version);
+    setKindInput(resource.kind);
+    setTitleFrInput(resource.titleFr);
+    setTitleArInput(resource.titleAr ?? '');
+    setSummaryFrInput(resource.summaryFr);
+    setSummaryArInput(resource.summaryAr ?? '');
+    setBodyFrInput(resource.bodyMarkdownFr ?? '');
+    setBodyArInput(resource.bodyMarkdownAr ?? '');
+    setNonClinicalConfirmed(resource.nonClinicalDisclaimer);
+    setZeroPatientConfirmed(resource.containsRealPatientData === false);
+  }
+
+  const loadSelectedDetails = useCallback(
+    async (resource: EditorialResourceRecord) => {
+      if (!actor || isUnconfigured || !isOnline) {
+        return;
+      }
+      const [reviewsRes, mediaRes] = await Promise.all([
+        editorialService.listReviews(actor, resource.id, resource.version),
+        editorialService.listMediaAssets(actor, resource.id, resource.version),
+      ]);
+      if (reviewsRes.kind === 'OK') {
+        setReviews(reviewsRes.data);
+      }
+      if (mediaRes.kind === 'OK') {
+        setMediaAssets(mediaRes.data);
+      }
+    },
+    [actor, editorialService, isOnline, isUnconfigured],
+  );
+
+  const loadResources = useCallback(async () => {
+    if (!actor || !hasEditorialAccess || isUnconfigured || !isOnline) {
+      return;
+    }
+    setIsLoading(true);
+    setErrorMessage(null);
+    setErrorDetails([]);
+    try {
+      const result = await editorialService.listResources(actor);
+      if (result.kind === 'OK') {
+        setResources(result.data);
+        const first = result.data[0] ?? null;
+        if (!selectedResourceId && first) {
+          setSelectedResourceId(first.id);
+          setIsCreatingNew(false);
+          populateDraftForm(first);
+          await loadSelectedDetails(first);
+        }
+      } else {
+        setErrorMessage(result.message);
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, [actor, editorialService, hasEditorialAccess, isOnline, isUnconfigured, loadSelectedDetails, selectedResourceId]);
+
+  useEffect(() => {
+    if (!actor || !hasEditorialAccess || isUnconfigured || !isOnline) {
+      return undefined;
+    }
+    let active = true;
+
+    void editorialService.listResources(actor).then((result) => {
+      if (!active) {
+        return;
+      }
+      if (result.kind !== 'OK') {
+        setErrorMessage(result.message);
+        return;
+      }
+      setResources(result.data);
+      const first = result.data[0] ?? null;
+      if (!hasAutoSelectedRef.current && first) {
+        hasAutoSelectedRef.current = true;
+        setSelectedResourceId(first.id);
+        setIsCreatingNew(false);
+        populateDraftForm(first);
+        void loadSelectedDetails(first);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    actor,
+    editorialService,
+    hasEditorialAccess,
+    isOnline,
+    isUnconfigured,
+    loadSelectedDetails,
+  ]);
+
+  async function handleSelectResource(resource: EditorialResourceRecord) {
+    hasAutoSelectedRef.current = true;
+    setIsCreatingNew(false);
+    setSelectedResourceId(resource.id);
+    setSignedUrlPreview(null);
+    setErrorMessage(null);
+    setErrorDetails([]);
+    setStatusMessage(null);
+    populateDraftForm(resource);
+    await loadSelectedDetails(resource);
+  }
+
+  function handleStartNewDraft() {
+    hasAutoSelectedRef.current = true;
+    setIsCreatingNew(true);
+    setSelectedResourceId(null);
+    setReviews([]);
+    setMediaAssets([]);
+    setSignedUrlPreview(null);
+    setErrorMessage(null);
+    setErrorDetails([]);
+    setStatusMessage(null);
+    populateDraftForm(null);
+  }
+
+  async function handleSaveDraft(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!actor || isBusy) {
+      return;
+    }
+    setErrorMessage(null);
+    setErrorDetails([]);
+    setStatusMessage(null);
+
+    const draftInput = {
+      canonicalSlug: slugInput,
+      version: versionInput,
+      kind: kindInput,
+      titleFr: titleFrInput,
+      ...(titleArInput.trim() ? { titleAr: titleArInput } : {}),
+      summaryFr: summaryFrInput,
+      ...(summaryArInput.trim() ? { summaryAr: summaryArInput } : {}),
+      ...(bodyFrInput.trim() ? { bodyMarkdownFr: bodyFrInput } : {}),
+      ...(bodyArInput.trim() ? { bodyMarkdownAr: bodyArInput } : {}),
+      nonClinicalDisclaimer: nonClinicalConfirmed,
+      containsRealPatientData: !zeroPatientConfirmed,
+    };
+
+    const preCheck = validateEditorialDraftInput(draftInput);
+    if (!preCheck.valid) {
+      setErrorMessage(
+        preCheck.patientDataRuleCodes.length > 0
+          ? t('editorial.patientDataBlockedTitle')
+          : t('editorial.genericError'),
+      );
+      setErrorDetails(preCheck.errors);
+      return;
+    }
+
+    setIsBusy(true);
+    try {
+      const result =
+        !isCreatingNew && selectedResource
+          ? await editorialService.updateDraft(actor, selectedResource, draftInput)
+          : await editorialService.createDraft(actor, draftInput);
+
+      if (result.kind !== 'OK') {
+        setErrorMessage(result.message);
+        return;
+      }
+
+      const saved = result.data;
+      setResources((prev) => {
+        const exists = prev.some((item) => item.id === saved.id);
+        return exists ? prev.map((item) => (item.id === saved.id ? saved : item)) : [saved, ...prev];
+      });
+      setIsCreatingNew(false);
+      setSelectedResourceId(saved.id);
+      populateDraftForm(saved);
+      setStatusMessage(t('editorial.draftSavedStatus'));
+      await loadSelectedDetails(saved);
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleSubmitForReview() {
+    if (!actor || !selectedResource || isBusy) {
+      return;
+    }
+    setErrorMessage(null);
+    setErrorDetails([]);
+    setStatusMessage(null);
+    setIsBusy(true);
+    try {
+      const result = await editorialService.submitForReview(actor, selectedResource);
+      if (result.kind !== 'OK') {
+        setErrorMessage(result.message);
+        return;
+      }
+      const updated = result.data;
+      setResources((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+      setStatusMessage(t('editorial.submittedForReviewStatus'));
+      await loadSelectedDetails(updated);
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleCreateNewVersion() {
+    if (!actor || !selectedResource || isBusy) {
+      return;
+    }
+    setErrorMessage(null);
+    setErrorDetails([]);
+    setStatusMessage(null);
+    setIsBusy(true);
+    try {
+      const nextVersion = suggestNextEditorialVersion(selectedResource.version);
+      const result = await editorialService.createNewVersionFromPublished(
+        actor,
+        selectedResource,
+        nextVersion,
+      );
+      if (result.kind !== 'OK') {
+        setErrorMessage(result.message);
+        return;
+      }
+      const created = result.data;
+      setResources((prev) => [created, ...prev]);
+      setSelectedResourceId(created.id);
+      setIsCreatingNew(false);
+      populateDraftForm(created);
+      setStatusMessage(t('editorial.newVersionCreatedStatus'));
+      await loadSelectedDetails(created);
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleSubmitReview(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!actor || !selectedResource || isBusy) {
+      return;
+    }
+    setErrorMessage(null);
+    setErrorDetails([]);
+    setStatusMessage(null);
+    setIsBusy(true);
+    try {
+      const result = await editorialService.submitReview(actor, {
+        resource: selectedResource,
+        track: effectiveReviewTrack,
+        outcome: reviewOutcome,
+        ...(reviewReason.trim() ? { reason: reviewReason } : {}),
+        ...(reviewOutcome === 'REJECTED' ? { recommendedTargetStatus: rejectionTarget } : {}),
+      });
+      if (result.kind !== 'OK') {
+        setErrorMessage(result.message);
+        return;
+      }
+      setReviewReason('');
+      setStatusMessage(t('editorial.reviewRecordedStatus'));
+      const refreshedList = await editorialService.listResources(actor);
+      if (refreshedList.kind === 'OK') {
+        setResources(refreshedList.data);
+        const current =
+          refreshedList.data.find((item) => item.id === selectedResource.id) ?? selectedResource;
+        await loadSelectedDetails(current);
+      }
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleTransitionStatus(toStatus: EditorialStatus) {
+    if (!actor || !selectedResource || isBusy) {
+      return;
+    }
+    setErrorMessage(null);
+    setErrorDetails([]);
+    setStatusMessage(null);
+    setIsBusy(true);
+    try {
+      const result = await editorialService.transitionStatus(actor, {
+        resource: selectedResource,
+        toStatus,
+        ...(transitionReason.trim() ? { reason: transitionReason } : {}),
+        noErrorVerified,
+      });
+      if (result.kind !== 'OK') {
+        setErrorMessage(result.message);
+        return;
+      }
+      const updated = result.data;
+      setResources((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+      setTransitionReason('');
+      setNoErrorVerified(false);
+      setStatusMessage(t('editorial.transitionAppliedStatus'));
+      await loadSelectedDetails(updated);
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleUploadMedia(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!actor || !selectedResource || !selectedFile || isBusy) {
+      return;
+    }
+    setErrorMessage(null);
+    setErrorDetails([]);
+    setStatusMessage(null);
+
+    const preCheck = validateEditorialMediaUpload({
+      resourceId: selectedResource.id,
+      resourceVersion: selectedResource.version,
+      resourceStatus: selectedResource.status,
+      fileName: selectedFile.name,
+      mimeType: selectedFile.type,
+      sizeBytes: selectedFile.size,
+      titleFr: mediaTitleFr,
+      ...(mediaTitleAr.trim() ? { titleAr: mediaTitleAr } : {}),
+      ...(mediaAltFr.trim() ? { altTextFr: mediaAltFr } : {}),
+      ...(mediaAltAr.trim() ? { altTextAr: mediaAltAr } : {}),
+      containsRealPatientData: !mediaZeroPatientConfirmed,
+    });
+
+    if (!preCheck.valid) {
+      setErrorMessage(
+        preCheck.patientDataRuleCodes.length > 0
+          ? t('editorial.patientDataBlockedTitle')
+          : t('editorial.genericError'),
+      );
+      setErrorDetails(preCheck.errors);
+      return;
+    }
+
+    setIsBusy(true);
+    try {
+      const result = await editorialService.uploadMediaAsset(actor, {
+        resource: selectedResource,
+        fileName: selectedFile.name,
+        mimeType: selectedFile.type,
+        sizeBytes: selectedFile.size,
+        content: selectedFile,
+        titleFr: mediaTitleFr,
+        ...(mediaTitleAr.trim() ? { titleAr: mediaTitleAr } : {}),
+        ...(mediaAltFr.trim() ? { altTextFr: mediaAltFr } : {}),
+        ...(mediaAltAr.trim() ? { altTextAr: mediaAltAr } : {}),
+        containsRealPatientData: !mediaZeroPatientConfirmed,
+      });
+      if (result.kind !== 'OK') {
+        setErrorMessage(result.message);
+        return;
+      }
+      setMediaAssets((prev) => [result.data, ...prev]);
+      setSelectedFile(null);
+      setMediaTitleFr('');
+      setMediaTitleAr('');
+      setMediaAltFr('');
+      setMediaAltAr('');
+      setMediaZeroPatientConfirmed(false);
+      setStatusMessage(t('editorial.mediaUploadedStatus'));
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleDeleteMedia(assetId: string) {
+    if (!actor || !selectedResource || isBusy) {
+      return;
+    }
+    setErrorMessage(null);
+    setStatusMessage(null);
+    setIsBusy(true);
+    try {
+      const result = await editorialService.deleteMediaAsset(actor, selectedResource, assetId);
+      if (result.kind !== 'OK') {
+        setErrorMessage(result.message);
+        return;
+      }
+      setMediaAssets((prev) => prev.filter((item) => item.id !== assetId));
+      setStatusMessage(t('editorial.mediaDeletedStatus'));
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleRequestSignedUrl(storagePath: string) {
+    if (!actor || isBusy) {
+      return;
+    }
+    setErrorMessage(null);
+    setSignedUrlPreview(null);
+    setIsBusy(true);
+    try {
+      const result = await editorialService.getSignedMediaUrl(actor, storagePath);
+      if (result.kind !== 'OK') {
+        setErrorMessage(result.message);
+        return;
+      }
+      setSignedUrlPreview(result.data.signedUrl);
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  const backButton = (
+    <div>
+      <button
+        type="button"
+        onClick={() => navigate('more')}
+        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3.5 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]"
+      >
+        <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden={true} />
+        <span>{t('editorial.backToMoreAction')}</span>
+      </button>
+    </div>
+  );
+
+  const dualValidationStatus = useMemo(() => {
+    if (!selectedResource) {
+      return null;
+    }
+    return hasDualValidation(reviews, selectedResource.version, {
+      authorUserId: selectedResource.authorUserId,
+    });
+  }, [reviews, selectedResource]);
+
+  const canCreateOrEditSelected = Boolean(
+    actor &&
+      (isCreatingNew ||
+        !selectedResource ||
+        (canModifyPublishedVersionInPlace(selectedResource.status) &&
+          (hasPermission(actor.roles, 'MANAGE_EDITORIAL_PUBLICATION') ||
+            (hasPermission(actor.roles, 'CREATE_EDIT_OWN_DRAFT') &&
+              selectedResource.authorUserId === actor.userId &&
+              (selectedResource.status === 'DRAFT' ||
+                selectedResource.status === 'REVISION_REQUIRED'))))),
+  );
+
+  const canReviewScientific = Boolean(
+    actor && canSubmitValidationTrack(actor.roles, 'SCIENTIFIC'),
+  );
+  const canReviewPedagogical = Boolean(
+    actor && canSubmitValidationTrack(actor.roles, 'PEDAGOGICAL'),
+  );
+  const effectiveReviewTrack: ReviewTrack =
+    reviewTrack === 'SCIENTIFIC' && !canReviewScientific && canReviewPedagogical
+      ? 'PEDAGOGICAL'
+      : reviewTrack === 'PEDAGOGICAL' && !canReviewPedagogical && canReviewScientific
+        ? 'SCIENTIFIC'
+        : reviewTrack;
+  const canManagePublication = Boolean(
+    actor && hasPermission(actor.roles, 'MANAGE_EDITORIAL_PUBLICATION'),
+  );
+  const canSuspend = Boolean(
+    actor && hasPermission(actor.roles, 'SUSPEND_PUBLISHED_CONTENT'),
+  );
+  const isSelectedAuthorSelf = Boolean(
+    actor && selectedResource && selectedResource.authorUserId === actor.userId,
+  );
+  const isImmutableSelected = Boolean(
+    selectedResource && !canModifyPublishedVersionInPlace(selectedResource.status),
+  );
+
+  const scientificApproved = reviews.some(
+    (r) =>
+      r.track === 'SCIENTIFIC' &&
+      r.outcome === 'APPROVED' &&
+      r.actorType === 'HUMAN_REVIEWER',
+  );
+  const pedagogicalApproved = reviews.some(
+    (r) =>
+      r.track === 'PEDAGOGICAL' &&
+      r.outcome === 'APPROVED' &&
+      r.actorType === 'HUMAN_REVIEWER',
+  );
+
+  return (
+    <div className="space-y-6">
+      {backButton}
+
+      <div className="space-y-2 text-start">
+        <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+          {t('editorial.title')}
+        </h1>
+        <p className="text-base leading-relaxed text-[var(--text-secondary)]">
+          {t('editorial.intro')}
+        </p>
+      </div>
+
+      <NonClinicalNotice />
+
+      {isUnconfigured ? (
+        <HonestStateCard
+          icon={FilePenLine}
+          badge={t('status.connectedOnlyBadge')}
+          title={t('editorial.unconfiguredTitle')}
+          description={t('editorial.unconfiguredDescription')}
+          variant="connected"
+        />
+      ) : !isOnline ? (
+        <HonestStateCard
+          icon={WifiOff}
+          badge={t('pwa.offlineBadge')}
+          title={t('editorial.offlineTitle')}
+          description={t('editorial.offlineDescription')}
+          variant="connected"
+        />
+      ) : !actor ? (
+        <HonestStateCard
+          icon={Lock}
+          badge={t('status.connectedOnlyBadge')}
+          title={t('editorial.authRequiredTitle')}
+          description={t('editorial.authRequiredDescription')}
+          variant="connected"
+        />
+      ) : !hasEditorialAccess ? (
+        <HonestStateCard
+          icon={ShieldAlert}
+          badge={t('status.connectedOnlyBadge')}
+          title={t('editorial.forbiddenTitle')}
+          description={t('editorial.forbiddenDescription')}
+          variant="connected"
+        />
+      ) : (
+        <div className="space-y-6">
+          <div aria-live="polite" className="space-y-3">
+            {errorMessage ? (
+              <StatusAlert variant="error" message={errorMessage} details={errorDetails} />
+            ) : null}
+            {statusMessage ? <StatusAlert variant="success" message={statusMessage} /> : null}
+          </div>
+
+          <Card className="space-y-4 text-start">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="inline-flex items-center gap-2 rounded-full bg-[var(--brand-soft)] px-3 py-1 text-xs font-semibold text-[var(--brand-text)]">
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
+                <span>{t('editorial.connectedBadge')}</span>
+              </span>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void loadResources()}
+                  disabled={isLoading || isBusy}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)] disabled:opacity-60"
+                >
+                  <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
+                  <span>{t('editorial.refreshAction')}</span>
+                </button>
+
+                {hasPermission(actor.roles, 'CREATE_EDIT_OWN_DRAFT') ? (
+                  <button
+                    type="button"
+                    onClick={handleStartNewDraft}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-on-primary)]"
+                  >
+                    <FilePlus2 className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
+                    <span>{t('editorial.newDraftAction')}</span>
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="editorial-status-filter"
+                className="block text-xs font-semibold text-[var(--text-secondary)]"
+              >
+                {t('editorial.statusFilterLabel')}
+              </label>
+              <select
+                id="editorial-status-filter"
+                value={statusFilter}
+                onChange={(event) =>
+                  setStatusFilter(event.target.value as 'ALL' | EditorialStatus)
+                }
+                className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-sm text-[var(--text-primary)] sm:max-w-xs"
+              >
+                <option value="ALL">{t('editorial.allStatuses')}</option>
+                {EDITORIAL_STATUSES.map((status) => (
+                  <option key={status} value={status}>
+                    {t(`editorial.statuses.${status}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {filteredResources.length === 0 ? (
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4">
+                <p className="text-sm font-semibold text-[var(--text-primary)]">
+                  {t('editorial.emptyResourcesTitle')}
+                </p>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                  {t('editorial.emptyResourcesDescription')}
+                </p>
+              </div>
+            ) : (
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {filteredResources.map((resource) => {
+                  const isSelected = !isCreatingNew && selectedResourceId === resource.id;
+                  const displayTitle =
+                    i18n.language === 'ar' && resource.titleAr
+                      ? resource.titleAr
+                      : resource.titleFr;
+                  return (
+                    <li key={resource.id}>
+                      <button
+                        type="button"
+                        onClick={() => void handleSelectResource(resource)}
+                        aria-pressed={isSelected}
+                        className={`flex min-h-14 w-full flex-col items-start gap-1.5 rounded-xl border p-3.5 text-start transition-colors ${
+                          isSelected
+                            ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--surface-subtle)] hover:border-[var(--border-strong)]'
+                        }`}
+                      >
+                        <div className="flex w-full items-center justify-between gap-2">
+                          <span className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                            {displayTitle}
+                          </span>
+                          <span className="shrink-0 rounded-full border border-[var(--border-strong)] bg-[var(--surface-card)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
+                            {t(`editorial.statuses.${resource.status}`)}
+                          </span>
+                        </div>
+                        <span className="text-xs text-[var(--text-muted)]">
+                          {resource.canonicalSlug} · v{resource.version} ·{' '}
+                          {t(`resourceKind.${resource.kind}`)}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+
+          {(isCreatingNew || selectedResource || hasPermission(actor.roles, 'CREATE_EDIT_OWN_DRAFT')) ? (
+            <Card className="space-y-4 text-start">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                  {t('editorial.draftSectionTitle')} —{' '}
+                  {isCreatingNew || !selectedResource
+                    ? t('editorial.createDraftTitle')
+                    : t('editorial.editDraftTitle')}
+                </h2>
+
+                {isImmutableSelected && selectedResource ? (
+                  <button
+                    type="button"
+                    onClick={() => void handleCreateNewVersion()}
+                    disabled={isBusy}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-on-primary)] disabled:opacity-60"
+                  >
+                    <FilePlus2 className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
+                    <span>{t('editorial.createNewVersionButton')}</span>
+                  </button>
+                ) : null}
+              </div>
+
+              {isImmutableSelected ? (
+                <div className="rounded-xl border border-[var(--notice-border)] bg-[var(--notice-bg)] p-3.5 text-xs font-medium text-[var(--notice-text)]">
+                  {t('editorial.immutableNotice')}
+                </div>
+              ) : null}
+
+              <form onSubmit={(event) => void handleSaveDraft(event)} className="space-y-3">
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="editorial-slug"
+                      className="block text-xs font-semibold text-[var(--text-primary)]"
+                    >
+                      {t('editorial.slugLabel')}
+                    </label>
+                    <input
+                      id="editorial-slug"
+                      type="text"
+                      value={slugInput}
+                      onChange={(event) => setSlugInput(event.target.value)}
+                      placeholder={t('editorial.slugPlaceholder')}
+                      disabled={!canCreateOrEditSelected || isBusy}
+                      className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-sm text-[var(--text-primary)] disabled:opacity-60"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="editorial-version"
+                      className="block text-xs font-semibold text-[var(--text-primary)]"
+                    >
+                      {t('editorial.versionLabel')}
+                    </label>
+                    <input
+                      id="editorial-version"
+                      type="text"
+                      value={versionInput}
+                      onChange={(event) => setVersionInput(event.target.value)}
+                      disabled={!canCreateOrEditSelected || isBusy}
+                      className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-sm text-[var(--text-primary)] disabled:opacity-60"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="editorial-kind"
+                      className="block text-xs font-semibold text-[var(--text-primary)]"
+                    >
+                      {t('editorial.kindLabel')}
+                    </label>
+                    <select
+                      id="editorial-kind"
+                      value={kindInput}
+                      onChange={(event) => setKindInput(event.target.value as ResourceKind)}
+                      disabled={!canCreateOrEditSelected || isBusy}
+                      className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-sm text-[var(--text-primary)] disabled:opacity-60"
+                    >
+                      {RESOURCE_KINDS.map((kind) => (
+                        <option key={kind} value={kind}>
+                          {t(`resourceKind.${kind}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="editorial-title-fr"
+                      className="block text-xs font-semibold text-[var(--text-primary)]"
+                    >
+                      {t('editorial.titleFrLabel')}
+                    </label>
+                    <input
+                      id="editorial-title-fr"
+                      type="text"
+                      value={titleFrInput}
+                      onChange={(event) => setTitleFrInput(event.target.value)}
+                      disabled={!canCreateOrEditSelected || isBusy}
+                      className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-sm text-[var(--text-primary)] disabled:opacity-60"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="editorial-title-ar"
+                      className="block text-xs font-semibold text-[var(--text-primary)]"
+                    >
+                      {t('editorial.titleArLabel')}
+                    </label>
+                    <input
+                      id="editorial-title-ar"
+                      type="text"
+                      value={titleArInput}
+                      onChange={(event) => setTitleArInput(event.target.value)}
+                      disabled={!canCreateOrEditSelected || isBusy}
+                      className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-sm text-[var(--text-primary)] disabled:opacity-60"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="editorial-summary-fr"
+                      className="block text-xs font-semibold text-[var(--text-primary)]"
+                    >
+                      {t('editorial.summaryFrLabel')}
+                    </label>
+                    <textarea
+                      id="editorial-summary-fr"
+                      rows={2}
+                      value={summaryFrInput}
+                      onChange={(event) => setSummaryFrInput(event.target.value)}
+                      disabled={!canCreateOrEditSelected || isBusy}
+                      className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 text-sm text-[var(--text-primary)] disabled:opacity-60"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="editorial-summary-ar"
+                      className="block text-xs font-semibold text-[var(--text-primary)]"
+                    >
+                      {t('editorial.summaryArLabel')}
+                    </label>
+                    <textarea
+                      id="editorial-summary-ar"
+                      rows={2}
+                      value={summaryArInput}
+                      onChange={(event) => setSummaryArInput(event.target.value)}
+                      disabled={!canCreateOrEditSelected || isBusy}
+                      className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 text-sm text-[var(--text-primary)] disabled:opacity-60"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="editorial-body-fr"
+                      className="block text-xs font-semibold text-[var(--text-primary)]"
+                    >
+                      {t('editorial.bodyFrLabel')}
+                    </label>
+                    <textarea
+                      id="editorial-body-fr"
+                      rows={3}
+                      value={bodyFrInput}
+                      onChange={(event) => setBodyFrInput(event.target.value)}
+                      disabled={!canCreateOrEditSelected || isBusy}
+                      className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 text-sm text-[var(--text-primary)] disabled:opacity-60"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="editorial-body-ar"
+                      className="block text-xs font-semibold text-[var(--text-primary)]"
+                    >
+                      {t('editorial.bodyArLabel')}
+                    </label>
+                    <textarea
+                      id="editorial-body-ar"
+                      rows={3}
+                      value={bodyArInput}
+                      onChange={(event) => setBodyArInput(event.target.value)}
+                      disabled={!canCreateOrEditSelected || isBusy}
+                      className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 text-sm text-[var(--text-primary)] disabled:opacity-60"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
+                  <label className="flex min-h-11 items-start gap-2.5 text-xs text-[var(--text-primary)]">
+                    <input
+                      type="checkbox"
+                      checked={nonClinicalConfirmed}
+                      onChange={(event) => setNonClinicalConfirmed(event.target.checked)}
+                      disabled={!canCreateOrEditSelected || isBusy}
+                      className="mt-1 h-4 w-4 shrink-0"
+                    />
+                    <span>{t('editorial.nonClinicalConfirmLabel')}</span>
+                  </label>
+
+                  <label className="flex min-h-11 items-start gap-2.5 text-xs text-[var(--text-primary)]">
+                    <input
+                      type="checkbox"
+                      checked={zeroPatientConfirmed}
+                      onChange={(event) => setZeroPatientConfirmed(event.target.checked)}
+                      disabled={!canCreateOrEditSelected || isBusy}
+                      className="mt-1 h-4 w-4 shrink-0"
+                    />
+                    <span>{t('editorial.zeroPatientConfirmLabel')}</span>
+                  </label>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  {canCreateOrEditSelected ? (
+                    <button
+                      type="submit"
+                      disabled={isBusy}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-sm font-semibold text-[var(--brand-on-primary)] disabled:opacity-60"
+                    >
+                      <FilePenLine className="h-4 w-4 shrink-0" aria-hidden={true} />
+                      <span>
+                        {isBusy ? t('editorial.savingButton') : t('editorial.saveDraftButton')}
+                      </span>
+                    </button>
+                  ) : null}
+
+                  {selectedResource &&
+                  !isCreatingNew &&
+                  (selectedResource.status === 'DRAFT' ||
+                    selectedResource.status === 'REVISION_REQUIRED') &&
+                  hasPermission(actor.roles, 'SUBMIT_FOR_REVIEW') ? (
+                    <button
+                      type="button"
+                      onClick={() => void handleSubmitForReview()}
+                      disabled={isBusy}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] px-4 py-2 text-sm font-semibold text-[var(--brand-text)] disabled:opacity-60"
+                    >
+                      <Send className="h-4 w-4 shrink-0 rtl:-scale-x-100" aria-hidden={true} />
+                      <span>{t('editorial.submitReviewButton')}</span>
+                    </button>
+                  ) : null}
+                </div>
+              </form>
+            </Card>
+          ) : null}
+
+          {selectedResource && !isCreatingNew ? (
+            <>
+              <Card className="space-y-4 text-start">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                    {t('editorial.reviewsSectionTitle')}
+                  </h2>
+
+                  {dualValidationStatus ? (
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+                        dualValidationStatus.valid
+                          ? 'bg-[var(--brand-soft)] text-[var(--brand-text)]'
+                          : 'border border-[var(--notice-border)] bg-[var(--notice-bg)] text-[var(--notice-text)]'
+                      }`}
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
+                      <span>
+                        {dualValidationStatus.valid
+                          ? t('editorial.dualValidationReadyBadge')
+                          : t('editorial.dualValidationPendingBadge')}
+                      </span>
+                    </span>
+                  ) : null}
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
+                    <p className="text-xs font-semibold text-[var(--text-secondary)]">
+                      {t('editorial.scientificStatusLabel')}
+                    </p>
+                    <p className="mt-1 text-sm font-bold text-[var(--text-primary)]">
+                      {scientificApproved
+                        ? t('editorial.approvedBadge')
+                        : t('editorial.pendingBadge')}
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
+                    <p className="text-xs font-semibold text-[var(--text-secondary)]">
+                      {t('editorial.pedagogicalStatusLabel')}
+                    </p>
+                    <p className="mt-1 text-sm font-bold text-[var(--text-primary)]">
+                      {pedagogicalApproved
+                        ? t('editorial.approvedBadge')
+                        : t('editorial.pendingBadge')}
+                    </p>
+                  </div>
+                </div>
+
+                {isSelectedAuthorSelf ? (
+                  <p className="rounded-xl border border-[var(--notice-border)] bg-[var(--notice-bg)] p-3 text-xs font-medium text-[var(--notice-text)]">
+                    {t('editorial.selfValidationWarning')}
+                  </p>
+                ) : null}
+
+                {selectedResource.status === 'IN_REVIEW' &&
+                !isSelectedAuthorSelf &&
+                (canReviewScientific || canReviewPedagogical) ? (
+                  <form
+                    onSubmit={(event) => void handleSubmitReview(event)}
+                    className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4"
+                  >
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="review-track-select"
+                          className="block text-xs font-semibold text-[var(--text-primary)]"
+                        >
+                          {t('editorial.reviewTrackLabel')}
+                        </label>
+                        <select
+                          id="review-track-select"
+                          value={effectiveReviewTrack}
+                          onChange={(event) =>
+                            setReviewTrack(event.target.value as ReviewTrack)
+                          }
+                          disabled={isBusy}
+                          className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                        >
+                          {REVIEW_TRACKS.filter((track) =>
+                            track === 'SCIENTIFIC'
+                              ? canReviewScientific
+                              : canReviewPedagogical,
+                          ).map((track) => (
+                            <option key={track} value={track}>
+                              {t(`editorial.tracks.${track}`)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="review-outcome-select"
+                          className="block text-xs font-semibold text-[var(--text-primary)]"
+                        >
+                          {t('editorial.reviewOutcomeLabel')}
+                        </label>
+                        <select
+                          id="review-outcome-select"
+                          value={reviewOutcome}
+                          onChange={(event) =>
+                            setReviewOutcome(event.target.value as ReviewOutcome)
+                          }
+                          disabled={isBusy}
+                          className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                        >
+                          {REVIEW_OUTCOMES.map((outcome) => (
+                            <option key={outcome} value={outcome}>
+                              {t(`editorial.outcomes.${outcome}`)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    {reviewOutcome === 'REJECTED' ? (
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="review-rejection-target"
+                          className="block text-xs font-semibold text-[var(--text-primary)]"
+                        >
+                          {t('editorial.rejectionTargetLabel')}
+                        </label>
+                        <select
+                          id="review-rejection-target"
+                          value={rejectionTarget}
+                          onChange={(event) =>
+                            setRejectionTarget(event.target.value as RejectionTargetStatus)
+                          }
+                          className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 py-2 text-sm text-[var(--text-primary)] sm:max-w-xs"
+                        >
+                          <option value="REVISION_REQUIRED">
+                            {t('editorial.statuses.REVISION_REQUIRED')}
+                          </option>
+                          <option value="ARCHIVED">{t('editorial.statuses.ARCHIVED')}</option>
+                        </select>
+                      </div>
+                    ) : null}
+
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="review-reason-input"
+                        className="block text-xs font-semibold text-[var(--text-primary)]"
+                      >
+                        {t('editorial.reviewReasonLabel')}
+                      </label>
+                      <textarea
+                        id="review-reason-input"
+                        rows={2}
+                        value={reviewReason}
+                        onChange={(event) => setReviewReason(event.target.value)}
+                        placeholder={t('editorial.reviewReasonPlaceholder')}
+                        className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 text-sm text-[var(--text-primary)]"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isBusy}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-sm font-semibold text-[var(--brand-on-primary)] disabled:opacity-60"
+                    >
+                      <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden={true} />
+                      <span>{t('editorial.submitDecisionButton')}</span>
+                    </button>
+                  </form>
+                ) : null}
+
+                {reviews.length === 0 ? (
+                  <p className="text-xs text-[var(--text-muted)]">{t('editorial.noReviewsYet')}</p>
+                ) : (
+                  <ul className="space-y-2">
+                    {reviews.map((review) => (
+                      <li
+                        key={review.id}
+                        className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 text-xs"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold text-[var(--text-primary)]">
+                            {t(`editorial.tracks.${review.track}`)} —{' '}
+                            {t(`editorial.outcomes.${review.outcome}`)}
+                          </span>
+                          <span className="text-[var(--text-muted)]">
+                            {review.reviewerId} · {review.actorType}
+                          </span>
+                        </div>
+                        {review.reason ? (
+                          <p className="mt-1 text-[var(--text-secondary)]">{review.reason}</p>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Card>
+
+              {canManagePublication || canSuspend ? (
+                <Card className="space-y-4 text-start">
+                  <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                    {t('editorial.governanceSectionTitle')}
+                  </h2>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="editorial-transition-reason"
+                      className="block text-xs font-semibold text-[var(--text-primary)]"
+                    >
+                      {t('editorial.transitionReasonLabel')}
+                    </label>
+                    <input
+                      id="editorial-transition-reason"
+                      type="text"
+                      value={transitionReason}
+                      onChange={(event) => setTransitionReason(event.target.value)}
+                      placeholder={t('editorial.transitionReasonPlaceholder')}
+                      className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                    />
+                  </div>
+
+                  {selectedResource.status === 'SUSPENDED' ? (
+                    <label className="flex min-h-11 items-start gap-2.5 text-xs text-[var(--text-primary)]">
+                      <input
+                        type="checkbox"
+                        checked={noErrorVerified}
+                        onChange={(event) => setNoErrorVerified(event.target.checked)}
+                        className="mt-1 h-4 w-4 shrink-0"
+                      />
+                      <span>{t('editorial.noErrorVerifiedLabel')}</span>
+                    </label>
+                  ) : null}
+
+                  <div className="flex flex-wrap gap-2.5">
+                    {canManagePublication && selectedResource.status === 'IN_REVIEW' ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleTransitionStatus('READY_FOR_PUBLICATION')}
+                        disabled={isBusy}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-on-primary)] disabled:opacity-60"
+                      >
+                        {t('editorial.markReadyButton')}
+                      </button>
+                    ) : null}
+
+                    {canManagePublication &&
+                    selectedResource.status === 'READY_FOR_PUBLICATION' ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleTransitionStatus('PUBLISHED')}
+                        disabled={isBusy}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-on-primary)] disabled:opacity-60"
+                      >
+                        {t('editorial.publishButton')}
+                      </button>
+                    ) : null}
+
+                    {canManagePublication && selectedResource.status === 'PUBLISHED' ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleTransitionStatus('UPDATE_NEEDED')}
+                        disabled={isBusy}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-60"
+                      >
+                        {t('editorial.markUpdateNeededButton')}
+                      </button>
+                    ) : null}
+
+                    {canSuspend &&
+                    (selectedResource.status === 'PUBLISHED' ||
+                      selectedResource.status === 'UPDATE_NEEDED') ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleTransitionStatus('SUSPENDED')}
+                        disabled={isBusy}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-bg)] px-3.5 py-2 text-xs font-semibold text-[var(--danger-text)] disabled:opacity-60"
+                      >
+                        {t('editorial.suspendButton')}
+                      </button>
+                    ) : null}
+
+                    {canManagePublication && selectedResource.status === 'SUSPENDED' ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleTransitionStatus('PUBLISHED')}
+                        disabled={isBusy}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-on-primary)] disabled:opacity-60"
+                      >
+                        {t('editorial.republishFromSuspendedButton')}
+                      </button>
+                    ) : null}
+
+                    {canManagePublication && selectedResource.status !== 'ARCHIVED' ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleTransitionStatus('ARCHIVED')}
+                        disabled={isBusy}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-secondary)] disabled:opacity-60"
+                      >
+                        {t('editorial.archiveButton')}
+                      </button>
+                    ) : null}
+                  </div>
+                </Card>
+              ) : null}
+
+              <Card className="space-y-4 text-start">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <Paperclip className="h-4 w-4 shrink-0 text-[var(--brand-text)]" aria-hidden={true} />
+                    <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                      {t('editorial.mediaSectionTitle')}
+                    </h2>
+                  </div>
+                  <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                    {t('editorial.mediaSectionHint')}
+                  </p>
+                </div>
+
+                {signedUrlPreview ? (
+                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 text-xs">
+                    <span className="font-semibold text-[var(--text-primary)]">
+                      {t('editorial.mediaSignedUrlReady')}{' '}
+                    </span>
+                    <a
+                      href={signedUrlPreview}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="break-all font-medium text-[var(--brand-text)] underline"
+                    >
+                      {signedUrlPreview}
+                    </a>
+                  </div>
+                ) : null}
+
+                {mediaAssets.length === 0 ? (
+                  <p className="text-xs text-[var(--text-muted)]">{t('editorial.mediaEmpty')}</p>
+                ) : (
+                  <ul className="space-y-2.5">
+                    {mediaAssets.map((asset) => {
+                      const title =
+                        i18n.language === 'ar' && asset.titleAr ? asset.titleAr : asset.titleFr;
+                      return (
+                        <li
+                          key={asset.id}
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3"
+                        >
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                              {title}
+                            </p>
+                            <p className="text-xs text-[var(--text-muted)]">
+                              {asset.fileName} · {asset.mimeType} · {formatBytes(asset.sizeBytes)}
+                            </p>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => void handleRequestSignedUrl(asset.storagePath)}
+                              disabled={isBusy}
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                            >
+                              <Download className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
+                              <span>{t('editorial.downloadMediaButton')}</span>
+                            </button>
+
+                            {canManageEditorialMedia(actor.roles) &&
+                            canModifyPublishedVersionInPlace(selectedResource.status) ? (
+                              <button
+                                type="button"
+                                onClick={() => void handleDeleteMedia(asset.id)}
+                                disabled={isBusy}
+                                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--danger-text)]"
+                              >
+                                <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
+                                <span>{t('editorial.deleteMediaButton')}</span>
+                              </button>
+                            ) : null}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+
+                {canManageEditorialMedia(actor.roles) &&
+                canModifyPublishedVersionInPlace(selectedResource.status) ? (
+                  <form
+                    onSubmit={(event) => void handleUploadMedia(event)}
+                    className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4"
+                  >
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="editorial-media-file"
+                        className="block text-xs font-semibold text-[var(--text-primary)]"
+                      >
+                        {t('editorial.mediaFileLabel')}
+                      </label>
+                      <input
+                        id="editorial-media-file"
+                        type="file"
+                        accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp"
+                        onChange={(event) =>
+                          setSelectedFile(event.target.files?.[0] ?? null)
+                        }
+                        disabled={isBusy}
+                        className="block w-full text-xs text-[var(--text-primary)]"
+                      />
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="editorial-media-title-fr"
+                          className="block text-xs font-semibold text-[var(--text-primary)]"
+                        >
+                          {t('editorial.mediaTitleFrLabel')}
+                        </label>
+                        <input
+                          id="editorial-media-title-fr"
+                          type="text"
+                          value={mediaTitleFr}
+                          onChange={(event) => setMediaTitleFr(event.target.value)}
+                          className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="editorial-media-title-ar"
+                          className="block text-xs font-semibold text-[var(--text-primary)]"
+                        >
+                          {t('editorial.mediaTitleArLabel')}
+                        </label>
+                        <input
+                          id="editorial-media-title-ar"
+                          type="text"
+                          value={mediaTitleAr}
+                          onChange={(event) => setMediaTitleAr(event.target.value)}
+                          className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="editorial-media-alt-fr"
+                          className="block text-xs font-semibold text-[var(--text-primary)]"
+                        >
+                          {t('editorial.mediaAltFrLabel')}
+                        </label>
+                        <input
+                          id="editorial-media-alt-fr"
+                          type="text"
+                          value={mediaAltFr}
+                          onChange={(event) => setMediaAltFr(event.target.value)}
+                          className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="editorial-media-alt-ar"
+                          className="block text-xs font-semibold text-[var(--text-primary)]"
+                        >
+                          {t('editorial.mediaAltArLabel')}
+                        </label>
+                        <input
+                          id="editorial-media-alt-ar"
+                          type="text"
+                          value={mediaAltAr}
+                          onChange={(event) => setMediaAltAr(event.target.value)}
+                          className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                        />
+                      </div>
+                    </div>
+
+                    <label className="flex min-h-11 items-start gap-2.5 text-xs text-[var(--text-primary)]">
+                      <input
+                        type="checkbox"
+                        checked={mediaZeroPatientConfirmed}
+                        onChange={(event) => setMediaZeroPatientConfirmed(event.target.checked)}
+                        className="mt-1 h-4 w-4 shrink-0"
+                      />
+                      <span>{t('editorial.mediaZeroPatientConfirmLabel')}</span>
+                    </label>
+
+                    <button
+                      type="submit"
+                      disabled={isBusy || !selectedFile}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-sm font-semibold text-[var(--brand-on-primary)] disabled:opacity-60"
+                    >
+                      <Upload className="h-4 w-4 shrink-0" aria-hidden={true} />
+                      <span>
+                        {isBusy
+                          ? t('editorial.uploadingMediaButton')
+                          : t('editorial.uploadMediaButton')}
+                      </span>
+                    </button>
+                  </form>
+                ) : null}
+              </Card>
+            </>
+          ) : null}
+        </div>
+      )}
+    </div>
+  );
+}

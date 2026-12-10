@@ -135,6 +135,35 @@ export function canSubmitValidationTrack(
   return hasPermission(actorRoles, 'REVIEW_PEDAGOGICAL');
 }
 
+/**
+ * Editorial workspace (M11-M13) is accessible to editorial roles and administrators.
+ */
+export function canAccessEditorialWorkspace(roles: readonly IspRole[]): boolean {
+  return (
+    hasPermission(roles, 'CREATE_EDIT_OWN_DRAFT') ||
+    hasPermission(roles, 'REVIEW_SCIENTIFIC') ||
+    hasPermission(roles, 'REVIEW_PEDAGOGICAL') ||
+    hasPermission(roles, 'MANAGE_EDITORIAL_PUBLICATION')
+  );
+}
+
+/**
+ * Governance & Audit console (admin/) is accessible only to ADMINISTRATEUR and RESPONSABLE_EDITORIAL.
+ */
+export function canAccessAdminConsole(roles: readonly IspRole[]): boolean {
+  return hasPermission(roles, 'MANAGE_USER_ROLES') || hasPermission(roles, 'READ_AUDIT_LOGS');
+}
+
+/**
+ * Heavy P1 media attachments can be managed only by authors, editorial leads, and administrators.
+ */
+export function canManageEditorialMedia(roles: readonly IspRole[]): boolean {
+  return (
+    hasPermission(roles, 'CREATE_EDIT_OWN_DRAFT') ||
+    hasPermission(roles, 'MANAGE_EDITORIAL_PUBLICATION')
+  );
+}
+
 export const AUDIT_ACTIONS = [
   'AUTH_SIGN_IN',
   'AUTH_SIGN_OUT',
@@ -146,6 +175,8 @@ export const AUDIT_ACTIONS = [
   'CONTENT_PUBLISHED',
   'CONTENT_SUSPENDED',
   'ADMIN_ACCESS',
+  'MEDIA_ASSET_ATTACHED',
+  'MEDIA_ASSET_REMOVED',
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

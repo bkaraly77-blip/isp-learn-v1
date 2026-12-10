@@ -1,17 +1,27 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import {
+  createAdminGovernanceService,
   createAiAssistantService,
+  createEditorialWorkflowService,
   createLocalApplicationService,
   createScientificWatchService,
+  type AdminGovernancePort,
+  type AdminGovernanceService,
   type AiAssistantPort,
   type AiAssistantService,
+  type EditorialWorkflowPort,
+  type EditorialWorkflowService,
   type LocalApplicationService,
+  type MediaStoragePort,
   type ScientificWatchService,
   type WatchRemotePort,
 } from '../core/application';
 import {
+  createAdminGovernanceAdapterFromEnv,
   createAiAssistantAdapterFromEnv,
   createDexieRepositories,
+  createEditorialAdapterFromEnv,
+  createMediaStorageAdapterFromEnv,
   createWatchRemoteAdapterFromEnv,
   getDefaultIspLearnDatabase,
 } from '../core/infrastructure';
@@ -25,6 +35,11 @@ interface AppServicesProviderProps {
   watchService?: ScientificWatchService;
   aiPort?: AiAssistantPort;
   aiService?: AiAssistantService;
+  editorialPort?: EditorialWorkflowPort;
+  mediaPort?: MediaStoragePort;
+  editorialService?: EditorialWorkflowService;
+  adminPort?: AdminGovernancePort;
+  adminService?: AdminGovernanceService;
 }
 
 export function AppServicesProvider({
@@ -34,6 +49,11 @@ export function AppServicesProvider({
   watchService,
   aiPort,
   aiService,
+  editorialPort,
+  mediaPort,
+  editorialService,
+  adminPort,
+  adminService,
 }: AppServicesProviderProps) {
   const { status: authStatus, config } = useAuth();
   const [revision, setRevision] = useState(0);
@@ -96,9 +116,42 @@ export function AppServicesProvider({
     });
   }, [aiService, resolvedAiPort]);
 
+  const resolvedEditorialPort = useMemo(
+    () => editorialPort ?? createEditorialAdapterFromEnv(),
+    [editorialPort],
+  );
+  const resolvedMediaPort = useMemo(
+    () => mediaPort ?? createMediaStorageAdapterFromEnv(),
+    [mediaPort],
+  );
+  const defaultEditorialService = useMemo(() => {
+    if (editorialService) {
+      return null;
+    }
+    return createEditorialWorkflowService({
+      editorialPort: resolvedEditorialPort,
+      mediaPort: resolvedMediaPort,
+    });
+  }, [editorialService, resolvedEditorialPort, resolvedMediaPort]);
+
+  const resolvedAdminPort = useMemo(
+    () => adminPort ?? createAdminGovernanceAdapterFromEnv(),
+    [adminPort],
+  );
+  const defaultAdminService = useMemo(() => {
+    if (adminService) {
+      return null;
+    }
+    return createAdminGovernanceService({
+      adminPort: resolvedAdminPort,
+    });
+  }, [adminService, resolvedAdminPort]);
+
   const resolvedService = service ?? defaultService!;
   const resolvedWatchService = watchService ?? defaultWatchService!;
   const resolvedAiService = aiService ?? defaultAiService!;
+  const resolvedEditorialService = editorialService ?? defaultEditorialService!;
+  const resolvedAdminService = adminService ?? defaultAdminService!;
 
   const notifyDataChanged = useCallback(() => {
     setRevision((current) => current + 1);
@@ -109,10 +162,20 @@ export function AppServicesProvider({
       service: resolvedService,
       watchService: resolvedWatchService,
       aiService: resolvedAiService,
+      editorialService: resolvedEditorialService,
+      adminService: resolvedAdminService,
       revision,
       notifyDataChanged,
     }),
-    [resolvedService, resolvedWatchService, resolvedAiService, revision, notifyDataChanged],
+    [
+      resolvedService,
+      resolvedWatchService,
+      resolvedAiService,
+      resolvedEditorialService,
+      resolvedAdminService,
+      revision,
+      notifyDataChanged,
+    ],
   );
 
   return <AppServicesContext.Provider value={value}>{children}</AppServicesContext.Provider>;

@@ -40,7 +40,7 @@ describe('Ports & Adapters Isolation & SQL Migrations Structure', () => {
 
   it('includes all 6 roles, RLS enforcement, BR-16 append-only trigger, and D-02/D-18 SQL checks', () => {
     const sqlEntries = Object.entries(migrationFiles);
-    expect(sqlEntries.length).toBe(5);
+    expect(sqlEntries.length).toBe(6);
 
     const combinedSql = sqlEntries.map(([, content]) => content).join('\n');
     for (const role of [

@@ -1,3 +1,11 @@
+import { detectPotentialPatientData } from './business-rules';
+import type { IsoDateTimeString, ResourceKind } from './entities';
+import {
+  canSubmitValidationTrack,
+  hasPermission,
+  type IspRole,
+} from './rbac-audit';
+
 export const EDITORIAL_STATUSES = [
   'DRAFT',
   'IN_REVIEW',
@@ -47,6 +55,7 @@ export interface EditorialTransitionContext {
   from: EditorialStatus;
   to: EditorialStatus;
   actorType?: ReviewerActorType;
+  authorUserId?: string;
   reason?: string;
   reviews?: readonly ValidationReview[];
   version?: string;
@@ -97,11 +106,13 @@ export function canModifyPublishedVersionInPlace(status: EditorialStatus): boole
 }
 
 /**
- * Verifies BR-06 / BR-07 / BR-11: separate human scientific and pedagogical approvals.
+ * Verifies BR-06 / BR-07 / BR-11: separate human scientific and pedagogical approvals
+ * by two distinct reviewers (never self-validated by the resource author).
  */
 export function hasDualValidation(
   reviews: readonly ValidationReview[],
   version?: string,
+  options?: { authorUserId?: string },
 ): DualValidationResult {
   const relevantReviews = version
     ? reviews.filter((review) => review.version === version)
@@ -127,18 +138,46 @@ export function hasDualValidation(
     );
   }
 
-  const approvedTracks = new Set<ReviewTrack>();
+  const authorUserId = options?.authorUserId?.trim();
+  const approvedByTrack: Record<ReviewTrack, ValidationReview[]> = {
+    SCIENTIFIC: [],
+    PEDAGOGICAL: [],
+  };
+
   for (const review of humanReviews) {
-    if (review.outcome === 'APPROVED') {
-      approvedTracks.add(review.track);
+    if (review.outcome !== 'APPROVED') {
+      continue;
     }
+    if (authorUserId && review.reviewerId === authorUserId) {
+      errors.push(
+        'BR-06 / BR-07 : L’auto-validation d’une ressource par son propre auteur est interdite.',
+      );
+      continue;
+    }
+    approvedByTrack[review.track].push(review);
   }
 
-  const missingTracks = REVIEW_TRACKS.filter((track) => !approvedTracks.has(track));
+  const missingTracks = REVIEW_TRACKS.filter(
+    (track) => approvedByTrack[track].length === 0,
+  );
   if (missingTracks.length > 0) {
     errors.push(
       `BR-06 / BR-07 : Double validation requise, pistes manquantes : ${missingTracks.join(', ')}.`,
     );
+  } else {
+    const hasDistinctReviewerPair = approvedByTrack.SCIENTIFIC.some((sci) =>
+      approvedByTrack.PEDAGOGICAL.some(
+        (ped) =>
+          sci.reviewerId.trim().length > 0 &&
+          ped.reviewerId.trim().length > 0 &&
+          sci.reviewerId !== ped.reviewerId,
+      ),
+    );
+    if (!hasDistinctReviewerPair) {
+      errors.push(
+        'BR-06 / BR-07 : Les validations scientifique et pédagogique doivent être signées par deux relecteurs humains distincts.',
+      );
+    }
   }
 
   return {
@@ -229,6 +268,7 @@ export function validateEditorialTransition(
     from,
     to,
     actorType = 'HUMAN_REVIEWER',
+    authorUserId,
     reason,
     reviews = [],
     version,
@@ -281,7 +321,7 @@ export function validateEditorialTransition(
       }
 
       if (to === 'READY_FOR_PUBLICATION') {
-        const dual = hasDualValidation(reviews, version);
+        const dual = hasDualValidation(reviews, version, { authorUserId });
         if (!dual.valid) {
           return fail(from, to, 'DUAL_VALIDATION_REQUIRED', dual.errors.join(' '));
         }
@@ -324,7 +364,7 @@ export function validateEditorialTransition(
             'BR-11 : La publication nécessite une action humaine explicite.',
           );
         }
-        const dual = hasDualValidation(reviews, version);
+        const dual = hasDualValidation(reviews, version, { authorUserId });
         if (!dual.valid) {
           return fail(from, to, 'DUAL_VALIDATION_REQUIRED', dual.errors.join(' '));
         }
@@ -470,4 +510,241 @@ export function validateEditorialTransition(
       );
     }
   }
+}
+
+export interface EditorialResourceRecord {
+  id: string;
+  canonicalSlug: string;
+  version: string;
+  kind: ResourceKind;
+  titleFr: string;
+  titleAr?: string;
+  summaryFr: string;
+  summaryAr?: string;
+  bodyMarkdownFr?: string;
+  bodyMarkdownAr?: string;
+  status: EditorialStatus;
+  statusReason?: string;
+  authorUserId: string;
+  nonClinicalDisclaimer: true;
+  containsRealPatientData: false;
+  publishedAt?: IsoDateTimeString;
+  createdAt: IsoDateTimeString;
+  updatedAt: IsoDateTimeString;
+}
+
+export interface EditorialDraftInput {
+  canonicalSlug: string;
+  version: string;
+  kind: ResourceKind;
+  titleFr: string;
+  titleAr?: string;
+  summaryFr: string;
+  summaryAr?: string;
+  bodyMarkdownFr?: string;
+  bodyMarkdownAr?: string;
+  nonClinicalDisclaimer: boolean;
+  containsRealPatientData: boolean;
+}
+
+export interface EditorialDraftValidationResult {
+  valid: boolean;
+  errors: string[];
+  patientDataRuleCodes: string[];
+}
+
+const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const VERSION_PATTERN = /^\d+\.\d+\.\d+(?:-[a-z0-9.-]+)?$/i;
+
+/**
+ * Validates editorial draft metadata and content against D-02 and D-18 / BR-15 before persistence or submission.
+ */
+export function validateEditorialDraftInput(
+  input: EditorialDraftInput,
+): EditorialDraftValidationResult {
+  const errors: string[] = [];
+  const patientDataRuleCodes = new Set<string>();
+
+  if (input.nonClinicalDisclaimer !== true) {
+    errors.push('D-02 : La confirmation du caractère strictement non clinique est obligatoire.');
+  }
+
+  if (input.containsRealPatientData !== false) {
+    errors.push('D-18 / BR-15 : Aucune donnée patient réelle n’est autorisée.');
+    patientDataRuleCodes.add('EXPLICIT_PATIENT_DATA_FLAG');
+  }
+
+  const trimmedSlug = input.canonicalSlug.trim();
+  if (!SLUG_PATTERN.test(trimmedSlug) || trimmedSlug.length > 120) {
+    errors.push(
+      'Le slug canonique doit contenir uniquement des lettres minuscules, chiffres et tirets (1 à 120 caractères).',
+    );
+  }
+
+  const trimmedVersion = input.version.trim();
+  if (!VERSION_PATTERN.test(trimmedVersion) || trimmedVersion.length > 32) {
+    errors.push('La version éditoriale doit respecter le format sémantique (ex. 1.0.0).');
+  }
+
+  if (input.titleFr.trim().length === 0 || input.titleFr.trim().length > 240) {
+    errors.push('Le titre en français est obligatoire (1 à 240 caractères).');
+  }
+
+  if (input.summaryFr.trim().length === 0) {
+    errors.push('Le résumé pédagogique en français est obligatoire.');
+  }
+
+  const textFields: readonly [string, string | undefined][] = [
+    ['canonicalSlug', input.canonicalSlug],
+    ['titleFr', input.titleFr],
+    ['titleAr', input.titleAr],
+    ['summaryFr', input.summaryFr],
+    ['summaryAr', input.summaryAr],
+    ['bodyMarkdownFr', input.bodyMarkdownFr],
+    ['bodyMarkdownAr', input.bodyMarkdownAr],
+  ];
+
+  for (const [fieldName, value] of textFields) {
+    if (!value || value.trim().length === 0) {
+      continue;
+    }
+    const scan = detectPotentialPatientData(value, `editorial.${fieldName}`);
+    if (!scan.safe) {
+      for (const finding of scan.findings) {
+        patientDataRuleCodes.add(finding.rule);
+      }
+      errors.push(
+        `D-18 / BR-15 : Identifiant patient potentiel détecté dans ${fieldName} (${scan.findings.map((f) => f.rule).join(', ')}).`,
+      );
+    }
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    patientDataRuleCodes: [...patientDataRuleCodes],
+  };
+}
+
+export interface ReviewSubmissionValidationInput {
+  resource: Pick<EditorialResourceRecord, 'id' | 'version' | 'status' | 'authorUserId'>;
+  track: ReviewTrack;
+  outcome: ReviewOutcome;
+  reviewerId: string;
+  actorRoles: readonly IspRole[];
+  actorType?: ReviewerActorType;
+  reason?: string;
+  recommendedTargetStatus?: RejectionTargetStatus;
+}
+
+/**
+ * Validates a human validation review submission (BR-06, BR-07, BR-11, D-18).
+ */
+export function validateReviewSubmission(
+  input: ReviewSubmissionValidationInput,
+): DualValidationResult {
+  const errors: string[] = [];
+  const actorType = input.actorType ?? 'HUMAN_REVIEWER';
+
+  if (actorType !== 'HUMAN_REVIEWER') {
+    errors.push('BR-11 : Seul un relecteur humain peut soumettre une revue de validation.');
+  }
+
+  if (!canSubmitValidationTrack(input.actorRoles, input.track)) {
+    errors.push(
+      `BR-06 / BR-07 : Rôle insuffisant pour la piste de relecture ${input.track}.`,
+    );
+  }
+
+  if (input.resource.status !== 'IN_REVIEW') {
+    errors.push(
+      'Une revue de validation ne peut être enregistrée que lorsque la ressource est au statut IN_REVIEW.',
+    );
+  }
+
+  if (input.reviewerId.trim().length === 0) {
+    errors.push('L’identifiant du relecteur est obligatoire.');
+  } else if (input.reviewerId === input.resource.authorUserId) {
+    errors.push(
+      'BR-06 / BR-07 : L’auteur d’une ressource ne peut pas auto-valider son propre contenu.',
+    );
+  }
+
+  if (input.outcome === 'REJECTED') {
+    if (!input.reason || input.reason.trim().length === 0) {
+      errors.push('Un motif explicite est obligatoire lors d’un rejet éditorial.');
+    }
+    if (
+      input.recommendedTargetStatus &&
+      input.recommendedTargetStatus !== 'REVISION_REQUIRED' &&
+      input.recommendedTargetStatus !== 'ARCHIVED'
+    ) {
+      errors.push('Un rejet redirige uniquement vers REVISION_REQUIRED ou ARCHIVED.');
+    }
+  }
+
+  if (input.reason && input.reason.trim().length > 0) {
+    const scan = detectPotentialPatientData(input.reason, 'review.reason');
+    if (!scan.safe) {
+      errors.push(
+        `D-18 / BR-15 : Donnée potentiellement identifiante interdite dans le commentaire de revue (${scan.findings.map((f) => f.rule).join(', ')}).`,
+      );
+    }
+  }
+
+  return {
+    valid: errors.length === 0,
+    missingTracks: [],
+    errors,
+  };
+}
+
+/**
+ * Enforces BR-09 immutability and role ownership before editing an editorial draft.
+ */
+export function assertCanEditEditorialResource(
+  resource: Pick<EditorialResourceRecord, 'status' | 'authorUserId'>,
+  actorUserId: string,
+  actorRoles: readonly IspRole[],
+): { allowed: true } | { allowed: false; code: string; message: string } {
+  if (!canModifyPublishedVersionInPlace(resource.status)) {
+    return {
+      allowed: false,
+      code: 'PUBLISHED_VERSION_IMMUTABLE',
+      message:
+        'BR-09 : Une version publiée ou archivée est immuable ; créez une nouvelle version brouillon.',
+    };
+  }
+
+  if (hasPermission(actorRoles, 'MANAGE_EDITORIAL_PUBLICATION')) {
+    return { allowed: true };
+  }
+
+  if (
+    hasPermission(actorRoles, 'CREATE_EDIT_OWN_DRAFT') &&
+    resource.authorUserId === actorUserId &&
+    (resource.status === 'DRAFT' || resource.status === 'REVISION_REQUIRED')
+  ) {
+    return { allowed: true };
+  }
+
+  return {
+    allowed: false,
+    code: 'UNAUTHORIZED_ROLE',
+    message:
+      'Seul l’auteur (en statut DRAFT ou REVISION_REQUIRED) ou le responsable éditorial peut modifier ce brouillon.',
+  };
+}
+
+/**
+ * Suggests the next semantic minor version when branching from an immutable PUBLISHED resource (BR-09).
+ */
+export function suggestNextEditorialVersion(currentVersion: string): string {
+  const match = /^(\d+)\.(\d+)\.(\d+)(?:-[a-z0-9.-]+)?$/i.exec(currentVersion.trim());
+  if (!match) {
+    return '1.1.0';
+  }
+  const major = Number.parseInt(match[1] ?? '1', 10);
+  const minor = Number.parseInt(match[2] ?? '0', 10);
+  return `${major}.${minor + 1}.0`;
 }

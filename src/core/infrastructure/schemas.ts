@@ -1,9 +1,17 @@
 import { z } from 'zod';
 import {
   AI_RESPONSE_STATUSES,
+  ALLOWED_EDITORIAL_MEDIA_MIME_TYPES,
+  AUDIT_ACTIONS,
+  AUDIT_ACTOR_TYPES,
+  EDITORIAL_MEDIA_BUCKET,
   EDITORIAL_STATUSES,
+  ISP_ROLES,
   IspLearnError,
   OFFICIAL_STORE_NAMES,
+  REVIEWER_ACTOR_TYPES,
+  REVIEW_OUTCOMES,
+  REVIEW_TRACKS,
   SYNC_OUTBOX_STATUSES,
   type DomainErrorCode,
 } from '../domain';
@@ -306,6 +314,84 @@ export const aiQueryResponseSchema = z.object({
   refusalReasonCode: nonEmptyStringSchema.optional(),
   nonClinicalDisclaimer: z.literal(true),
   generatedAt: isoDateTimeSchema,
+});
+
+export const editorialResourceRecordSchema = z.strictObject({
+  id: nonEmptyStringSchema,
+  canonicalSlug: nonEmptyStringSchema,
+  version: nonEmptyStringSchema,
+  kind: z.enum(['LESSON', 'PROCEDURE', 'CASE_STUDY', 'SHEET', 'QUIZ', 'FLASHCARDS']),
+  titleFr: nonEmptyStringSchema,
+  titleAr: nonEmptyStringSchema.optional(),
+  summaryFr: nonEmptyStringSchema,
+  summaryAr: nonEmptyStringSchema.optional(),
+  bodyMarkdownFr: z.string().optional(),
+  bodyMarkdownAr: z.string().optional(),
+  status: editorialStatusSchema,
+  statusReason: nonEmptyStringSchema.optional(),
+  authorUserId: nonEmptyStringSchema,
+  nonClinicalDisclaimer: z.literal(true),
+  containsRealPatientData: z.literal(false),
+  publishedAt: isoDateTimeSchema.optional(),
+  createdAt: isoDateTimeSchema,
+  updatedAt: isoDateTimeSchema,
+});
+
+export const validationReviewSchema = z.strictObject({
+  id: nonEmptyStringSchema,
+  resourceId: nonEmptyStringSchema,
+  version: nonEmptyStringSchema,
+  track: z.enum(REVIEW_TRACKS),
+  outcome: z.enum(REVIEW_OUTCOMES),
+  reviewerId: nonEmptyStringSchema,
+  actorType: z.enum(REVIEWER_ACTOR_TYPES),
+  reason: nonEmptyStringSchema.optional(),
+  recommendedTargetStatus: z.enum(['REVISION_REQUIRED', 'ARCHIVED']).optional(),
+  reviewedAt: isoDateTimeSchema,
+});
+
+export const editorialMediaAssetSchema = z.strictObject({
+  id: nonEmptyStringSchema,
+  resourceId: nonEmptyStringSchema,
+  resourceVersion: nonEmptyStringSchema,
+  storageBucket: z.literal(EDITORIAL_MEDIA_BUCKET),
+  storagePath: nonEmptyStringSchema,
+  fileName: nonEmptyStringSchema,
+  mimeType: z.enum(ALLOWED_EDITORIAL_MEDIA_MIME_TYPES),
+  sizeBytes: z.number().int().positive(),
+  sha256Checksum: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
+  titleFr: nonEmptyStringSchema,
+  titleAr: nonEmptyStringSchema.optional(),
+  altTextFr: nonEmptyStringSchema.optional(),
+  altTextAr: nonEmptyStringSchema.optional(),
+  containsRealPatientData: z.literal(false),
+  uploadedBy: nonEmptyStringSchema,
+  createdAt: isoDateTimeSchema,
+});
+
+export const managedUserSummarySchema = z.strictObject({
+  id: nonEmptyStringSchema,
+  displayName: nonEmptyStringSchema,
+  preferredLocale: localeCodeSchema,
+  isActive: z.boolean(),
+  roles: z.array(z.enum(ISP_ROLES)),
+  updatedAt: isoDateTimeSchema,
+});
+
+export const auditLogEntrySchema = z.strictObject({
+  id: nonEmptyStringSchema,
+  actorUserId: nonEmptyStringSchema.nullable(),
+  actorRole: z.enum(ISP_ROLES).nullable(),
+  actorType: z.enum(AUDIT_ACTOR_TYPES),
+  action: z.enum(AUDIT_ACTIONS),
+  targetType: nonEmptyStringSchema,
+  targetId: nonEmptyStringSchema,
+  reason: nonEmptyStringSchema.optional(),
+  metadata: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])),
+  occurredAt: isoDateTimeSchema,
 });
 
 export const syncOutboxMetaRecordV1Schema = z.strictObject({

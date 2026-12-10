@@ -305,6 +305,13 @@ export const fr = {
     toolsSection: 'Outils complémentaires',
     aiCardTitle: 'Assistant IA',
     aiCardDescription: 'Aide à la révision documentaire (Jalon 2).',
+    governanceSection: 'Gouvernance & Édition (rôles habilités)',
+    editorialCardTitle: 'Espace éditorial (M11–M13)',
+    editorialCardDescription:
+      'Brouillons, double validation scientifique/pédagogique, publication et médias lourds P1.',
+    adminCardTitle: 'Console d’administration & Audit',
+    adminCardDescription:
+      'Gestion des 6 rôles officiels et consultation lecture seule du journal BR-16.',
   },
   language: {
     label: 'Choisir la langue',
@@ -586,6 +593,186 @@ export const fr = {
     retryItemButton: 'Réessayer',
     discardItemButton: 'Supprimer de la file',
     genericSyncError: 'La synchronisation n’a pas pu aboutir.',
+  },
+  editorial: {
+    title: 'Espace éditorial (M11–M13)',
+    intro:
+      'Workflow éditorial à 8 statuts, double validation humaine séparée (BR-06 / BR-07), médias lourds P1 et immuabilité des versions publiées (BR-09).',
+    connectedBadge: 'Workflow éditorial connecté',
+    unconfiguredTitle: 'Espace éditorial disponible en version connectée',
+    unconfiguredDescription:
+      'Aucun serveur éditorial distant n’est configuré sur cet appareil. Le catalogue local hors-ligne reste entièrement utilisable.',
+    offlineTitle: 'Espace éditorial indisponible hors ligne',
+    offlineDescription:
+      'La création de brouillons, les validations humaines et les médias lourds P1 nécessitent une connexion réseau.',
+    authRequiredTitle: 'Connexion requise pour accéder à l’espace éditorial',
+    authRequiredDescription:
+      'Connectez-vous avec un compte disposant d’un rôle éditorial dans Plus pour accéder à l’atelier M11–M13.',
+    forbiddenTitle: 'Rôle éditorial requis',
+    forbiddenDescription:
+      'Votre compte actuel ne dispose pas des habilitations éditoriales (Auteur, Relecteur scientifique/pédagogique, Responsable éditorial ou Administrateur).',
+    backToMoreAction: 'Retour à Plus',
+    statusFilterLabel: 'Filtrer par statut éditorial',
+    allStatuses: 'Tous les statuts',
+    refreshAction: 'Actualiser la file',
+    newDraftAction: 'Nouveau brouillon',
+    emptyResourcesTitle: 'Aucune ressource éditoriale enregistrée',
+    emptyResourcesDescription:
+      'Aucune ressource n’a encore été créée sur l’instance distante pour ce filtre.',
+    statuses: {
+      DRAFT: 'Brouillon',
+      IN_REVIEW: 'En relecture',
+      REVISION_REQUIRED: 'Révision requise',
+      READY_FOR_PUBLICATION: 'Prêt pour publication',
+      PUBLISHED: 'Publié',
+      UPDATE_NEEDED: 'Mise à jour requise',
+      SUSPENDED: 'Suspendu',
+      ARCHIVED: 'Archivé',
+    },
+    tracks: {
+      SCIENTIFIC: 'Piste scientifique (BR-06)',
+      PEDAGOGICAL: 'Piste pédagogique (BR-07)',
+    },
+    outcomes: {
+      APPROVED: 'Approuvée',
+      REJECTED: 'Rejetée',
+    },
+    draftSectionTitle: 'Atelier de rédaction (M11)',
+    editDraftTitle: 'Modifier le brouillon',
+    createDraftTitle: 'Créer un brouillon éditorial',
+    slugLabel: 'Slug canonique',
+    slugPlaceholder: 'ex. friction-hydro-alcoolique',
+    versionLabel: 'Version sémantique',
+    kindLabel: 'Type de ressource',
+    titleFrLabel: 'Titre (FR)',
+    titleArLabel: 'Titre (AR, facultatif)',
+    summaryFrLabel: 'Résumé pédagogique (FR)',
+    summaryArLabel: 'Résumé pédagogique (AR, facultatif)',
+    bodyFrLabel: 'Contenu Markdown (FR, facultatif)',
+    bodyArLabel: 'Contenu Markdown (AR, facultatif)',
+    nonClinicalConfirmLabel:
+      'Je confirme le caractère strictement éducatif et non clinique de ce contenu (D-02).',
+    zeroPatientConfirmLabel:
+      'Je certifie l’absence totale de toute donnée patient réelle (D-18 / BR-15).',
+    saveDraftButton: 'Enregistrer le brouillon',
+    savingButton: 'Enregistrement…',
+    submitReviewButton: 'Soumettre en relecture (IN_REVIEW)',
+    draftSavedStatus: 'Brouillon enregistré sur le serveur.',
+    submittedForReviewStatus: 'Ressource soumise à la double validation humaine.',
+    patientDataBlockedTitle: 'Soumission bloquée par le garde-fou D-18 / BR-15',
+    immutableNotice:
+      'BR-09 : Cette version est immuable en place. Créez une nouvelle version brouillon pour toute modification.',
+    createNewVersionButton: 'Créer une nouvelle version brouillon',
+    newVersionCreatedStatus: 'Nouvelle version brouillon créée depuis la version publiée.',
+    reviewsSectionTitle: 'Double validation humaine séparée (M12 — BR-06 / BR-07)',
+    dualValidationReadyBadge: 'Double validation complète (2 relecteurs distincts)',
+    dualValidationPendingBadge: 'Double validation incomplète',
+    scientificStatusLabel: 'Validation scientifique',
+    pedagogicalStatusLabel: 'Validation pédagogique',
+    approvedBadge: 'Validée',
+    pendingBadge: 'En attente',
+    rejectedBadge: 'Rejetée',
+    selfValidationWarning:
+      'BR-06 / BR-07 : L’auteur d’une ressource ne peut jamais auto-valider son propre contenu.',
+    reviewTrackLabel: 'Piste de validation',
+    reviewOutcomeLabel: 'Décision humaine',
+    reviewReasonLabel: 'Commentaire ou motif de révision',
+    reviewReasonPlaceholder: 'Précisez les points vérifiés ou les corrections attendues (sans donnée patient)…',
+    rejectionTargetLabel: 'Redirection en cas de rejet',
+    submitDecisionButton: 'Enregistrer la décision de relecture',
+    reviewRecordedStatus: 'Décision de relecture enregistrée et tracée (BR-16).',
+    noReviewsYet: 'Aucune revue humaine enregistrée pour cette version.',
+    governanceSectionTitle: 'Publication, suspension & cycle de vie (M13)',
+    transitionReasonLabel: 'Motif de transition (obligatoire pour révision, mise à jour, suspension ou archivage)',
+    transitionReasonPlaceholder: 'Indiquez un motif clair (sans donnée patient)…',
+    noErrorVerifiedLabel:
+      'Absence d’erreur vérifiée permettant le retour direct de SUSPENDED vers PUBLISHED.',
+    markReadyButton: 'Marquer prêt pour publication',
+    publishButton: 'Publier (PUBLISHED)',
+    markUpdateNeededButton: 'Signaler mise à jour requise',
+    suspendButton: 'Suspendre immédiatement (SUSPENDED)',
+    archiveButton: 'Archiver définitivement (ARCHIVED)',
+    republishFromSuspendedButton: 'Lever la suspension (PUBLISHED)',
+    transitionAppliedStatus: 'Statut éditorial mis à jour et journalisé.',
+    mediaSectionTitle: 'Médias lourds P1 (hors IndexedDB)',
+    mediaSectionHint:
+      'Stockés dans le bucket objet distant (editorial-media-p1) avec URL signées. PDF <= 10 Mo ; PNG/JPEG/WebP <= 5 Mo. Aucun binaire lourd stocké dans IndexedDB.',
+    mediaFileLabel: 'Fichier PDF ou schéma HD',
+    mediaTitleFrLabel: 'Titre du média (FR)',
+    mediaTitleArLabel: 'Titre du média (AR, facultatif)',
+    mediaAltFrLabel: 'Texte alternatif WCAG (FR, obligatoire pour image)',
+    mediaAltArLabel: 'Texte alternatif WCAG (AR, facultatif)',
+    mediaZeroPatientConfirmLabel:
+      'Je certifie que cette pièce jointe ne contient aucune donnée patient réelle (D-18 / BR-15).',
+    uploadMediaButton: 'Téléverser le média P1',
+    uploadingMediaButton: 'Téléversement…',
+    downloadMediaButton: 'Ouvrir via URL signée',
+    deleteMediaButton: 'Retirer',
+    mediaEmpty: 'Aucun média lourd P1 rattaché à cette version.',
+    mediaUploadedStatus: 'Média P1 téléversé et journalisé (BR-16).',
+    mediaDeletedStatus: 'Média P1 supprimé.',
+    mediaSignedUrlReady: 'URL signée temporaire générée :',
+    genericError: 'Une erreur est survenue dans l’espace éditorial.',
+  },
+  admin: {
+    title: 'Console d’administration & Audit',
+    intro:
+      'Gestion des attributions des 6 rôles officiels (Administrateur uniquement) et consultation en lecture seule du journal d’audit immuable (BR-16).',
+    connectedBadge: 'Gouvernance connectée',
+    unconfiguredTitle: 'Console d’administration disponible en version connectée',
+    unconfiguredDescription:
+      'Aucun serveur Supabase n’est configuré sur cet appareil. Aucune simulation de sécurité serveur n’est affichée en local (D-23).',
+    offlineTitle: 'Console d’administration indisponible hors ligne',
+    offlineDescription:
+      'La gestion des rôles RBAC et la lecture du journal d’audit serveur nécessitent une connexion réseau.',
+    authRequiredTitle: 'Connexion requise',
+    authRequiredDescription:
+      'Connectez-vous avec un compte Administrateur ou Responsable éditorial depuis Plus.',
+    forbiddenTitle: 'Accès gouvernance refusé',
+    forbiddenDescription:
+      'Cette console est strictement réservée aux rôles ADMINISTRATEUR et RESPONSABLE_EDITORIAL.',
+    rolesSectionTitle: 'Affectation des 6 rôles officiels (ADMINISTRATEUR)',
+    rolesAdminOnlyTitle: 'Gestion des rôles réservée à l’Administrateur',
+    rolesAdminOnlyDescription:
+      'Votre rôle Responsable éditorial vous autorise à consulter le journal d’audit en lecture seule, mais seule l’administration peut attribuer ou révoquer des rôles.',
+    emptyUsersTitle: 'Aucun utilisateur géré retourné',
+    targetUserLabel: 'Utilisateur cible',
+    roleToAssignLabel: 'Rôle à attribuer',
+    assignReasonLabel: 'Motif administratif (BR-16)',
+    assignReasonPlaceholder: 'Ex. Habilitation comité scientifique validée…',
+    assignRoleButton: 'Attribuer le rôle',
+    revokeRoleButton: 'Révoquer',
+    roleAssignedStatus: 'Rôle attribué et tracé dans le journal BR-16.',
+    roleRevokedStatus: 'Rôle révoqué et tracé dans le journal BR-16.',
+    auditSectionTitle: 'Journal d’audit immuable (BR-16)',
+    auditReadOnlyBadge: 'Lecture seule · Append-only',
+    auditActionFilterLabel: 'Filtrer par action',
+    allActionsOption: 'Toutes les actions',
+    refreshAuditButton: 'Actualiser le journal',
+    emptyAuditTitle: 'Aucune entrée d’audit trouvée',
+    emptyAuditDescription: 'Aucune entrée ne correspond au filtre sélectionné.',
+    auditColumns: {
+      occurredAt: 'Horodatage',
+      action: 'Action',
+      actor: 'Acteur',
+      target: 'Cible',
+      reason: 'Motif',
+    },
+    auditActions: {
+      AUTH_SIGN_IN: 'Connexion',
+      AUTH_SIGN_OUT: 'Déconnexion',
+      PROFILE_UPDATED: 'Profil mis à jour',
+      ROLE_ASSIGNED: 'Rôle attribué',
+      ROLE_REVOKED: 'Rôle révoqué',
+      EDITORIAL_TRANSITION: 'Transition éditoriale',
+      VALIDATION_REVIEW_RECORDED: 'Revue enregistrée',
+      CONTENT_PUBLISHED: 'Contenu publié',
+      CONTENT_SUSPENDED: 'Contenu suspendu',
+      ADMIN_ACCESS: 'Accès admin',
+      MEDIA_ASSET_ATTACHED: 'Média P1 ajouté',
+      MEDIA_ASSET_REMOVED: 'Média P1 retiré',
+    },
+    genericError: 'Impossible d’exécuter l’opération d’administration.',
   },
 } as const;
 
@@ -874,6 +1061,11 @@ export type TranslationDictionary = {
     toolsSection: string;
     aiCardTitle: string;
     aiCardDescription: string;
+    governanceSection: string;
+    editorialCardTitle: string;
+    editorialCardDescription: string;
+    adminCardTitle: string;
+    adminCardDescription: string;
   };
   language: {
     label: string;
@@ -1119,5 +1311,166 @@ export type TranslationDictionary = {
     retryItemButton: string;
     discardItemButton: string;
     genericSyncError: string;
+  };
+  editorial: {
+    title: string;
+    intro: string;
+    connectedBadge: string;
+    unconfiguredTitle: string;
+    unconfiguredDescription: string;
+    offlineTitle: string;
+    offlineDescription: string;
+    authRequiredTitle: string;
+    authRequiredDescription: string;
+    forbiddenTitle: string;
+    forbiddenDescription: string;
+    backToMoreAction: string;
+    statusFilterLabel: string;
+    allStatuses: string;
+    refreshAction: string;
+    newDraftAction: string;
+    emptyResourcesTitle: string;
+    emptyResourcesDescription: string;
+    statuses: {
+      DRAFT: string;
+      IN_REVIEW: string;
+      REVISION_REQUIRED: string;
+      READY_FOR_PUBLICATION: string;
+      PUBLISHED: string;
+      UPDATE_NEEDED: string;
+      SUSPENDED: string;
+      ARCHIVED: string;
+    };
+    tracks: {
+      SCIENTIFIC: string;
+      PEDAGOGICAL: string;
+    };
+    outcomes: {
+      APPROVED: string;
+      REJECTED: string;
+    };
+    draftSectionTitle: string;
+    editDraftTitle: string;
+    createDraftTitle: string;
+    slugLabel: string;
+    slugPlaceholder: string;
+    versionLabel: string;
+    kindLabel: string;
+    titleFrLabel: string;
+    titleArLabel: string;
+    summaryFrLabel: string;
+    summaryArLabel: string;
+    bodyFrLabel: string;
+    bodyArLabel: string;
+    nonClinicalConfirmLabel: string;
+    zeroPatientConfirmLabel: string;
+    saveDraftButton: string;
+    savingButton: string;
+    submitReviewButton: string;
+    draftSavedStatus: string;
+    submittedForReviewStatus: string;
+    patientDataBlockedTitle: string;
+    immutableNotice: string;
+    createNewVersionButton: string;
+    newVersionCreatedStatus: string;
+    reviewsSectionTitle: string;
+    dualValidationReadyBadge: string;
+    dualValidationPendingBadge: string;
+    scientificStatusLabel: string;
+    pedagogicalStatusLabel: string;
+    approvedBadge: string;
+    pendingBadge: string;
+    rejectedBadge: string;
+    selfValidationWarning: string;
+    reviewTrackLabel: string;
+    reviewOutcomeLabel: string;
+    reviewReasonLabel: string;
+    reviewReasonPlaceholder: string;
+    rejectionTargetLabel: string;
+    submitDecisionButton: string;
+    reviewRecordedStatus: string;
+    noReviewsYet: string;
+    governanceSectionTitle: string;
+    transitionReasonLabel: string;
+    transitionReasonPlaceholder: string;
+    noErrorVerifiedLabel: string;
+    markReadyButton: string;
+    publishButton: string;
+    markUpdateNeededButton: string;
+    suspendButton: string;
+    archiveButton: string;
+    republishFromSuspendedButton: string;
+    transitionAppliedStatus: string;
+    mediaSectionTitle: string;
+    mediaSectionHint: string;
+    mediaFileLabel: string;
+    mediaTitleFrLabel: string;
+    mediaTitleArLabel: string;
+    mediaAltFrLabel: string;
+    mediaAltArLabel: string;
+    mediaZeroPatientConfirmLabel: string;
+    uploadMediaButton: string;
+    uploadingMediaButton: string;
+    downloadMediaButton: string;
+    deleteMediaButton: string;
+    mediaEmpty: string;
+    mediaUploadedStatus: string;
+    mediaDeletedStatus: string;
+    mediaSignedUrlReady: string;
+    genericError: string;
+  };
+  admin: {
+    title: string;
+    intro: string;
+    connectedBadge: string;
+    unconfiguredTitle: string;
+    unconfiguredDescription: string;
+    offlineTitle: string;
+    offlineDescription: string;
+    authRequiredTitle: string;
+    authRequiredDescription: string;
+    forbiddenTitle: string;
+    forbiddenDescription: string;
+    rolesSectionTitle: string;
+    rolesAdminOnlyTitle: string;
+    rolesAdminOnlyDescription: string;
+    emptyUsersTitle: string;
+    targetUserLabel: string;
+    roleToAssignLabel: string;
+    assignReasonLabel: string;
+    assignReasonPlaceholder: string;
+    assignRoleButton: string;
+    revokeRoleButton: string;
+    roleAssignedStatus: string;
+    roleRevokedStatus: string;
+    auditSectionTitle: string;
+    auditReadOnlyBadge: string;
+    auditActionFilterLabel: string;
+    allActionsOption: string;
+    refreshAuditButton: string;
+    emptyAuditTitle: string;
+    emptyAuditDescription: string;
+    auditColumns: {
+      occurredAt: string;
+      action: string;
+      actor: string;
+      target: string;
+      reason: string;
+    };
+    auditActions: {
+      AUTH_SIGN_IN: string;
+      AUTH_SIGN_OUT: string;
+      PROFILE_UPDATED: string;
+      ROLE_ASSIGNED: string;
+      ROLE_REVOKED: string;
+      EDITORIAL_TRANSITION: string;
+      VALIDATION_REVIEW_RECORDED: string;
+      CONTENT_PUBLISHED: string;
+      CONTENT_SUSPENDED: string;
+      ADMIN_ACCESS: string;
+      MEDIA_ASSET_ATTACHED: string;
+      MEDIA_ASSET_REMOVED: string;
+    };
+    genericError: string;
   };
 };

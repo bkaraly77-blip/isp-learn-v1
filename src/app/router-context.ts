@@ -4,6 +4,8 @@ export type PrimaryNavId = 'home' | 'catalog' | 'library' | 'scientific-watch' |
 export type AppRoute =
   | PrimaryNavId
   | 'ai-assistant'
+  | 'editorial'
+  | 'admin'
   | 'progress'
   | 'weekly-plan'
   | 'assessments'
@@ -29,6 +31,8 @@ export const ROUTE_HASH_MAP: Record<AppRoute, string> = {
   'scientific-watch': '#/veille',
   more: '#/plus',
   'ai-assistant': '#/plus/assistant-ia',
+  editorial: '#/plus/editorial',
+  admin: '#/plus/admin',
   progress: '#/plus/progression',
   'weekly-plan': '#/plus/plan-hebdomadaire',
   assessments: '#/plus/evaluations',
@@ -45,6 +49,8 @@ const HASH_ROUTE_MAP: Record<string, AppRoute> = {
   '#/veille': 'scientific-watch',
   '#/plus': 'more',
   '#/plus/assistant-ia': 'ai-assistant',
+  '#/plus/editorial': 'editorial',
+  '#/plus/admin': 'admin',
   '#/plus/progression': 'progress',
   '#/plus/plan-hebdomadaire': 'weekly-plan',
   '#/plus/evaluations': 'assessments',
@@ -151,6 +157,8 @@ export function parseRouteFromHash(hash: string): AppRoute {
 export function getPrimaryNavForRoute(route: AppRoute): PrimaryNavId {
   if (
     route === 'ai-assistant' ||
+    route === 'editorial' ||
+    route === 'admin' ||
     route === 'progress' ||
     route === 'weekly-plan' ||
     route === 'assessments'
