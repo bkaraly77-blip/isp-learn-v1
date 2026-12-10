@@ -1,0 +1,32 @@
+export type DomainErrorCode =
+  | 'INVALID_EDITORIAL_TRANSITION'
+  | 'PATIENT_DATA_DETECTED'
+  | 'CANONICAL_VIOLATION'
+  | 'NON_CLINICAL_VIOLATION'
+  | 'VALIDATION_ERROR'
+  | 'STORAGE_READ_ERROR'
+  | 'STORAGE_WRITE_ERROR'
+  | 'IMPORT_VALIDATION_ERROR'
+  | 'SYNC_DISABLED_IN_J1';
+
+export interface IspLearnErrorOptions {
+  details?: readonly string[];
+  cause?: unknown;
+}
+
+/**
+ * Typed domain and infrastructure error carrying explicit failure context (D-22 / D-23).
+ */
+export class IspLearnError extends Error {
+  readonly code: DomainErrorCode;
+  readonly details: readonly string[];
+  readonly cause?: unknown;
+
+  constructor(code: DomainErrorCode, message: string, options?: IspLearnErrorOptions) {
+    super(message);
+    this.name = 'IspLearnError';
+    this.code = code;
+    this.details = options?.details ? [...options.details] : [];
+    this.cause = options?.cause;
+  }
+}
