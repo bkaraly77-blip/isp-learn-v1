@@ -1,6 +1,7 @@
 import { CloudOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { HonestStateCard } from '../../shared/ui/HonestStateCard';
+import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 
 export function ScientificWatchPage() {
   const { t } = useTranslation();
@@ -23,6 +24,8 @@ export function ScientificWatchPage() {
         description={t('scientificWatch.connectedDescription')}
         variant="connected"
       />
+
+      <NonClinicalNotice compact={true} />
     </div>
   );
 }

@@ -10,10 +10,13 @@ import {
   PanelLeftOpen,
   Search,
   Stethoscope,
+  WifiOff,
 } from 'lucide-react';
 import { useState, type ComponentType, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRouter, type PrimaryNavId } from '../../app/router-context';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import { PwaUpdatePrompt } from './PwaUpdatePrompt';
 
 interface NavDestination {
   id: PrimaryNavId;
@@ -42,6 +45,7 @@ export function AppShell({ children }: AppShellProps) {
   const { t, i18n } = useTranslation();
   const { route, activeNav, getHref, navigate, returnFromReader } = useRouter();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const isOnline = useOnlineStatus();
 
   const handleNavClick = (event: MouseEvent<HTMLAnchorElement>, id: PrimaryNavId) => {
     event.preventDefault();
@@ -72,6 +76,17 @@ export function AppShell({ children }: AppShellProps) {
           </button>
 
           <div className="flex items-center gap-2">
+            {!isOnline ? (
+              <span
+                role="status"
+                aria-live="polite"
+                title={t('pwa.offlineHint')}
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[var(--notice-border)] bg-[var(--notice-bg)] px-2.5 text-xs font-semibold text-[var(--notice-text)]"
+              >
+                <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
+                <span>{t('pwa.offlineBadge')}</span>
+              </span>
+            ) : null}
             <span className="inline-flex min-h-8 items-center rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 text-xs font-semibold text-[var(--text-secondary)]">
               {t('app.milestoneBadge')}
             </span>
@@ -88,6 +103,7 @@ export function AppShell({ children }: AppShellProps) {
         >
           {children}
         </main>
+        <PwaUpdatePrompt isDedicatedReader={true} />
       </div>
     );
   }
@@ -197,12 +213,23 @@ export function AppShell({ children }: AppShellProps) {
           </div>
 
           <div className="flex items-center gap-2">
+            {!isOnline ? (
+              <span
+                role="status"
+                aria-live="polite"
+                title={t('pwa.offlineHint')}
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[var(--notice-border)] bg-[var(--notice-bg)] px-2.5 text-xs font-semibold text-[var(--notice-text)]"
+              >
+                <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
+                <span>{t('pwa.offlineBadge')}</span>
+              </span>
+            ) : null}
             <button
               type="button"
               onClick={() => navigate('search')}
               aria-label={t('a11y.openSearch')}
               aria-current={route === 'search' ? 'page' : undefined}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors ${
                 route === 'search'
                   ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
                   : 'border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
@@ -254,6 +281,7 @@ export function AppShell({ children }: AppShellProps) {
           );
         })}
       </nav>
+      <PwaUpdatePrompt />
     </div>
   );
 }

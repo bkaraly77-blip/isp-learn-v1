@@ -7,6 +7,7 @@ import {
   computeWeeklyPlanSummary,
   evaluateFormativeAssessment,
   isVisibleToLearners,
+  searchLocalCorpus,
   type AssessmentAnswer,
   type AssessmentAttempt,
   type AssessmentDefinition,
@@ -21,6 +22,8 @@ import {
   type LearningPath,
   type LearningPathItem,
   type LocalSearchCorpus,
+  type LocalSearchOptions,
+  type LocalSearchResult,
   type PersonalNoteEntry,
   type ProgressProjection,
   type ReadingPosition,
@@ -244,6 +247,11 @@ export interface LocalApplicationService {
   restoreRecommendation(recommendationId: string): Promise<void>;
   restoreAllRecommendations(): Promise<void>;
   getLocalSearchCorpus(): Promise<LocalSearchCorpus>;
+  searchLocalCorpus(
+    query: string,
+    corpus: LocalSearchCorpus,
+    options?: LocalSearchOptions,
+  ): LocalSearchResult[];
 }
 
 function defaultNow(): IsoDateTimeString {
@@ -1081,6 +1089,10 @@ export function createLocalApplicationService(
             entry.entryType === 'NOTE' && visibleResourceIds.has(entry.resourceId),
         ),
       };
+    },
+
+    searchLocalCorpus(query, corpus, options) {
+      return searchLocalCorpus(query, corpus, options);
     },
   };
 }

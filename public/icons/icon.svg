@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="ISP-Learn">
+  <rect width="512" height="512" rx="96" fill="#0f766e" />
+  <path
+    d="M128 156c0-17.7 14.3-32 32-32h72c13.3 0 24 10.7 24 24v216c-14-12-32.5-18-52-18h-44c-17.7 0-32-14.3-32-32V156Zm256 0c0-17.7-14.3-32-32-32h-72c-13.3 0-24 10.7-24 24v216c14-12 32.5-18 52-18h44c17.7 0 32-14.3 32-32V156Z"
+    fill="#ffffff"
+  />
+  <rect x="234" y="168" width="44" height="116" rx="10" fill="#0f766e" />
+  <rect x="198" y="204" width="116" height="44" rx="10" fill="#0f766e" />
+</svg>

@@ -3,12 +3,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppServices } from '../../app/app-services-context';
 import { useRouter } from '../../app/router-context';
-import {
-  searchLocalCorpus,
-  type LocalSearchCorpus,
-  type LocalSearchItemKind,
-  type LocaleCode,
-} from '../../core/domain';
+import type {
+  LocalSearchCorpus,
+  LocalSearchItemKind,
+  LocaleCode,
+} from '../../core/application';
 import { Card } from '../../shared/ui/Card';
 import { HonestStateCard } from '../../shared/ui/HonestStateCard';
 import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
@@ -77,8 +76,8 @@ export function SearchPage() {
     if (!corpus || trimmedQuery.length === 0) {
       return [];
     }
-    return searchLocalCorpus(trimmedQuery, corpus, { kindFilter, locale });
-  }, [corpus, trimmedQuery, kindFilter, locale]);
+    return service.searchLocalCorpus(trimmedQuery, corpus, { kindFilter, locale });
+  }, [service, corpus, trimmedQuery, kindFilter, locale]);
 
   return (
     <div className="space-y-6">

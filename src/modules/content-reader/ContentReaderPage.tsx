@@ -226,8 +226,12 @@ export function ContentReaderPage() {
     if (typeof document === 'undefined') {
       return;
     }
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const element = document.getElementById(`section-${sectionId}`);
-    element?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    element?.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
   }
 
   return (
@@ -360,7 +364,7 @@ export function ContentReaderPage() {
             step={5}
             value={scrollPercentInput}
             onChange={(event) => setScrollPercentInput(Number(event.target.value))}
-            className="h-6 min-w-40 flex-1 accent-[var(--brand-primary)]"
+            className="min-h-11 min-w-40 flex-1 accent-[var(--brand-primary)]"
           />
           <button
             type="button"

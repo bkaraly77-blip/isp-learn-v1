@@ -1,4 +1,4 @@
-import { IspLearnError } from '../../core/domain';
+import { IspLearnError } from '../../core/application';
 
 export interface FormattedUiError {
   message: string;

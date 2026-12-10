@@ -3,8 +3,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppServices } from '../../app/app-services-context';
 import { useRouter } from '../../app/router-context';
-import type { AssessmentsOverview } from '../../core/application';
-import { ASSESSMENT_FORMATS, type AssessmentFormat } from '../../core/domain';
+import {
+  ASSESSMENT_FORMATS,
+  type AssessmentFormat,
+  type AssessmentsOverview,
+} from '../../core/application';
 import { Card } from '../../shared/ui/Card';
 import { HonestStateCard } from '../../shared/ui/HonestStateCard';
 import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';

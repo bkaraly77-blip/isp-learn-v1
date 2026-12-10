@@ -14,7 +14,7 @@ import type {
   AssessmentDefinition,
   AssessmentQuestion,
   FormativeAssessmentEvaluation,
-} from '../../core/domain';
+} from '../../core/application';
 import { Card } from '../../shared/ui/Card';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';

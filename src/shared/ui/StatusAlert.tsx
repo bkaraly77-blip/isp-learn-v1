@@ -12,6 +12,8 @@ export function StatusAlert({ variant, message, details = [] }: StatusAlertProps
   return (
     <div
       role={isError ? 'alert' : 'status'}
+      aria-live={isError ? 'assertive' : 'polite'}
+      aria-atomic={true}
       className={`rounded-xl border p-4 text-start ${
         isError
           ? 'border-[var(--danger-border)] bg-[var(--danger-bg)] text-[var(--danger-text)]'

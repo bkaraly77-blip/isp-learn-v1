@@ -384,7 +384,7 @@ export function LibraryPage() {
                   type="file"
                   accept=".json,application/json"
                   onChange={(event) => void handleFileImport(event)}
-                  className="block w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5 text-sm text-[var(--text-primary)]"
+                  className="block min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5 text-sm text-[var(--text-primary)]"
                 />
               </div>
 

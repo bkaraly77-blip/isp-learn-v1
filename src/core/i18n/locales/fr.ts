@@ -393,6 +393,23 @@ export const fr = {
     openAssessmentAction: 'Lancer l’évaluation',
     matchedInLabel: 'Correspondance',
   },
+  pwa: {
+    offlineBadge: 'Hors ligne',
+    offlineHint: 'Mode hors-ligne actif : vos données locales restent accessibles sur cet appareil.',
+    updateAvailableTitle: 'Nouvelle version disponible',
+    updateAvailableDescription:
+      'Une mise à jour locale d’ISP-Learn est prête. Rechargez quand vous le souhaitez pour l’appliquer.',
+    updateAction: 'Mettre à jour',
+    updatingAction: 'Mise à jour…',
+    laterAction: 'Plus tard',
+    offlineReadyTitle: 'Prêt pour le mode hors-ligne',
+    offlineReadyDescription:
+      'Les ressources de l’application sont enregistrées sur cet appareil pour un usage hors connexion.',
+    dismissNotification: 'Fermer la notification',
+    registrationErrorTitle: 'Service Worker indisponible',
+    registrationErrorDescription:
+      'L’enregistrement du mode hors-ligne a échoué. Vos données IndexedDB restent toutefois accessibles.',
+  },
 } as const;
 
 export type TranslationDictionary = {
@@ -762,5 +779,19 @@ export type TranslationDictionary = {
     openAction: string;
     openAssessmentAction: string;
     matchedInLabel: string;
+  };
+  pwa: {
+    offlineBadge: string;
+    offlineHint: string;
+    updateAvailableTitle: string;
+    updateAvailableDescription: string;
+    updateAction: string;
+    updatingAction: string;
+    laterAction: string;
+    offlineReadyTitle: string;
+    offlineReadyDescription: string;
+    dismissNotification: string;
+    registrationErrorTitle: string;
+    registrationErrorDescription: string;
   };
 };

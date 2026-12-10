@@ -3,52 +3,105 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig({
-  plugins: [
-    react(),
-    tailwindcss(),
-    VitePWA({
-      registerType: 'prompt',
-      manifest: {
-        name: 'ISP-Learn',
-        short_name: 'ISP-Learn',
-        description: 'Plateforme de formation continue des infirmiers en exercice',
-        lang: 'fr',
-        dir: 'ltr',
-        display: 'standalone',
-        theme_color: '#0f172a',
-        background_color: '#ffffff',
-      },
-    }),
-  ],
-  build: {
-    rolldownOptions: {
-      output: {
-        codeSplitting: {
-          groups: [
-            {
-              name: 'vendor-react',
-              test: /node_modules[\\/](react|react-dom|scheduler)/,
-              priority: 30,
+export default defineConfig(({ mode }) => {
+  const isTest = mode === 'test';
+
+  return {
+    plugins: [
+      react(),
+      tailwindcss(),
+      ...(isTest
+        ? []
+        : [
+            VitePWA({
+              registerType: 'prompt',
+              includeAssets: [
+                'icons/icon.svg',
+                'icons/icon-192.png',
+                'icons/icon-512.png',
+                'icons/icon-maskable-512.png',
+                'icons/apple-touch-icon-180.png',
+              ],
+              manifest: {
+                id: '/',
+                name: 'ISP-Learn',
+                short_name: 'ISP-Learn',
+                description: 'Plateforme de formation continue des infirmiers en exercice',
+                lang: 'fr',
+                dir: 'ltr',
+                start_url: '/',
+                scope: '/',
+                display: 'standalone',
+                theme_color: '#0f766e',
+                background_color: '#ffffff',
+                icons: [
+                  {
+                    src: '/icons/icon-192.png',
+                    sizes: '192x192',
+                    type: 'image/png',
+                    purpose: 'any',
+                  },
+                  {
+                    src: '/icons/icon-512.png',
+                    sizes: '512x512',
+                    type: 'image/png',
+                    purpose: 'any',
+                  },
+                  {
+                    src: '/icons/icon-maskable-512.png',
+                    sizes: '512x512',
+                    type: 'image/png',
+                    purpose: 'maskable',
+                  },
+                  {
+                    src: '/icons/icon.svg',
+                    sizes: 'any',
+                    type: 'image/svg+xml',
+                    purpose: 'any',
+                  },
+                ],
+              },
+            }),
+          ]),
+    ],
+    ...(isTest
+      ? {
+          resolve: {
+            alias: {
+              'virtual:pwa-register': '/src/app/pwa-register-test-stub.ts',
             },
-            {
-              name: 'vendor-storage',
-              test: /node_modules[\\/](dexie|zod)/,
-              priority: 20,
-            },
-            {
-              name: 'vendor-i18n',
-              test: /node_modules[\\/](i18next|react-i18next)/,
-              priority: 10,
-            },
-          ],
+          },
+        }
+      : {}),
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'vendor-react',
+                test: /node_modules[\\/](react|react-dom|scheduler)/,
+                priority: 30,
+              },
+              {
+                name: 'vendor-storage',
+                test: /node_modules[\\/](dexie|zod)/,
+                priority: 20,
+              },
+              {
+                name: 'vendor-i18n',
+                test: /node_modules[\\/](i18next|react-i18next)/,
+                priority: 10,
+              },
+            ],
+          },
         },
       },
     },
-  },
-  test: {
-    globals: true,
-    environment: 'jsdom',
-    setupFiles: ['./src/app/test-setup.ts'],
-  },
+    test: {
+      globals: true,
+      environment: 'jsdom',
+      setupFiles: ['./src/app/test-setup.ts'],
+    },
+  };
 });

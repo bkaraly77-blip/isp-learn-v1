@@ -388,4 +388,21 @@ export const ar: TranslationDictionary = {
     openAssessmentAction: 'بدء التقييم',
     matchedInLabel: 'تطابق في',
   },
+  pwa: {
+    offlineBadge: 'غير متصل',
+    offlineHint: 'وضع عدم الاتصال نشط: تبقى بياناتك المحلية متاحة على هذا الجهاز.',
+    updateAvailableTitle: 'يتوفر إصدار جديد',
+    updateAvailableDescription:
+      'تحديث محلي لمنصة ISP-Learn جاهز. يمكنك إعادة التحميل متى شئت لتطبيقه.',
+    updateAction: 'تحديث الآن',
+    updatingAction: 'جارٍ التحديث…',
+    laterAction: 'لاحقاً',
+    offlineReadyTitle: 'جاهز للعمل دون اتصال',
+    offlineReadyDescription:
+      'تم حفظ ملفات التطبيق على هذا الجهاز للاستخدام دون اتصال بالإنترنت.',
+    dismissNotification: 'إغلاق الإشعار',
+    registrationErrorTitle: 'تعذّر تفعيل وضع عدم الاتصال',
+    registrationErrorDescription:
+      'تعذّر تسجيل Service Worker لوضع عدم الاتصال، لكن بيانات IndexedDB تبقى متاحة.',
+  },
 };
