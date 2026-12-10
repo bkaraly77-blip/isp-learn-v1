@@ -60,6 +60,8 @@ export interface UserPreferences {
   searchHistoryEnabled: boolean;
   onboardingCompleted: boolean;
   updatedAt: IsoDateTimeString;
+  deletedAt?: IsoDateTimeString | null;
+  serverRevision?: string | null;
 }
 
 export type TaxonomyKind = 'DOMAIN' | 'COMPETENCY';
@@ -177,6 +179,8 @@ export interface ReadingPosition {
   sectionId?: string;
   scrollPercent: number;
   lastOpenedAt: IsoDateTimeString;
+  deletedAt?: IsoDateTimeString | null;
+  serverRevision?: string | null;
 }
 
 export type LearningEventType =
@@ -233,6 +237,8 @@ export interface FavoriteEntry {
   resourceId: string;
   createdAt: IsoDateTimeString;
   updatedAt: IsoDateTimeString;
+  deletedAt?: IsoDateTimeString | null;
+  serverRevision?: string | null;
 }
 
 export interface PersonalNoteEntry {
@@ -242,6 +248,8 @@ export interface PersonalNoteEntry {
   body: string;
   createdAt: IsoDateTimeString;
   updatedAt: IsoDateTimeString;
+  deletedAt?: IsoDateTimeString | null;
+  serverRevision?: string | null;
 }
 
 export type WeeklyPlanStatus = 'PLANNED' | 'DONE' | 'SKIPPED';
@@ -258,6 +266,8 @@ export interface WeeklyPlanItem {
   isOptional: true;
   createdAt: IsoDateTimeString;
   updatedAt: IsoDateTimeString;
+  deletedAt?: IsoDateTimeString | null;
+  serverRevision?: string | null;
 }
 
 export type FavoriteAndPlanEntry = FavoriteEntry | PersonalNoteEntry | WeeklyPlanItem;
@@ -274,17 +284,48 @@ export interface WatchItemCache {
   cachedAt: IsoDateTimeString;
 }
 
-export type SyncOutboxOperation = 'CREATE' | 'UPDATE' | 'DELETE';
-export type SyncOutboxStatus = 'DISABLED_IN_J1' | 'PENDING' | 'SYNCED' | 'FAILED';
+export const SYNC_OUTBOX_STATUSES = [
+  'DISABLED_IN_J1',
+  'PENDING',
+  'IN_FLIGHT',
+  'SYNCED',
+  'FAILED_RETRYABLE',
+  'DEAD_LETTER',
+] as const;
 
-export interface SyncOutboxMetaRecord {
+export type SyncOutboxOperation = 'CREATE' | 'UPDATE' | 'DELETE';
+export type SyncOutboxStatus = (typeof SYNC_OUTBOX_STATUSES)[number];
+export type LegacySyncOutboxStatusV1 = 'DISABLED_IN_J1' | 'PENDING' | 'SYNCED' | 'FAILED';
+
+export interface LegacySyncOutboxMetaRecordV1 {
   id: string;
   entityStore: StoreName;
   entityId: string;
   operation: SyncOutboxOperation;
-  status: SyncOutboxStatus;
+  status: LegacySyncOutboxStatusV1;
   createdAt: IsoDateTimeString;
 }
+
+export interface SyncOutboxMetaRecord {
+  id: string;
+  idempotencyKey: string;
+  entityStore: StoreName;
+  entityId: string;
+  operation: SyncOutboxOperation;
+  payload: Record<string, unknown>;
+  baseRevision: string | null;
+  clientTimestamp: IsoDateTimeString;
+  status: SyncOutboxStatus;
+  attemptCount: number;
+  nextRetryAt: IsoDateTimeString | null;
+  inFlightSince: IsoDateTimeString | null;
+  lastErrorCode: string | null;
+  lastErrorMessage: string | null;
+  createdAt: IsoDateTimeString;
+  updatedAt: IsoDateTimeString;
+}
+
+export type AnySyncOutboxMetaRecord = SyncOutboxMetaRecord | LegacySyncOutboxMetaRecordV1;
 
 export interface LocalStoreSnapshot {
   app_metadata: AppMetadataRecord[];
@@ -300,7 +341,7 @@ export interface LocalStoreSnapshot {
   assessment_attempts: AssessmentAttempt[];
   favorites_and_plans: FavoriteAndPlanEntry[];
   watch_items_cache: WatchItemCache[];
-  sync_outbox_meta: SyncOutboxMetaRecord[];
+  sync_outbox_meta: AnySyncOutboxMetaRecord[];
 }
 
 export interface LocalDataExportBundle {

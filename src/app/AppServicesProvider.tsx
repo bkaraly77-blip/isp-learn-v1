@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { createLocalApplicationService, type LocalApplicationService } from '../core/application';
 import { createDexieRepositories, getDefaultIspLearnDatabase } from '../core/infrastructure';
 import { AppServicesContext } from './app-services-context';
+import { useAuth } from './auth-context';
 
 interface AppServicesProviderProps {
   children: ReactNode;
@@ -9,14 +10,21 @@ interface AppServicesProviderProps {
 }
 
 export function AppServicesProvider({ children, service }: AppServicesProviderProps) {
+  const { status: authStatus, config } = useAuth();
   const [revision, setRevision] = useState(0);
+  const shouldEnqueue =
+    config.mode === 'SUPABASE_CONFIGURED' && authStatus === 'AUTHENTICATED';
 
   const defaultService = useMemo(() => {
     if (service) {
       return null;
     }
     const db = getDefaultIspLearnDatabase();
-    const repos = createDexieRepositories(db);
+    const repos = createDexieRepositories(db, {
+      outboxPolicy: {
+        shouldEnqueue: () => shouldEnqueue,
+      },
+    });
     return createLocalApplicationService({
       appMetadata: repos.appMetadata,
       preferences: repos.preferences,
@@ -26,7 +34,7 @@ export function AppServicesProvider({ children, service }: AppServicesProviderPr
       backup: repos.backup,
       serializer: repos.serializer,
     });
-  }, [service]);
+  }, [service, shouldEnqueue]);
 
   const resolvedService = service ?? defaultService!;
 

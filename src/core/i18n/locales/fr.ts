@@ -433,7 +433,7 @@ export const fr = {
     signedInAsLabel: 'Connecté en tant que',
     rolesLabel: 'Rôle(s) attribué(s)',
     syncNotice:
-      'Vos données locales restent sur cet appareil : la synchronisation Outbox sera activée dans une phase ultérieure.',
+      'Vos données locales restent enregistrées sur cet appareil en priorité ; la synchronisation Outbox peut être déclenchée ci-dessous lorsque le réseau est disponible.',
     genericAuthError: 'La connexion optionnelle n’a pas pu aboutir.',
     roles: {
       APPRENANT: 'Apprenant',
@@ -443,6 +443,40 @@ export const fr = {
       RESPONSABLE_EDITORIAL: 'Responsable éditorial',
       ADMINISTRATEUR: 'Administrateur',
     },
+  },
+  sync: {
+    sectionTitle: 'Synchronisation Outbox (Offline-First)',
+    sectionDescription:
+      'Vos lectures, quiz, favoris et notes sont toujours enregistrés localement en priorité dans IndexedDB.',
+    badges: {
+      LOCAL_ONLY: 'Mode local uniquement',
+      OFFLINE: 'Hors ligne — Enregistré sur cet appareil',
+      SYNCING: 'Synchronisation en cours…',
+      UP_TO_DATE: 'À jour',
+      PENDING: 'En attente d’envoi',
+      AUTH_REQUIRED: 'Reconnexion requise',
+      ACTION_REQUIRED: 'Action requise',
+      ERROR: 'Synchronisation différée',
+    },
+    localOnlyNotice:
+      'Mode local uniquement : aucune synchronisation distante n’est active. Vos données et sauvegardes JSON restent entièrement disponibles hors-ligne.',
+    offlineNotice:
+      'Appareil hors ligne : vos modifications restent enregistrées en sécurité sur cet appareil et seront envoyées dès le retour du réseau.',
+    authRequiredNotice:
+      'Reconnexion requise (401) : votre session a expiré. Vos données locales restent enregistrées dans la file Outbox sans aucune perte.',
+    pendingSummary: 'élément(s) en attente d’envoi',
+    retryableSummary: 'élément(s) en attente de nouvelle tentative',
+    deadLetterSummary: 'élément(s) en erreur bloquante',
+    lastSyncedLabel: 'Dernière synchronisation :',
+    neverSynced: 'Aucune synchronisation effectuée',
+    conflictCopiesNotice:
+      'Conflit détecté sur une note personnelle : une copie locale horodatée a été conservée sans écrasement.',
+    syncNowButton: 'Synchroniser maintenant',
+    syncingButton: 'Synchronisation…',
+    deadLetterTitle: 'Éléments nécessitant votre attention',
+    retryItemButton: 'Réessayer',
+    discardItemButton: 'Supprimer de la file',
+    genericSyncError: 'La synchronisation n’a pas pu aboutir.',
   },
 } as const;
 
@@ -857,5 +891,34 @@ export type TranslationDictionary = {
       RESPONSABLE_EDITORIAL: string;
       ADMINISTRATEUR: string;
     };
+  };
+  sync: {
+    sectionTitle: string;
+    sectionDescription: string;
+    badges: {
+      LOCAL_ONLY: string;
+      OFFLINE: string;
+      SYNCING: string;
+      UP_TO_DATE: string;
+      PENDING: string;
+      AUTH_REQUIRED: string;
+      ACTION_REQUIRED: string;
+      ERROR: string;
+    };
+    localOnlyNotice: string;
+    offlineNotice: string;
+    authRequiredNotice: string;
+    pendingSummary: string;
+    retryableSummary: string;
+    deadLetterSummary: string;
+    lastSyncedLabel: string;
+    neverSynced: string;
+    conflictCopiesNotice: string;
+    syncNowButton: string;
+    syncingButton: string;
+    deadLetterTitle: string;
+    retryItemButton: string;
+    discardItemButton: string;
+    genericSyncError: string;
   };
 };

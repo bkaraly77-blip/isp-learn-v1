@@ -3,6 +3,7 @@ import {
   EDITORIAL_STATUSES,
   IspLearnError,
   OFFICIAL_STORE_NAMES,
+  SYNC_OUTBOX_STATUSES,
   type DomainErrorCode,
 } from '../domain';
 
@@ -32,6 +33,8 @@ export const userPreferencesSchema = z.strictObject({
   searchHistoryEnabled: z.boolean(),
   onboardingCompleted: z.boolean(),
   updatedAt: isoDateTimeSchema,
+  deletedAt: isoDateTimeSchema.nullable().optional(),
+  serverRevision: nonEmptyStringSchema.nullable().optional(),
 });
 
 export const taxonomyNodeSchema = z.strictObject({
@@ -152,6 +155,8 @@ export const readingPositionSchema = z.strictObject({
   sectionId: nonEmptyStringSchema.optional(),
   scrollPercent: z.number().min(0).max(100),
   lastOpenedAt: isoDateTimeSchema,
+  deletedAt: isoDateTimeSchema.nullable().optional(),
+  serverRevision: nonEmptyStringSchema.nullable().optional(),
 });
 
 export const learningEventSchema = z.strictObject({
@@ -205,6 +210,8 @@ export const favoriteEntrySchema = z.strictObject({
   resourceId: nonEmptyStringSchema,
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,
+  deletedAt: isoDateTimeSchema.nullable().optional(),
+  serverRevision: nonEmptyStringSchema.nullable().optional(),
 });
 
 export const personalNoteEntrySchema = z.strictObject({
@@ -214,6 +221,8 @@ export const personalNoteEntrySchema = z.strictObject({
   body: nonEmptyStringSchema,
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,
+  deletedAt: isoDateTimeSchema.nullable().optional(),
+  serverRevision: nonEmptyStringSchema.nullable().optional(),
 });
 
 export const weeklyPlanItemSchema = z.strictObject({
@@ -228,6 +237,8 @@ export const weeklyPlanItemSchema = z.strictObject({
   isOptional: z.literal(true),
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,
+  deletedAt: isoDateTimeSchema.nullable().optional(),
+  serverRevision: nonEmptyStringSchema.nullable().optional(),
 });
 
 export const favoriteAndPlanEntrySchema = z.discriminatedUnion('entryType', [
@@ -248,7 +259,7 @@ export const watchItemCacheSchema = z.strictObject({
   cachedAt: isoDateTimeSchema,
 });
 
-export const syncOutboxMetaRecordSchema = z.strictObject({
+export const syncOutboxMetaRecordV1Schema = z.strictObject({
   id: nonEmptyStringSchema,
   entityStore: storeNameSchema,
   entityId: nonEmptyStringSchema,
@@ -256,6 +267,27 @@ export const syncOutboxMetaRecordSchema = z.strictObject({
   status: z.enum(['DISABLED_IN_J1', 'PENDING', 'SYNCED', 'FAILED']),
   createdAt: isoDateTimeSchema,
 });
+
+export const syncOutboxMetaRecordV2Schema = z.strictObject({
+  id: nonEmptyStringSchema,
+  idempotencyKey: z.uuid(),
+  entityStore: storeNameSchema,
+  entityId: nonEmptyStringSchema,
+  operation: z.enum(['CREATE', 'UPDATE', 'DELETE']),
+  payload: z.record(z.string(), z.unknown()),
+  baseRevision: nonEmptyStringSchema.nullable(),
+  clientTimestamp: isoDateTimeSchema,
+  status: z.enum(SYNC_OUTBOX_STATUSES),
+  attemptCount: z.number().int().min(0),
+  nextRetryAt: isoDateTimeSchema.nullable(),
+  inFlightSince: isoDateTimeSchema.nullable(),
+  lastErrorCode: nonEmptyStringSchema.nullable(),
+  lastErrorMessage: nonEmptyStringSchema.nullable(),
+  createdAt: isoDateTimeSchema,
+  updatedAt: isoDateTimeSchema,
+});
+
+export const syncOutboxMetaRecordSchema = syncOutboxMetaRecordV2Schema;
 
 export const localStoreSnapshotSchema = z.strictObject({
   app_metadata: z.array(appMetadataRecordSchema),
@@ -271,7 +303,7 @@ export const localStoreSnapshotSchema = z.strictObject({
   assessment_attempts: z.array(assessmentAttemptSchema),
   favorites_and_plans: z.array(favoriteAndPlanEntrySchema),
   watch_items_cache: z.array(watchItemCacheSchema),
-  sync_outbox_meta: z.array(syncOutboxMetaRecordSchema),
+  sync_outbox_meta: z.array(z.union([syncOutboxMetaRecordV2Schema, syncOutboxMetaRecordV1Schema])),
 });
 
 export const localDataExportBundleSchema = z.strictObject({

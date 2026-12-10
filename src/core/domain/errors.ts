@@ -11,7 +11,12 @@ export type DomainErrorCode =
   | 'AUTH_NOT_CONFIGURED'
   | 'AUTH_ERROR'
   | 'UNAUTHORIZED_ROLE'
-  | 'AUDIT_IMMUTABILITY_VIOLATION';
+  | 'AUDIT_IMMUTABILITY_VIOLATION'
+  | 'SYNC_AUTH_REQUIRED'
+  | 'SYNC_TRANSPORT_ERROR'
+  | 'SYNC_CONFLICT'
+  | 'SYNC_LOCK_UNAVAILABLE'
+  | 'SYNC_NOT_CONFIGURED';
 
 export interface IspLearnErrorOptions {
   details?: readonly string[];

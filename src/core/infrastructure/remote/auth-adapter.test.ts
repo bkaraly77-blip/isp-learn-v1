@@ -11,7 +11,7 @@ const nonRemoteSources = import.meta.glob<string>(
   [
     '../../../**/*.{ts,tsx}',
     '!../../../**/*.test.{ts,tsx}',
-    '!./supabase-auth-adapter.ts',
+    '!./*.ts',
   ],
   {
     query: '?raw',
@@ -27,7 +27,7 @@ const migrationFiles = import.meta.glob<string>('../../../../supabase/migrations
 });
 
 describe('Ports & Adapters Isolation & SQL Migrations Structure', () => {
-  it('forbids any @supabase/supabase-js import outside supabase-auth-adapter.ts', () => {
+  it('forbids any @supabase/supabase-js import outside src/core/infrastructure/remote/', () => {
     const entries = Object.entries(nonRemoteSources);
     expect(entries.length).toBeGreaterThan(0);
 

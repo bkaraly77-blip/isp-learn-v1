@@ -1,7 +1,13 @@
 import { Suspense, lazy } from 'react';
 import { useTranslation } from 'react-i18next';
 import '../core/i18n';
-import type { AuthPort, LocalApplicationService, PwaUpdateAdapter } from '../core/application';
+import type {
+  AuthPort,
+  LocalApplicationService,
+  OutboxSyncService,
+  PwaUpdateAdapter,
+  SyncTransportPort,
+} from '../core/application';
 import { AiAssistantPage } from '../modules/ai-assistant/AiAssistantPage';
 import { HomePage } from '../modules/home/HomePage';
 import { MorePage } from '../modules/profile-settings/MorePage';
@@ -12,6 +18,7 @@ import { AppServicesProvider } from './AppServicesProvider';
 import { AuthProvider } from './AuthProvider';
 import { PwaProvider } from './PwaProvider';
 import { RouterProvider } from './RouterProvider';
+import { SyncProvider } from './SyncProvider';
 import { ThemeProvider } from './ThemeProvider';
 import { useRouter } from './router-context';
 
@@ -88,24 +95,34 @@ interface AppProps {
   service?: LocalApplicationService;
   pwaAdapter?: PwaUpdateAdapter;
   authAdapter?: AuthPort;
+  syncTransport?: SyncTransportPort;
+  syncService?: OutboxSyncService;
 }
 
-export function App({ service, pwaAdapter, authAdapter }: AppProps = {}) {
+export function App({
+  service,
+  pwaAdapter,
+  authAdapter,
+  syncTransport,
+  syncService,
+}: AppProps = {}) {
   return (
-    <AppServicesProvider service={service}>
-      <AuthProvider adapter={authAdapter}>
-        <ThemeProvider>
-          <PwaProvider adapter={pwaAdapter}>
-            <RouterProvider>
-              <AppShell>
-                <Suspense fallback={<RouteLoadingFallback />}>
-                  <ActiveRouteView />
-                </Suspense>
-              </AppShell>
-            </RouterProvider>
-          </PwaProvider>
-        </ThemeProvider>
-      </AuthProvider>
-    </AppServicesProvider>
+    <AuthProvider adapter={authAdapter}>
+      <AppServicesProvider service={service}>
+        <SyncProvider transport={syncTransport} syncService={syncService}>
+          <ThemeProvider>
+            <PwaProvider adapter={pwaAdapter}>
+              <RouterProvider>
+                <AppShell>
+                  <Suspense fallback={<RouteLoadingFallback />}>
+                    <ActiveRouteView />
+                  </Suspense>
+                </AppShell>
+              </RouterProvider>
+            </PwaProvider>
+          </ThemeProvider>
+        </SyncProvider>
+      </AppServicesProvider>
+    </AuthProvider>
   );
 }

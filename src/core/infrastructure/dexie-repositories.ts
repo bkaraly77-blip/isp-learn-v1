@@ -1,3 +1,4 @@
+import type { Table } from 'dexie';
 import type {
   AppMetadataRepository,
   BackupSerializer,
@@ -5,18 +6,24 @@ import type {
   LearningEventFilter,
   LearningProgressRepository,
   LocalBackupRepository,
+  OutboxRepository,
   PersonalWorkspaceRepository,
+  SyncStateRepository,
   UserPreferencesRepository,
 } from '../application';
 import {
   IspLearnError,
   OFFICIAL_STORE_NAMES,
+  assertSafeOutboxPayload,
+  compareOutboxRecordsCausalOrder,
+  isCoalescableStore,
   type AppMetadataRecord,
   type AssessmentAttempt,
   type AssessmentDefinition,
   type CanonicalResource,
   type FavoriteAndPlanEntry,
   type ImportSummary,
+  type IsoDateTimeString,
   type LearningEvent,
   type LearningPath,
   type LocalStoreSnapshot,
@@ -24,11 +31,15 @@ import {
   type ReadingPosition,
   type ResourceContent,
   type StoreName,
+  type SyncOutboxMetaRecord,
+  type SyncOutboxOperation,
+  type SyncablePushStore,
   type TaxonomyKind,
   type TaxonomyNode,
   type UserPreferences,
 } from '../domain';
 import type { IspLearnDatabase } from './database';
+import { DexieOutboxRepository, DexieSyncStateRepository } from './dexie-sync-repositories';
 import { ZodBackupSerializer } from './json-backup-serializer';
 import {
   appMetadataRecordSchema,
@@ -43,9 +54,96 @@ import {
   progressProjectionSchema,
   readingPositionSchema,
   resourceContentSchema,
+  syncOutboxMetaRecordV2Schema,
   taxonomyNodeSchema,
   userPreferencesSchema,
 } from './schemas';
+import { generateUuidV4 } from './uuid';
+
+export interface OutboxWritePolicy {
+  shouldEnqueue: () => boolean;
+  now?: () => IsoDateTimeString;
+  createId?: () => string;
+}
+
+interface OutboxEnqueueInput {
+  entityStore: SyncablePushStore;
+  entityId: string;
+  operation: SyncOutboxOperation;
+  payload: Record<string, unknown>;
+  baseRevision: string | null;
+  nowIso: IsoDateTimeString;
+  createId: () => string;
+}
+
+async function enqueueOrCoalesceInTransaction(
+  outboxTable: Table<SyncOutboxMetaRecord, string>,
+  input: OutboxEnqueueInput,
+): Promise<void> {
+  assertSafeOutboxPayload(input.entityStore, input.payload);
+
+  if (isCoalescableStore(input.entityStore)) {
+    const existingForEntity = await outboxTable
+      .where('[entityStore+entityId]')
+      .equals([input.entityStore, input.entityId])
+      .toArray();
+    const pending = existingForEntity
+      .filter((row) => row.status === 'PENDING')
+      .sort(compareOutboxRecordsCausalOrder);
+
+    if (pending.length > 0) {
+      const oldest = pending[0];
+      const coalesced = parseOrThrow(
+        syncOutboxMetaRecordV2Schema,
+        {
+          ...oldest,
+          operation: input.operation,
+          payload: input.payload,
+          clientTimestamp: input.nowIso,
+          updatedAt: input.nowIso,
+        },
+        'VALIDATION_ERROR',
+        'Entrée Outbox coalescée invalide.',
+      );
+      await outboxTable.put(coalesced);
+
+      if (pending.length > 1) {
+        await outboxTable.bulkDelete(pending.slice(1).map((row) => row.id));
+      }
+      return;
+    }
+  }
+
+  const record = parseOrThrow(
+    syncOutboxMetaRecordV2Schema,
+    {
+      id: input.createId(),
+      idempotencyKey: input.createId(),
+      entityStore: input.entityStore,
+      entityId: input.entityId,
+      operation: input.operation,
+      payload: input.payload,
+      baseRevision: input.baseRevision,
+      clientTimestamp: input.nowIso,
+      status: 'PENDING',
+      attemptCount: 0,
+      nextRetryAt: null,
+      inFlightSince: null,
+      lastErrorCode: null,
+      lastErrorMessage: null,
+      createdAt: input.nowIso,
+      updatedAt: input.nowIso,
+    },
+    'VALIDATION_ERROR',
+    'Entrée Outbox Sync invalide.',
+  );
+
+  await outboxTable.put(record);
+}
+
+function defaultPolicyNow(): IsoDateTimeString {
+  return new Date().toISOString();
+}
 
 async function wrapStorageRead<T>(operation: string, action: () => Promise<T>): Promise<T> {
   try {
@@ -79,15 +177,20 @@ async function wrapStorageWrite<T>(operation: string, action: () => Promise<T>):
 
 export class DexieUserPreferencesRepository implements UserPreferencesRepository {
   private readonly db: IspLearnDatabase;
+  private readonly outboxPolicy?: OutboxWritePolicy;
 
-  constructor(db: IspLearnDatabase) {
+  constructor(db: IspLearnDatabase, outboxPolicy?: OutboxWritePolicy) {
     this.db = db;
+    this.outboxPolicy = outboxPolicy;
   }
 
   async get(): Promise<UserPreferences | null> {
     return wrapStorageRead('user_preferences.get', async () => {
       const record = await this.db.user_preferences.get('default');
-      return record ?? null;
+      if (!record || record.deletedAt) {
+        return null;
+      }
+      return record;
     });
   }
 
@@ -98,8 +201,43 @@ export class DexieUserPreferencesRepository implements UserPreferencesRepository
       'VALIDATION_ERROR',
       'Préférences utilisateur invalides.',
     );
+    assertSafeOutboxPayload('user_preferences', validated as unknown as Record<string, unknown>);
+
     await wrapStorageWrite('user_preferences.put', async () => {
-      await this.db.user_preferences.put(validated);
+      if (!this.outboxPolicy?.shouldEnqueue()) {
+        await this.db.user_preferences.put(validated);
+        return;
+      }
+
+      const nowIso = this.outboxPolicy.now?.() ?? validated.updatedAt ?? defaultPolicyNow();
+      const createId = this.outboxPolicy.createId ?? generateUuidV4;
+
+      await this.db.transaction(
+        'rw',
+        [this.db.user_preferences, this.db.sync_outbox_meta],
+        async () => {
+          const existing = await this.db.user_preferences.get(validated.id);
+          const nextRecord: UserPreferences = {
+            ...validated,
+            deletedAt: validated.deletedAt ?? null,
+            serverRevision: validated.serverRevision ?? existing?.serverRevision ?? null,
+          };
+          await this.db.user_preferences.put(nextRecord);
+          await enqueueOrCoalesceInTransaction(this.db.sync_outbox_meta, {
+            entityStore: 'user_preferences',
+            entityId: nextRecord.id,
+            operation: nextRecord.deletedAt
+              ? 'DELETE'
+              : existing && !existing.deletedAt
+                ? 'UPDATE'
+                : 'CREATE',
+            payload: nextRecord as unknown as Record<string, unknown>,
+            baseRevision: existing?.serverRevision ?? null,
+            nowIso,
+            createId,
+          });
+        },
+      );
     });
   }
 }
@@ -230,22 +368,29 @@ export class DexieCatalogRepository implements CatalogRepository {
 
 export class DexieLearningProgressRepository implements LearningProgressRepository {
   private readonly db: IspLearnDatabase;
+  private readonly outboxPolicy?: OutboxWritePolicy;
 
-  constructor(db: IspLearnDatabase) {
+  constructor(db: IspLearnDatabase, outboxPolicy?: OutboxWritePolicy) {
     this.db = db;
+    this.outboxPolicy = outboxPolicy;
   }
 
   async getReadingPosition(resourceId: string): Promise<ReadingPosition | null> {
     return wrapStorageRead('reading_positions.get', async () => {
       const found = await this.db.reading_positions.get(resourceId);
-      return found ?? null;
+      if (!found || found.deletedAt) {
+        return null;
+      }
+      return found;
     });
   }
 
   async listReadingPositions(): Promise<ReadingPosition[]> {
     return wrapStorageRead('reading_positions.list', async () => {
       const rows = await this.db.reading_positions.toArray();
-      return rows.sort((a, b) => b.lastOpenedAt.localeCompare(a.lastOpenedAt));
+      return rows
+        .filter((row) => !row.deletedAt)
+        .sort((a, b) => b.lastOpenedAt.localeCompare(a.lastOpenedAt));
     });
   }
 
@@ -256,8 +401,43 @@ export class DexieLearningProgressRepository implements LearningProgressReposito
       'VALIDATION_ERROR',
       'Position de lecture invalide.',
     );
+    assertSafeOutboxPayload('reading_positions', validated as unknown as Record<string, unknown>);
+
     await wrapStorageWrite('reading_positions.put', async () => {
-      await this.db.reading_positions.put(validated);
+      if (!this.outboxPolicy?.shouldEnqueue()) {
+        await this.db.reading_positions.put(validated);
+        return;
+      }
+
+      const nowIso = this.outboxPolicy.now?.() ?? validated.lastOpenedAt ?? defaultPolicyNow();
+      const createId = this.outboxPolicy.createId ?? generateUuidV4;
+
+      await this.db.transaction(
+        'rw',
+        [this.db.reading_positions, this.db.sync_outbox_meta],
+        async () => {
+          const existing = await this.db.reading_positions.get(validated.resourceId);
+          const nextRecord: ReadingPosition = {
+            ...validated,
+            deletedAt: validated.deletedAt ?? null,
+            serverRevision: validated.serverRevision ?? existing?.serverRevision ?? null,
+          };
+          await this.db.reading_positions.put(nextRecord);
+          await enqueueOrCoalesceInTransaction(this.db.sync_outbox_meta, {
+            entityStore: 'reading_positions',
+            entityId: nextRecord.resourceId,
+            operation: nextRecord.deletedAt
+              ? 'DELETE'
+              : existing && !existing.deletedAt
+                ? 'UPDATE'
+                : 'CREATE',
+            payload: nextRecord as unknown as Record<string, unknown>,
+            baseRevision: existing?.serverRevision ?? null,
+            nowIso,
+            createId,
+          });
+        },
+      );
     });
   }
 
@@ -268,8 +448,33 @@ export class DexieLearningProgressRepository implements LearningProgressReposito
       'VALIDATION_ERROR',
       'Événement d’apprentissage invalide.',
     );
+    assertSafeOutboxPayload('learning_events', validated as unknown as Record<string, unknown>);
+
     await wrapStorageWrite('learning_events.put', async () => {
-      await this.db.learning_events.put(validated);
+      if (!this.outboxPolicy?.shouldEnqueue()) {
+        await this.db.learning_events.put(validated);
+        return;
+      }
+
+      const nowIso = this.outboxPolicy.now?.() ?? validated.occurredAt ?? defaultPolicyNow();
+      const createId = this.outboxPolicy.createId ?? generateUuidV4;
+
+      await this.db.transaction(
+        'rw',
+        [this.db.learning_events, this.db.sync_outbox_meta],
+        async () => {
+          await this.db.learning_events.put(validated);
+          await enqueueOrCoalesceInTransaction(this.db.sync_outbox_meta, {
+            entityStore: 'learning_events',
+            entityId: validated.id,
+            operation: 'CREATE',
+            payload: validated as unknown as Record<string, unknown>,
+            baseRevision: null,
+            nowIso,
+            createId,
+          });
+        },
+      );
     });
   }
 
@@ -328,8 +533,33 @@ export class DexieLearningProgressRepository implements LearningProgressReposito
       'VALIDATION_ERROR',
       'Tentative d’évaluation invalide.',
     );
+    assertSafeOutboxPayload('assessment_attempts', validated as unknown as Record<string, unknown>);
+
     await wrapStorageWrite('assessment_attempts.put', async () => {
-      await this.db.assessment_attempts.put(validated);
+      if (!this.outboxPolicy?.shouldEnqueue()) {
+        await this.db.assessment_attempts.put(validated);
+        return;
+      }
+
+      const nowIso = this.outboxPolicy.now?.() ?? validated.completedAt ?? defaultPolicyNow();
+      const createId = this.outboxPolicy.createId ?? generateUuidV4;
+
+      await this.db.transaction(
+        'rw',
+        [this.db.assessment_attempts, this.db.sync_outbox_meta],
+        async () => {
+          await this.db.assessment_attempts.put(validated);
+          await enqueueOrCoalesceInTransaction(this.db.sync_outbox_meta, {
+            entityStore: 'assessment_attempts',
+            entityId: validated.id,
+            operation: 'CREATE',
+            payload: validated as unknown as Record<string, unknown>,
+            baseRevision: null,
+            nowIso,
+            createId,
+          });
+        },
+      );
     });
   }
 
@@ -348,9 +578,11 @@ export class DexieLearningProgressRepository implements LearningProgressReposito
 
 export class DexiePersonalWorkspaceRepository implements PersonalWorkspaceRepository {
   private readonly db: IspLearnDatabase;
+  private readonly outboxPolicy?: OutboxWritePolicy;
 
-  constructor(db: IspLearnDatabase) {
+  constructor(db: IspLearnDatabase, outboxPolicy?: OutboxWritePolicy) {
     this.db = db;
+    this.outboxPolicy = outboxPolicy;
   }
 
   async listEntries(
@@ -360,14 +592,19 @@ export class DexiePersonalWorkspaceRepository implements PersonalWorkspaceReposi
       const entries = entryType
         ? await this.db.favorites_and_plans.where('entryType').equals(entryType).toArray()
         : await this.db.favorites_and_plans.toArray();
-      return entries.sort((a, b) => a.updatedAt.localeCompare(b.updatedAt));
+      return entries
+        .filter((entry) => !entry.deletedAt)
+        .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt));
     });
   }
 
   async getEntryById(id: string): Promise<FavoriteAndPlanEntry | null> {
     return wrapStorageRead('favorites_and_plans.get', async () => {
       const found = await this.db.favorites_and_plans.get(id);
-      return found ?? null;
+      if (!found || found.deletedAt) {
+        return null;
+      }
+      return found;
     });
   }
 
@@ -378,14 +615,86 @@ export class DexiePersonalWorkspaceRepository implements PersonalWorkspaceReposi
       'VALIDATION_ERROR',
       'Entrée favori/note/programme invalide.',
     );
+    assertSafeOutboxPayload('favorites_and_plans', validated as unknown as Record<string, unknown>);
+
     await wrapStorageWrite('favorites_and_plans.put', async () => {
-      await this.db.favorites_and_plans.put(validated);
+      if (!this.outboxPolicy?.shouldEnqueue()) {
+        await this.db.favorites_and_plans.put(validated);
+        return;
+      }
+
+      const nowIso = this.outboxPolicy.now?.() ?? validated.updatedAt ?? defaultPolicyNow();
+      const createId = this.outboxPolicy.createId ?? generateUuidV4;
+
+      await this.db.transaction(
+        'rw',
+        [this.db.favorites_and_plans, this.db.sync_outbox_meta],
+        async () => {
+          const existing = await this.db.favorites_and_plans.get(validated.id);
+          const nextRecord: FavoriteAndPlanEntry = {
+            ...validated,
+            deletedAt: null,
+            serverRevision: validated.serverRevision ?? existing?.serverRevision ?? null,
+          };
+          await this.db.favorites_and_plans.put(nextRecord);
+          await enqueueOrCoalesceInTransaction(this.db.sync_outbox_meta, {
+            entityStore: 'favorites_and_plans',
+            entityId: nextRecord.id,
+            operation: existing && !existing.deletedAt ? 'UPDATE' : 'CREATE',
+            payload: nextRecord as unknown as Record<string, unknown>,
+            baseRevision: existing?.serverRevision ?? null,
+            nowIso,
+            createId,
+          });
+        },
+      );
     });
   }
 
   async deleteEntry(id: string): Promise<void> {
     await wrapStorageWrite('favorites_and_plans.delete', async () => {
-      await this.db.favorites_and_plans.delete(id);
+      if (!this.outboxPolicy?.shouldEnqueue()) {
+        await this.db.favorites_and_plans.delete(id);
+        return;
+      }
+
+      const nowIso = this.outboxPolicy.now?.() ?? defaultPolicyNow();
+      const createId = this.outboxPolicy.createId ?? generateUuidV4;
+
+      await this.db.transaction(
+        'rw',
+        [this.db.favorites_and_plans, this.db.sync_outbox_meta],
+        async () => {
+          const existing = await this.db.favorites_and_plans.get(id);
+          if (!existing || existing.deletedAt) {
+            return;
+          }
+          const tombstoned = parseOrThrow(
+            favoriteAndPlanEntrySchema,
+            {
+              ...existing,
+              deletedAt: nowIso,
+              updatedAt: nowIso,
+            },
+            'VALIDATION_ERROR',
+            'Tombstone invalide lors de la suppression.',
+          );
+          assertSafeOutboxPayload(
+            'favorites_and_plans',
+            tombstoned as unknown as Record<string, unknown>,
+          );
+          await this.db.favorites_and_plans.put(tombstoned);
+          await enqueueOrCoalesceInTransaction(this.db.sync_outbox_meta, {
+            entityStore: 'favorites_and_plans',
+            entityId: id,
+            operation: 'DELETE',
+            payload: tombstoned as unknown as Record<string, unknown>,
+            baseRevision: existing.serverRevision ?? null,
+            nowIso,
+            createId,
+          });
+        },
+      );
     });
   }
 }
@@ -534,16 +843,27 @@ export interface InfrastructureRepositories {
   personalWorkspace: PersonalWorkspaceRepository;
   backup: LocalBackupRepository;
   serializer: BackupSerializer;
+  outbox: OutboxRepository;
+  syncState: SyncStateRepository;
 }
 
-export function createDexieRepositories(db: IspLearnDatabase): InfrastructureRepositories {
+export interface CreateDexieRepositoriesOptions {
+  outboxPolicy?: OutboxWritePolicy;
+}
+
+export function createDexieRepositories(
+  db: IspLearnDatabase,
+  options: CreateDexieRepositoriesOptions = {},
+): InfrastructureRepositories {
   return {
     appMetadata: new DexieAppMetadataRepository(db),
-    preferences: new DexieUserPreferencesRepository(db),
+    preferences: new DexieUserPreferencesRepository(db, options.outboxPolicy),
     catalog: new DexieCatalogRepository(db),
-    progress: new DexieLearningProgressRepository(db),
-    personalWorkspace: new DexiePersonalWorkspaceRepository(db),
+    progress: new DexieLearningProgressRepository(db, options.outboxPolicy),
+    personalWorkspace: new DexiePersonalWorkspaceRepository(db, options.outboxPolicy),
     backup: new DexieLocalBackupRepository(db),
     serializer: new ZodBackupSerializer(),
+    outbox: new DexieOutboxRepository(db),
+    syncState: new DexieSyncStateRepository(db),
   };
 }

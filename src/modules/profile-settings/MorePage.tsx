@@ -26,6 +26,7 @@ import { Card } from '../../shared/ui/Card';
 import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
+import { SyncStatusSection } from '../sync/SyncStatusSection';
 
 const THEME_OPTIONS: readonly {
   value: ThemeMode;
@@ -464,6 +465,8 @@ export function MorePage() {
           </div>
         ) : null}
       </Card>
+
+      <SyncStatusSection />
 
       <NonClinicalNotice />
     </div>

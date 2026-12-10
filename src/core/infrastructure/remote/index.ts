@@ -1,11 +1,15 @@
-import type { AuthPort } from '../../application';
+import type { AuthPort, SyncTransportPort } from '../../application';
+import { createLocalNoopSyncTransport } from './local-noop-sync-transport';
 import { createLocalOnlyAuthAdapter } from './local-only-auth-adapter';
 import { readRemoteConfig, type EnvRecord } from './remote-config';
 import { createSupabaseAuthAdapter } from './supabase-auth-adapter';
+import { createSupabaseSyncTransport } from './supabase-sync-transport';
 
 export * from './remote-config';
 export * from './local-only-auth-adapter';
 export * from './supabase-auth-adapter';
+export * from './local-noop-sync-transport';
+export * from './supabase-sync-transport';
 
 /**
  * Selects the appropriate AuthPort adapter from public VITE_SUPABASE_* env vars.
@@ -33,5 +37,30 @@ export function createAuthAdapterFromEnv(env: EnvRecord = import.meta.env): Auth
     supabaseUrl: config.supabaseUrl,
     supabaseAnonKey: anonKey,
     config,
+  });
+}
+
+/**
+ * Selects the appropriate SyncTransportPort adapter from public VITE_SUPABASE_* env vars.
+ * Guarantees local no-op mode when server config is absent (ADR-002).
+ */
+export function createSyncTransportFromEnv(
+  env: EnvRecord = import.meta.env,
+): SyncTransportPort {
+  const config = readRemoteConfig(env);
+  if (config.mode !== 'SUPABASE_CONFIGURED' || !config.supabaseUrl) {
+    return createLocalNoopSyncTransport();
+  }
+
+  const anonKey =
+    typeof env.VITE_SUPABASE_ANON_KEY === 'string' ? env.VITE_SUPABASE_ANON_KEY.trim() : '';
+
+  if (anonKey.length === 0) {
+    return createLocalNoopSyncTransport();
+  }
+
+  return createSupabaseSyncTransport({
+    supabaseUrl: config.supabaseUrl,
+    supabaseAnonKey: anonKey,
   });
 }

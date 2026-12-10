@@ -428,7 +428,7 @@ export const ar: TranslationDictionary = {
     signedInAsLabel: 'مسجل الدخول باسم',
     rolesLabel: 'الأدوار المسندة',
     syncNotice:
-      'تبقى بياناتك المحلية على هذا الجهاز: سيتم تفعيل المزامنة التلقائية في مرحلة لاحقة.',
+      'تبقى بياناتك المحلية محفوظة أولاً على هذا الجهاز؛ ويمكن تشغيل مزامنة Outbox أدناه عند توفر الشبكة.',
     genericAuthError: 'تعذّر إتمام عملية تسجيل الدخول الاختيارية.',
     roles: {
       APPRENANT: 'متعلم',
@@ -438,5 +438,39 @@ export const ar: TranslationDictionary = {
       RESPONSABLE_EDITORIAL: 'مسؤول تحريري',
       ADMINISTRATEUR: 'مدير النظام',
     },
+  },
+  sync: {
+    sectionTitle: 'مزامنة Outbox (محلياً أولاً)',
+    sectionDescription:
+      'يتم حفظ قراءاتك واختباراتك ومفضلتك وملاحظاتك محلياً أولاً في IndexedDB في جميع الحالات.',
+    badges: {
+      LOCAL_ONLY: 'الوضع المحلي فقط',
+      OFFLINE: 'غير متصل — محفوظ على هذا الجهاز',
+      SYNCING: 'جارٍ المزامنة…',
+      UP_TO_DATE: 'محدّث',
+      PENDING: 'في انتظار الإرسال',
+      AUTH_REQUIRED: 'يلزم إعادة تسجيل الدخول',
+      ACTION_REQUIRED: 'يتطلب إجراءً',
+      ERROR: 'مزامنة مؤجلة',
+    },
+    localOnlyNotice:
+      'الوضع المحلي فقط: لا توجد أي مزامنة بعيدة نشطة. تبقى بياناتك ونسخ JSON الاحتياطية متاحة بالكامل دون اتصال.',
+    offlineNotice:
+      'الجهاز غير متصل بالإنترنت: تبقى تعديلاتك محفوظة بأمان على هذا الجهاز وسيتم إرسالها عند عودة الشبكة.',
+    authRequiredNotice:
+      'يلزم إعادة تسجيل الدخول (401): انتهت صلاحية جلستك. تبقى بياناتك المحلية محفوظة في قائمة الانتظار دون أي فقدان.',
+    pendingSummary: 'عنصر(عناصر) في انتظار الإرسال',
+    retryableSummary: 'عنصر(عناصر) في انتظار إعادة المحاولة',
+    deadLetterSummary: 'عنصر(عناصر) متوقف بسبب خطأ',
+    lastSyncedLabel: 'آخر مزامنة:',
+    neverSynced: 'لم تتم أي مزامنة بعد',
+    conflictCopiesNotice:
+      'تم رصد تعارض في ملاحظة شخصية: تم الاحتفاظ بنسخة محلية مؤرخة دون أي مسح لملاحظتك.',
+    syncNowButton: 'المزامنة الآن',
+    syncingButton: 'جارٍ المزامنة…',
+    deadLetterTitle: 'عناصر تتطلب انتباهك',
+    retryItemButton: 'إعادة المحاولة',
+    discardItemButton: 'حذف من القائمة',
+    genericSyncError: 'تعذّر إتمام المزامنة.',
   },
 };

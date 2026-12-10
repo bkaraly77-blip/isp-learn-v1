@@ -7,3 +7,4 @@ export * from './assessments';
 export * from './recommendations';
 export * from './search';
 export * from './rbac-audit';
+export * from './sync';
