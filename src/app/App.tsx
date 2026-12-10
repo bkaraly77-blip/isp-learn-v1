@@ -2,6 +2,8 @@ import { Suspense, lazy } from 'react';
 import { useTranslation } from 'react-i18next';
 import '../core/i18n';
 import type {
+  AiAssistantPort,
+  AiAssistantService,
   AuthPort,
   LocalApplicationService,
   OutboxSyncService,
@@ -101,6 +103,8 @@ interface AppProps {
   syncService?: OutboxSyncService;
   watchRemote?: WatchRemotePort;
   watchService?: ScientificWatchService;
+  aiPort?: AiAssistantPort;
+  aiService?: AiAssistantService;
 }
 
 export function App({
@@ -111,6 +115,8 @@ export function App({
   syncService,
   watchRemote,
   watchService,
+  aiPort,
+  aiService,
 }: AppProps = {}) {
   return (
     <AuthProvider adapter={authAdapter}>
@@ -118,6 +124,8 @@ export function App({
         service={service}
         watchRemote={watchRemote}
         watchService={watchService}
+        aiPort={aiPort}
+        aiService={aiService}
       >
         <SyncProvider transport={syncTransport} syncService={syncService}>
           <ThemeProvider>

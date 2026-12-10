@@ -1,12 +1,16 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import {
+  createAiAssistantService,
   createLocalApplicationService,
   createScientificWatchService,
+  type AiAssistantPort,
+  type AiAssistantService,
   type LocalApplicationService,
   type ScientificWatchService,
   type WatchRemotePort,
 } from '../core/application';
 import {
+  createAiAssistantAdapterFromEnv,
   createDexieRepositories,
   createWatchRemoteAdapterFromEnv,
   getDefaultIspLearnDatabase,
@@ -19,6 +23,8 @@ interface AppServicesProviderProps {
   service?: LocalApplicationService;
   watchRemote?: WatchRemotePort;
   watchService?: ScientificWatchService;
+  aiPort?: AiAssistantPort;
+  aiService?: AiAssistantService;
 }
 
 export function AppServicesProvider({
@@ -26,6 +32,8 @@ export function AppServicesProvider({
   service,
   watchRemote,
   watchService,
+  aiPort,
+  aiService,
 }: AppServicesProviderProps) {
   const { status: authStatus, config } = useAuth();
   const [revision, setRevision] = useState(0);
@@ -71,8 +79,26 @@ export function AppServicesProvider({
     });
   }, [watchService, resolvedWatchRemote]);
 
+  const resolvedAiPort = useMemo(
+    () => aiPort ?? createAiAssistantAdapterFromEnv(),
+    [aiPort],
+  );
+
+  const defaultAiService = useMemo(() => {
+    if (aiService) {
+      return null;
+    }
+    const db = getDefaultIspLearnDatabase();
+    const repos = createDexieRepositories(db);
+    return createAiAssistantService({
+      port: resolvedAiPort,
+      catalog: repos.catalog,
+    });
+  }, [aiService, resolvedAiPort]);
+
   const resolvedService = service ?? defaultService!;
   const resolvedWatchService = watchService ?? defaultWatchService!;
+  const resolvedAiService = aiService ?? defaultAiService!;
 
   const notifyDataChanged = useCallback(() => {
     setRevision((current) => current + 1);
@@ -82,10 +108,11 @@ export function AppServicesProvider({
     () => ({
       service: resolvedService,
       watchService: resolvedWatchService,
+      aiService: resolvedAiService,
       revision,
       notifyDataChanged,
     }),
-    [resolvedService, resolvedWatchService, revision, notifyDataChanged],
+    [resolvedService, resolvedWatchService, resolvedAiService, revision, notifyDataChanged],
   );
 
   return <AppServicesContext.Provider value={value}>{children}</AppServicesContext.Provider>;

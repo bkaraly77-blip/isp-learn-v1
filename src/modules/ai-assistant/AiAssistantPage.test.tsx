@@ -1,0 +1,390 @@
+import 'fake-indexeddb/auto';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../../app/App';
+import {
+  createAiAssistantService,
+  createLocalApplicationService,
+  type AiAssistantPort,
+  type AiPortQueryResult,
+} from '../../core/application';
+import { IspLearnDatabase, createDexieRepositories } from '../../core/infrastructure';
+
+const aiPageSources = import.meta.glob<string>('./AiAssistantPage.tsx', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+const NOW = '2026-12-10T18:30:00.000Z';
+let activeDbs: IspLearnDatabase[] = [];
+
+function createTestDb(suffix: string): IspLearnDatabase {
+  const db = new IspLearnDatabase(
+    `isp-learn-ai-ui-${suffix}-${Math.random().toString(36).slice(2, 10)}`,
+  );
+  activeDbs.push(db);
+  return db;
+}
+
+function setNavigatorOnline(online: boolean): void {
+  Object.defineProperty(window.navigator, 'onLine', {
+    configurable: true,
+    writable: true,
+    value: online,
+  });
+}
+
+async function seedPublishedResource(db: IspLearnDatabase) {
+  const repos = createDexieRepositories(db);
+  await repos.catalog.upsertTaxonomyNodes([
+    {
+      id: 'dom-hygiene',
+      kind: 'DOMAIN',
+      code: 'DOM-01',
+      title: { fr: 'Hygiène hospitalière', ar: 'النظافة الاستشفائية' },
+      order: 1,
+      updatedAt: NOW,
+    },
+    {
+      id: 'comp-asepsie',
+      kind: 'COMPETENCY',
+      code: 'COMP-01',
+      title: { fr: 'Asepsie', ar: 'التعقيم' },
+      parentId: 'dom-hygiene',
+      order: 1,
+      updatedAt: NOW,
+    },
+  ]);
+  await repos.catalog.saveResource({
+    id: 'res-hygiene-1',
+    slug: 'friction-hydro-alcoolique',
+    kind: 'PROCEDURE',
+    title: {
+      fr: 'Hygiène des mains par friction hydro-alcoolique',
+      ar: 'نظافة اليدين بالفرك الكحولي',
+    },
+    summary: {
+      fr: 'Procédure documentaire validée sur les 7 temps de la friction.',
+      ar: 'إجراء وثائقي معتمد لمراحل الفرك الكحولي السبعة.',
+    },
+    learningObjectives: [{ fr: 'Identifier les 7 temps de friction.' }],
+    domainIds: ['dom-hygiene'],
+    competencyIds: ['comp-asepsie'],
+    estimatedMinutes: 10,
+    status: 'PUBLISHED',
+    version: '1.2.0',
+    publishedAt: NOW,
+    updatedAt: NOW,
+    nonClinicalDisclaimer: true,
+    containsRealPatientData: false,
+  });
+  await repos.catalog.saveResourceContent({
+    resourceId: 'res-hygiene-1',
+    version: '1.2.0',
+    locale: 'fr',
+    sections: [
+      {
+        id: 'sec-technique',
+        heading: 'Technique des 7 temps',
+        bodyMarkdown: 'Appliquer une dose de solution hydro-alcoolique pendant 20 à 30 secondes.',
+        order: 1,
+      },
+    ],
+    references: [],
+    keyTakeaways: ['Durée minimale : 20 à 30 secondes.'],
+    updatedAt: NOW,
+  });
+
+  const localService = createLocalApplicationService({
+    appMetadata: repos.appMetadata,
+    preferences: repos.preferences,
+    catalog: repos.catalog,
+    progress: repos.progress,
+    personalWorkspace: repos.personalWorkspace,
+    backup: repos.backup,
+    serializer: repos.serializer,
+  });
+
+  return { repos, localService };
+}
+
+afterEach(async () => {
+  setNavigatorOnline(true);
+  vi.restoreAllMocks();
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  window.location.hash = '#/';
+  for (const db of activeDbs) {
+    db.close();
+    await db.delete();
+  }
+  activeDbs = [];
+});
+
+describe('AiAssistantPage (M07) — Garde-fous D-02/D-18, Citations M04, Hors-ligne & FR/AR RTL', () => {
+  it('utilise exclusivement des propriétés logiques Tailwind (zéro classe directionnelle physique)', () => {
+    const source = Object.values(aiPageSources)[0] ?? '';
+    expect(source.length).toBeGreaterThan(0);
+
+    const physicalDirectionalRegex =
+      /\b(?:ml|mr|pl|pr|left|right|text-left|text-right|border-l|border-r)-/;
+    expect(source).not.toMatch(physicalDirectionalRegex);
+  });
+
+  it('conserve exactement 5 onglets, affiche NonClinicalNotice et fournit le repli M15/M05 en mode local', async () => {
+    render(<App />);
+
+    const mobileNav = screen.getByRole('navigation', { name: 'Navigation mobile' });
+    expect(within(mobileNav).getAllByRole('link')).toHaveLength(5);
+    expect(within(mobileNav).queryByText(/Assistant IA/i)).not.toBeInTheDocument();
+
+    fireEvent.click(within(mobileNav).getByRole('link', { name: 'Plus' }));
+    fireEvent.click(screen.getByRole('button', { name: /Assistant IA/i }));
+
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1, name: 'Assistant IA' })).toBeInTheDocument();
+    expect(screen.getByText('Disponible en version connectée')).toBeInTheDocument();
+    expect(
+      screen.getByText(/aucune aide à la décision clinique, aucun diagnostic/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Protection stricte des données/i)).toBeInTheDocument();
+
+    // Repli direct vers Recherche locale (M15)
+    fireEvent.click(screen.getByRole('button', { name: 'Recherche locale (M15)' }));
+    expect(await screen.findByRole('heading', { level: 1, name: /Recherche/i })).toBeInTheDocument();
+  });
+
+  it('affiche HonestStateCard hors-ligne, désactive le formulaire et propose le repli vers M05 et M15', async () => {
+    setNavigatorOnline(false);
+
+    const remotePort: AiAssistantPort = {
+      mode: 'REMOTE_SUPABASE',
+      query: vi.fn(),
+    };
+
+    render(<App aiPort={remotePort} />);
+
+    const mobileNav = screen.getByRole('navigation', { name: 'Navigation mobile' });
+    fireEvent.click(within(mobileNav).getByRole('link', { name: 'Plus' }));
+    fireEvent.click(screen.getByRole('button', { name: /Assistant IA/i }));
+
+    expect(screen.getByText('Assistant IA indisponible hors ligne')).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Votre question documentaire ou pédagogique (anonymisée)'),
+    ).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Interroger le corpus validé' })).toBeDisabled();
+    expect(remotePort.query).not.toHaveBeenCalled();
+
+    // Repli direct vers Bibliothèque (M05)
+    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir la bibliothèque (M05)' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Bibliothèque' }),
+    ).toBeInTheDocument();
+  });
+
+  it('gère le flux RAG connecté : citation cliquable vers M04, accès contextuel M04→M07, blocages D-18/D-02/422/D-23, historique volatile et FR/AR RTL', async () => {
+    const db = createTestDb('connected-full');
+    const { repos, localService } = await seedPublishedResource(db);
+
+    let nextPortResult: AiPortQueryResult = {
+      kind: 'RESPONSE',
+      response: {
+        status: 'ANSWERED',
+        answerMarkdown:
+          'Selon la fiche validée, **la friction hydro-alcoolique** dure entre 20 et 30 secondes.',
+        citations: [
+          {
+            resourceId: 'res-hygiene-1',
+            title: 'Hygiène des mains par friction hydro-alcoolique',
+            sectionId: 'sec-technique',
+            sectionHeading: 'Technique des 7 temps',
+            version: '1.2.0',
+            editorialStatus: 'PUBLISHED',
+          },
+        ],
+        nonClinicalDisclaimer: true,
+        generatedAt: NOW,
+      },
+    };
+
+    const querySpy = vi.fn(async () => nextPortResult);
+    const remotePort: AiAssistantPort = {
+      mode: 'REMOTE_SUPABASE',
+      query: querySpy,
+    };
+
+    const aiService = createAiAssistantService({
+      port: remotePort,
+      catalog: repos.catalog,
+      isOnline: () => true,
+      now: () => NOW,
+    });
+
+    render(<App service={localService} aiService={aiService} />);
+
+    // 1. Accès contextuel discret depuis le lecteur M04 -> M07
+    const mobileNav = screen.getByRole('navigation', { name: 'Navigation mobile' });
+    fireEvent.click(within(mobileNav).getByRole('link', { name: 'Formations' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Ouvrir dans le lecteur/i }));
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Hygiène des mains par friction hydro-alcoolique',
+      }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Poser une question documentaire (Assistant IA)' }),
+    );
+    expect(await screen.findByRole('heading', { level: 1, name: 'Assistant IA' })).toBeInTheDocument();
+    expect(screen.getByText(/Contexte de lecture actif/i)).toBeInTheDocument();
+
+    // 2. Question documentaire valide -> ANSWERED + mention compacte D-02 + citation vers M04
+    const input = screen.getByLabelText('Votre question documentaire ou pédagogique (anonymisée)');
+    fireEvent.change(input, {
+      target: { value: 'Quelle est la durée recommandée de la friction ?' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Interroger le corpus validé' }));
+    });
+
+    expect(querySpy).toHaveBeenCalledTimes(1);
+    expect(
+      await screen.findByText(/Rappel D-02 : réponse strictement documentaire/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Technique des 7 temps · v1.2.0')).toBeInTheDocument();
+
+    // Clic sur la citation -> ouvre M04 sur la ressource citée
+    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir dans le lecteur' }));
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Hygiène des mains par friction hydro-alcoolique',
+      }),
+    ).toBeInTheDocument();
+
+    // Retour vers Assistant IA via Plus -> l'historique reste présent en mémoire volatile uniquement
+    fireEvent.click(screen.getByRole('button', { name: 'Quitter le lecteur' }));
+    const mobileNavAfterReader = screen.getByRole('navigation', { name: 'Navigation mobile' });
+    fireEvent.click(within(mobileNavAfterReader).getByRole('link', { name: 'Plus' }));
+    fireEvent.click(screen.getByRole('button', { name: /Assistant IA/i }));
+    expect(
+      await screen.findByText('Quelle est la durée recommandée de la friction ?'),
+    ).toBeInTheDocument();
+
+    // 3. Blocage client D-18 avant requête réseau (0 appel supplémentaire)
+    fireEvent.change(
+      screen.getByLabelText('Votre question documentaire ou pédagogique (anonymisée)'),
+      { target: { value: 'Patient NIN 198816001234567890, quel soin ?' } },
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Interroger le corpus validé' }));
+    });
+    expect(querySpy).toHaveBeenCalledTimes(1);
+    expect(
+      await screen.findByText('Envoi bloqué côté navigateur avant toute requête réseau'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/198816001234567890/)).not.toBeInTheDocument();
+
+    // 4. Refus REFUSED_CLINICAL côté client
+    fireEvent.change(
+      screen.getByLabelText('Votre question documentaire ou pédagogique (anonymisée)'),
+      { target: { value: 'Quel diagnostic poser pour mon patient ?' } },
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Interroger le corpus validé' }));
+    });
+    expect(querySpy).toHaveBeenCalledTimes(1);
+    expect(
+      await screen.findByText('Demande clinique ou thérapeutique refusée (D-02)'),
+    ).toBeInTheDocument();
+
+    // 5. Rejet serveur 422 (Barrière 2)
+    nextPortResult = {
+      kind: 'RESPONSE',
+      response: {
+        status: 'REFUSED_PATIENT_DATA',
+        citations: [],
+        refusalReasonCode: 'SERVER_PATIENT_DATA_DETECTED',
+        nonClinicalDisclaimer: true,
+        generatedAt: NOW,
+      },
+    };
+    fireEvent.change(
+      screen.getByLabelText('Votre question documentaire ou pédagogique (anonymisée)'),
+      { target: { value: 'Question test rejet serveur 422' } },
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Interroger le corpus validé' }));
+    });
+    expect(querySpy).toHaveBeenCalledTimes(2);
+    expect(
+      await screen.findByText('Requête rejetée par le filtre serveur (HTTP 422)'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Question test rejet serveur 422')).not.toBeInTheDocument();
+
+    // 6. Réponse NO_VERIFIED_SOURCE
+    nextPortResult = {
+      kind: 'RESPONSE',
+      response: {
+        status: 'NO_VERIFIED_SOURCE',
+        citations: [],
+        nonClinicalDisclaimer: true,
+        generatedAt: NOW,
+      },
+    };
+    fireEvent.change(
+      screen.getByLabelText('Votre question documentaire ou pédagogique (anonymisée)'),
+      { target: { value: 'Sujet absent du corpus publié' } },
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Interroger le corpus validé' }));
+    });
+    expect(
+      await screen.findByText('Aucune source publiée vérifiée pour répondre'),
+    ).toBeInTheDocument();
+
+    // 7. Erreur explicite D-23
+    nextPortResult = {
+      kind: 'ERROR',
+      code: 'AI_ASSISTANT_ERROR',
+      message: 'Service Assistant IA momentanément indisponible (503).',
+      retryable: true,
+    };
+    fireEvent.change(
+      screen.getByLabelText('Votre question documentaire ou pédagogique (anonymisée)'),
+      { target: { value: 'Autre question documentaire' } },
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Interroger le corpus validé' }));
+    });
+    const alert = await screen.findByRole('alert');
+    expect(
+      within(alert).getByText('Service Assistant IA momentanément indisponible (503).'),
+    ).toBeInTheDocument();
+
+    // 8. Effacement explicite de l'historique volatile + zéro écriture localStorage
+    expect(window.localStorage.length).toBe(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Effacer l’échange' }));
+    expect(screen.getByText('Historique de session effacé de la mémoire.')).toBeInTheDocument();
+    expect(aiService.getHistory()).toHaveLength(0);
+
+    // 9. Bascule AR (RTL) complète
+    fireEvent.click(within(mobileNavAfterReader).getByRole('link', { name: 'Plus' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /العربية/i }));
+    });
+    expect(document.documentElement.dir).toBe('rtl');
+    expect(document.documentElement.lang).toBe('ar');
+
+    fireEvent.click(screen.getByRole('button', { name: /المساعد الذكي/i }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'المساعد الذكي' }),
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByText('حماية صارمة للبيانات (D-18 / BR-15)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'استعلام الرصيد المعتمد' })).toBeInTheDocument();
+  });
+});

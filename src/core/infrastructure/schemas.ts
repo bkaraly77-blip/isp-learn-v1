@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  AI_RESPONSE_STATUSES,
   EDITORIAL_STATUSES,
   IspLearnError,
   OFFICIAL_STORE_NAMES,
@@ -285,6 +286,26 @@ export const remoteWithdrawnWatchRowSchema = z.object({
   id: nonEmptyStringSchema,
   status: z.enum(['SUSPENDED', 'ARCHIVED']),
   updated_at: isoDateTimeSchema,
+});
+
+export const aiResponseStatusSchema = z.enum(AI_RESPONSE_STATUSES);
+
+export const aiCitationSchema = z.object({
+  resourceId: nonEmptyStringSchema,
+  title: nonEmptyStringSchema,
+  sectionId: nonEmptyStringSchema.optional(),
+  sectionHeading: nonEmptyStringSchema.optional(),
+  version: nonEmptyStringSchema,
+  editorialStatus: editorialStatusSchema.optional(),
+});
+
+export const aiQueryResponseSchema = z.object({
+  status: aiResponseStatusSchema,
+  answerMarkdown: z.string().optional(),
+  citations: z.array(aiCitationSchema).default([]),
+  refusalReasonCode: nonEmptyStringSchema.optional(),
+  nonClinicalDisclaimer: z.literal(true),
+  generatedAt: isoDateTimeSchema,
 });
 
 export const syncOutboxMetaRecordV1Schema = z.strictObject({

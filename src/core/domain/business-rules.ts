@@ -261,13 +261,22 @@ const PATIENT_DATA_PATTERNS: readonly { rule: string; regex: RegExp }[] = [
   },
   {
     rule: 'PHONE_NUMBER',
-    regex: /(?:\+213|0)(?:5|6|7)(?:[\s.-]?\d{2}){4}\b/g,
+    regex: /(?:\+213[\s.-]?|0)(?:5|6|7)(?:[\s.-]?\d{2}){4}\b/g,
   },
   {
     rule: 'EMAIL_ADDRESS',
     regex: /\b[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b/gi,
   },
 ];
+
+const FULL_DATE_PATTERN =
+  /\b(?:0?[1-9]|[12]\d|3[01])[/-](?:0?[1-9]|1[0-2])[/-](?:19|20)\d{2}\b|\b(?:19|20)\d{2}[/-](?:0?[1-9]|1[0-2])[/-](?:0?[1-9]|[12]\d|3[01])\b/;
+
+const IDENTIFYING_CONTEXT_PATTERN =
+  /\b(?:n[eé]e?\s+le|date\s+de\s+naissance|lit\s*(?:n[°o])?\s*\d+|chambre\s*(?:n[°o])?\s*\d+|service\s+(?:de\s+|d['’])?[a-zà-ÿ]{3,}|(?:m\.|mme|mr\.?)\s+[a-zà-ÿ]{1,2}\.?|patient(?:e)?)\b/i;
+
+const IDENTIFYING_CONTEXT_AR_PATTERN =
+  /(?:تاريخ\s+الميلاد|المولود(?:ة)?|سرير\s*\d+|غرفة\s*\d+|مصلحة|المريض(?:ة)?)/;
 
 function redactPreview(value: string): string {
   if (value.length <= 4) {
@@ -296,6 +305,17 @@ export function detectPotentialPatientData(
       });
       match = matcher.exec(text);
     }
+  }
+
+  if (
+    FULL_DATE_PATTERN.test(text) &&
+    (IDENTIFYING_CONTEXT_PATTERN.test(text) || IDENTIFYING_CONTEXT_AR_PATTERN.test(text))
+  ) {
+    findings.push({
+      field,
+      rule: 'PATIENT_BIRTHDATE_CONTEXT_COMBINATION',
+      matchPreview: '***',
+    });
   }
 
   return {

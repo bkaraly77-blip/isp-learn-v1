@@ -7,7 +7,11 @@ export * from './sync-port';
 export * from './outbox-sync-engine';
 export * from './watch-port';
 export * from './scientific-watch-service';
+export * from './ai-assistant-port';
+export * from './ai-assistant-service';
 export {
+  AI_QUESTION_MAX_LENGTH,
+  AI_RESPONSE_STATUSES,
   ASSESSMENT_FORMATS,
   AUDIT_ACTIONS,
   ISP_ROLES,
@@ -20,6 +24,8 @@ export {
   canAssignRole,
   canReadAuditLogs,
   canSubmitValidationTrack,
+  detectClinicalRequest,
+  evaluateAiPromptPatientSafety,
   extractWatchSourceNames,
   filterWatchItems,
   hasPermission,
@@ -27,9 +33,14 @@ export {
   isSyncablePushStore,
   isVerifiableWatchSourceUrl,
   isWatchItemCacheable,
+  validateAiRagResponse,
   validateAuditLogEntry,
 } from '../domain';
 export type {
+  AiCitation,
+  AiQueryRequest,
+  AiQueryResponse,
+  AiResponseStatus,
   AssessmentAnswer,
   AssessmentDefinition,
   AssessmentFormat,
@@ -37,6 +48,7 @@ export type {
   AuditAction,
   AuditActorType,
   AuditLogEntry,
+  ClinicalRequestCategory,
   FormativeAssessmentEvaluation,
   IspPermission,
   IspRole,

@@ -13,6 +13,7 @@ export type AppRoute =
 export interface RouteParams {
   resourceId?: string;
   learningPathId?: string;
+  sectionId?: string;
   assessmentId?: string;
 }
 
@@ -50,12 +51,28 @@ const HASH_ROUTE_MAP: Record<string, AppRoute> = {
   '#/recherche': 'search',
 };
 
-export function buildReaderHash(resourceId: string, learningPathId?: string): string {
+export function buildReaderHash(
+  resourceId: string,
+  learningPathId?: string,
+  sectionId?: string,
+): string {
   const base = `#/lecteur/${encodeURIComponent(resourceId)}`;
+  const searchParams = new URLSearchParams();
   if (learningPathId) {
-    return `${base}?path=${encodeURIComponent(learningPathId)}`;
+    searchParams.set('path', learningPathId);
   }
-  return base;
+  if (sectionId) {
+    searchParams.set('section', sectionId);
+  }
+  const query = searchParams.toString();
+  return query.length > 0 ? `${base}?${query}` : base;
+}
+
+export function buildAiAssistantHash(contextResourceId?: string): string {
+  if (!contextResourceId) {
+    return ROUTE_HASH_MAP['ai-assistant'];
+  }
+  return `${ROUTE_HASH_MAP['ai-assistant']}?resource=${encodeURIComponent(contextResourceId)}`;
 }
 
 export function buildAssessmentHash(assessmentId?: string): string {
@@ -74,20 +91,39 @@ export function parseLocationFromHash(hash: string): ParsedLocation {
     const [rawResourceId, rawQuery] = rawRest.split('?', 2);
     const resourceId = rawResourceId ? decodeURIComponent(rawResourceId) : '';
     let learningPathId: string | undefined;
+    let sectionId: string | undefined;
     if (rawQuery) {
       const searchParams = new URLSearchParams(rawQuery);
       const pathValue = searchParams.get('path');
       if (pathValue) {
         learningPathId = pathValue;
       }
+      const sectionValue = searchParams.get('section');
+      if (sectionValue) {
+        sectionId = sectionValue;
+      }
     }
     if (resourceId.length > 0) {
       return {
         route: 'content-reader',
-        params: learningPathId ? { resourceId, learningPathId } : { resourceId },
+        params: {
+          resourceId,
+          ...(learningPathId ? { learningPathId } : {}),
+          ...(sectionId ? { sectionId } : {}),
+        },
       };
     }
     return { route: 'catalog', params: {} };
+  }
+
+  if (normalized.startsWith('#/plus/assistant-ia?')) {
+    const rawQuery = trimmed.slice('#/plus/assistant-ia?'.length);
+    const searchParams = new URLSearchParams(rawQuery);
+    const resourceValue = searchParams.get('resource');
+    return {
+      route: 'ai-assistant',
+      params: resourceValue ? { resourceId: resourceValue } : {},
+    };
   }
 
   if (normalized.startsWith('#/plus/evaluations/')) {
@@ -132,9 +168,10 @@ export interface RouterContextValue {
   params: RouteParams;
   activeNav: PrimaryNavId;
   navigate: (route: AppRoute) => void;
+  openAiAssistant: (contextResourceId?: string) => void;
   openResource: (
     resourceId: string,
-    options?: { learningPathId?: string; returnTo?: AppRoute },
+    options?: { learningPathId?: string; sectionId?: string; returnTo?: AppRoute },
   ) => void;
   openAssessment: (
     assessmentId?: string,

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import {
   ROUTE_HASH_MAP,
   RouterContext,
+  buildAiAssistantHash,
   buildAssessmentHash,
   buildReaderHash,
   getPrimaryNavForRoute,
@@ -50,10 +51,21 @@ export function RouterProvider({ children }: RouterProviderProps) {
     setLocationState({ route: target, params: {} });
   }, []);
 
+  const openAiAssistant = useCallback((contextResourceId?: string) => {
+    const targetHash = buildAiAssistantHash(contextResourceId);
+    if (typeof window !== 'undefined' && window.location.hash !== targetHash) {
+      window.location.hash = targetHash;
+    }
+    setLocationState({
+      route: 'ai-assistant',
+      params: contextResourceId ? { resourceId: contextResourceId } : {},
+    });
+  }, []);
+
   const openResource = useCallback(
     (
       resourceId: string,
-      options?: { learningPathId?: string; returnTo?: AppRoute },
+      options?: { learningPathId?: string; sectionId?: string; returnTo?: AppRoute },
     ) => {
       if (options?.returnTo) {
         setReaderReturnLocation({
@@ -64,15 +76,21 @@ export function RouterProvider({ children }: RouterProviderProps) {
         setReaderReturnLocation(locationState);
       }
 
-      const targetHash = buildReaderHash(resourceId, options?.learningPathId);
+      const targetHash = buildReaderHash(
+        resourceId,
+        options?.learningPathId,
+        options?.sectionId,
+      );
       if (typeof window !== 'undefined' && window.location.hash !== targetHash) {
         window.location.hash = targetHash;
       }
       setLocationState({
         route: 'content-reader',
-        params: options?.learningPathId
-          ? { resourceId, learningPathId: options.learningPathId }
-          : { resourceId },
+        params: {
+          resourceId,
+          ...(options?.learningPathId ? { learningPathId: options.learningPathId } : {}),
+          ...(options?.sectionId ? { sectionId: options.sectionId } : {}),
+        },
       });
     },
     [locationState],
@@ -148,6 +166,7 @@ export function RouterProvider({ children }: RouterProviderProps) {
       params: locationState.params,
       activeNav,
       navigate,
+      openAiAssistant,
       openResource,
       openAssessment,
       returnFromReader,
@@ -158,6 +177,7 @@ export function RouterProvider({ children }: RouterProviderProps) {
       locationState,
       activeNav,
       navigate,
+      openAiAssistant,
       openResource,
       openAssessment,
       returnFromReader,

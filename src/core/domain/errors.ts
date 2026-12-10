@@ -18,7 +18,10 @@ export type DomainErrorCode =
   | 'SYNC_LOCK_UNAVAILABLE'
   | 'SYNC_NOT_CONFIGURED'
   | 'WATCH_NOT_CONFIGURED'
-  | 'WATCH_SYNC_ERROR';
+  | 'WATCH_SYNC_ERROR'
+  | 'AI_ASSISTANT_NOT_CONFIGURED'
+  | 'AI_ASSISTANT_ERROR'
+  | 'AI_RATE_LIMITED';
 
 export interface IspLearnErrorOptions {
   details?: readonly string[];

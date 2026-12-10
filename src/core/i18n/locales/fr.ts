@@ -144,6 +144,7 @@ export const fr = {
     linkedAssessmentsTitle: 'Évaluations formatives associées',
     openAssessment: 'Lancer l’évaluation formative',
     externalReferenceLabel: 'Consulter la référence',
+    askAiAboutResource: 'Poser une question documentaire (Assistant IA)',
   },
   library: {
     title: 'Bibliothèque',
@@ -320,9 +321,78 @@ export const fr = {
   },
   aiAssistant: {
     title: 'Assistant IA',
-    intro: 'Compagnon pédagogique basé sur les contenus validés de la plateforme.',
+    intro: 'Compagnon pédagogique et documentaire fondé uniquement sur les contenus validés (PUBLISHED) de la plateforme.',
     connectedDescription:
       'L’Assistant IA nécessite une connexion au service dédié prévu au Jalon 2. Conformément aux règles de gouvernance, l’IA ne valide ni ne publie jamais de contenu scientifique ou pédagogique seule.',
+    privacyReminderTitle: 'Protection stricte des données (D-18 / BR-15)',
+    privacyReminderBody:
+      'N’inscrivez jamais de données patient réelles : ni nom, ni NIN, ni numéro CNAS/CASNOS/NSS, ni téléphone, ni courriel, ni date de naissance associée à un lit ou service.',
+    volatileHistoryNotice:
+      'Confidentialité : l’historique des échanges reste strictement volatile en mémoire pour cette session et n’est jamais enregistré localement par défaut.',
+    clearHistoryButton: 'Effacer l’échange',
+    historyClearedStatus: 'Historique de session effacé de la mémoire.',
+    connectedBadge: 'Assistant documentaire RAG connecté',
+    offlineBadge: 'Hors ligne — Assistant IA indisponible',
+    offlineTitle: 'Assistant IA indisponible hors ligne',
+    offlineDescription:
+      'Une connexion réseau est requise pour interroger le corpus documentaire distant. Utilisez dès maintenant la recherche globale locale ou votre bibliothèque hors ligne.',
+    fallbackSearchAction: 'Recherche locale (M15)',
+    fallbackLibraryAction: 'Ouvrir la bibliothèque (M05)',
+    contextResourceLabel: 'Contexte de lecture actif :',
+    clearContextAction: 'Retirer le contexte',
+    questionLabel: 'Votre question documentaire ou pédagogique (anonymisée)',
+    questionPlaceholder:
+      'Ex. Quelles sont les étapes clés de l’hygiène des mains dans le référentiel publié ?',
+    submitButton: 'Interroger le corpus validé',
+    submittingButton: 'Recherche documentaire…',
+    offlineFormDisabledHint:
+      'Formulaire désactivé hors ligne. Repli disponible ci-dessus vers la recherche locale et la bibliothèque.',
+    emptyExchangeHint:
+      'Posez une question pédagogique sur les ressources validées. Chaque réponse validée renvoie vers ses sources officielles.',
+    exchangeListLabel: 'Échanges de la session en cours',
+    yourQuestionLabel: 'Votre question',
+    assistantResponseLabel: 'Réponse documentaire',
+    redactedQuestionLabel:
+      'Question bloquée et masquée (D-18 / BR-15) : aucune donnée potentiellement identifiante n’est conservée ni affichée.',
+    answerNonClinicalNote:
+      'Rappel D-02 : réponse strictement documentaire et pédagogique, sans avis clinique ni prescription.',
+    citationsTitle: 'Sources validées (PUBLISHED) citées',
+    openCitationAction: 'Ouvrir dans le lecteur',
+    citationVersionPrefix: 'v',
+    statusAnsweredBadge: 'Réponse sourcée',
+    statusRefusedClinicalBadge: 'Hors périmètre clinique (D-02)',
+    refusedClinicalTitle: 'Demande clinique ou thérapeutique refusée (D-02)',
+    refusedClinicalBody:
+      'ISP-Learn est une plateforme de formation continue et ne fournit aucun diagnostic, aucune prescription ni calcul de posologie personnalisé. Référez-vous aux protocoles institutionnels de votre service et au médecin référent, ou consultez nos ressources pédagogiques locales.',
+    statusRefusedPatientDataBadge: 'Bloqué — Données patient (D-18 / BR-15)',
+    refusedPatientDataClientTitle: 'Envoi bloqué côté navigateur avant toute requête réseau',
+    refusedPatientDataServerTitle: 'Requête rejetée par le filtre serveur (HTTP 422)',
+    refusedPatientDataBody:
+      'Un identifiant ou contexte patient potentiel a été détecté. La requête n’est pas conservée ni journalisée. Reformulez votre question de manière générale et anonyme.',
+    refusedPatientDataRulesLabel: 'Motif technique détecté :',
+    statusNoVerifiedSourceBadge: 'Aucune source publiée vérifiée',
+    noVerifiedSourceTitle: 'Aucune source publiée vérifiée pour répondre',
+    noVerifiedSourceBody:
+      'Aucun segment du corpus PUBLISHED n’a atteint le niveau de preuve documentaire requis. L’Assistant IA n’extrapole pas sans source vérifiée.',
+    statusRateLimitedBadge: 'Limite de requêtes atteinte',
+    rateLimitedTitle: 'Quota temporaire atteint',
+    rateLimitedBody:
+      'Vous avez atteint la limite temporaire d’interrogations. Réessayez ultérieurement ou utilisez la recherche locale hors ligne.',
+    authRequiredError:
+      'Connexion requise ou session expirée (401/403) pour interroger le service distant.',
+    genericError: 'Impossible d’obtenir une réponse de l’Assistant IA pour le moment.',
+    patientDataRules: {
+      ALGERIAN_NIN_18_DIGITS: 'Numéro d’identification nationale (NIN 18 chiffres)',
+      SOCIAL_SECURITY_OR_LONG_ID: 'Numéro CNAS / CASNOS / NSS ou identifiant long',
+      EXPLICIT_PATIENT_IDENTITY_MARKER_FR: 'Marqueur explicite d’identité ou de dossier patient',
+      EXPLICIT_PATIENT_IDENTITY_MARKER_AR: 'عبارة صريحة تشير إلى هوية أو ملف مريض',
+      PHONE_NUMBER: 'Numéro de téléphone',
+      EMAIL_ADDRESS: 'Adresse courriel',
+      PATIENT_BIRTHDATE_CONTEXT_COMBINATION:
+        'Combinaison date de naissance complète et contexte patient / lit / service',
+      PATIENT_DATA_DETECTED: 'Donnée potentiellement identifiante détectée',
+      SERVER_PATIENT_DATA_DETECTED: 'Identifiant patient détecté par la barrière serveur (422)',
+    },
   },
   assessments: {
     title: 'Évaluations formatives',
@@ -657,6 +727,7 @@ export type TranslationDictionary = {
     linkedAssessmentsTitle: string;
     openAssessment: string;
     externalReferenceLabel: string;
+    askAiAboutResource: string;
   };
   library: {
     title: string;
@@ -821,6 +892,61 @@ export type TranslationDictionary = {
     title: string;
     intro: string;
     connectedDescription: string;
+    privacyReminderTitle: string;
+    privacyReminderBody: string;
+    volatileHistoryNotice: string;
+    clearHistoryButton: string;
+    historyClearedStatus: string;
+    connectedBadge: string;
+    offlineBadge: string;
+    offlineTitle: string;
+    offlineDescription: string;
+    fallbackSearchAction: string;
+    fallbackLibraryAction: string;
+    contextResourceLabel: string;
+    clearContextAction: string;
+    questionLabel: string;
+    questionPlaceholder: string;
+    submitButton: string;
+    submittingButton: string;
+    offlineFormDisabledHint: string;
+    emptyExchangeHint: string;
+    exchangeListLabel: string;
+    yourQuestionLabel: string;
+    assistantResponseLabel: string;
+    redactedQuestionLabel: string;
+    answerNonClinicalNote: string;
+    citationsTitle: string;
+    openCitationAction: string;
+    citationVersionPrefix: string;
+    statusAnsweredBadge: string;
+    statusRefusedClinicalBadge: string;
+    refusedClinicalTitle: string;
+    refusedClinicalBody: string;
+    statusRefusedPatientDataBadge: string;
+    refusedPatientDataClientTitle: string;
+    refusedPatientDataServerTitle: string;
+    refusedPatientDataBody: string;
+    refusedPatientDataRulesLabel: string;
+    statusNoVerifiedSourceBadge: string;
+    noVerifiedSourceTitle: string;
+    noVerifiedSourceBody: string;
+    statusRateLimitedBadge: string;
+    rateLimitedTitle: string;
+    rateLimitedBody: string;
+    authRequiredError: string;
+    genericError: string;
+    patientDataRules: {
+      ALGERIAN_NIN_18_DIGITS: string;
+      SOCIAL_SECURITY_OR_LONG_ID: string;
+      EXPLICIT_PATIENT_IDENTITY_MARKER_FR: string;
+      EXPLICIT_PATIENT_IDENTITY_MARKER_AR: string;
+      PHONE_NUMBER: string;
+      EMAIL_ADDRESS: string;
+      PATIENT_BIRTHDATE_CONTEXT_COMBINATION: string;
+      PATIENT_DATA_DETECTED: string;
+      SERVER_PATIENT_DATA_DETECTED: string;
+    };
   };
   assessments: {
     title: string;

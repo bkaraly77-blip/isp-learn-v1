@@ -144,6 +144,7 @@ export const ar: TranslationDictionary = {
     linkedAssessmentsTitle: 'التقييمات التكوينية المرتبطة',
     openAssessment: 'بدء التقييم التكويني',
     externalReferenceLabel: 'الاطلاع على المرجع',
+    askAiAboutResource: 'طرح سؤال وثائقي (المساعد الذكي)',
   },
   library: {
     title: 'المكتبة',
@@ -318,9 +319,78 @@ export const ar: TranslationDictionary = {
   },
   aiAssistant: {
     title: 'المساعد الذكي',
-    intro: 'مرافق بيداغوجي يعتمد على المحتويات المعتمدة في المنصة.',
+    intro: 'مرافق بيداغوجي ووثائقي يعتمد حصرياً على المحتويات المعتمدة والمنشورة (PUBLISHED) في المنصة.',
     connectedDescription:
       'يتطلب المساعد الذكي الاتصال بالخدمة المخصصة المقررة في المرحلة 2. وفق قواعد الحوكمة، لا يقوم الذكاء الاصطناعي أبداً باعتماد أو نشر أي محتوى علمي أو بيداغوجي بمفرده.',
+    privacyReminderTitle: 'حماية صارمة للبيانات (D-18 / BR-15)',
+    privacyReminderBody:
+      'يُمنع إدخال أي بيانات حقيقية للمرضى: لا الاسم، ولا رقم التعريف الوطني NIN، ولا رقم الضمان الاجتماعي CNAS/CASNOS/NSS، ولا الهاتف، ولا البريد الإلكتروني، ولا تاريخ الميلاد المقترن برقم سرير أو مصلحة.',
+    volatileHistoryNotice:
+      'الخصوصية: يبقى سجل المحادثة مؤقتاً في الذاكرة الحية لهذه الجلسة فقط ولا يُحفظ محلياً بشكل افتراضي.',
+    clearHistoryButton: 'مسح المحادثة',
+    historyClearedStatus: 'تم مسح سجل الجلسة من الذاكرة.',
+    connectedBadge: 'المساعد الوثائقي RAG متصل',
+    offlineBadge: 'دون اتصال — المساعد الذكي غير متاح',
+    offlineTitle: 'المساعد الذكي غير متاح دون اتصال',
+    offlineDescription:
+      'يلزم اتصال بالشبكة للاستعلام عن الرصيد الوثائقي البعيد. يمكنك استخدام البحث المحلي الشامل أو مكتبتك دون اتصال فوراً.',
+    fallbackSearchAction: 'البحث المحلي (M15)',
+    fallbackLibraryAction: 'فتح المكتبة (M05)',
+    contextResourceLabel: 'سياق القراءة النشط:',
+    clearContextAction: 'إزالة السياق',
+    questionLabel: 'سؤالك الوثائقي أو البيداغوجي (مجهول الهوية)',
+    questionPlaceholder:
+      'مثال: ما هي المراحل الأساسية لنظافة اليدين في المرجع المنشور؟',
+    submitButton: 'استعلام الرصيد المعتمد',
+    submittingButton: 'جارٍ البحث الوثائقي…',
+    offlineFormDisabledHint:
+      'تم تعطيل الإرسال دون اتصال. يتوفر الانتقال الفوري أعلاه إلى البحث المحلي والمكتبة.',
+    emptyExchangeHint:
+      'اطرح سؤالاً بيداغوجياً حول الموارد المعتمدة. كل إجابة معتمدة تحيلك مباشرة إلى مصادرها الرسمية.',
+    exchangeListLabel: 'محادثات الجلسة الحالية',
+    yourQuestionLabel: 'سؤالك',
+    assistantResponseLabel: 'الإجابة الوثائقية',
+    redactedQuestionLabel:
+      'تم حظر السؤال وإخفاؤه (D-18 / BR-15): لا يتم حفظ أو إعادة عرض أي بيانات قد تحدد هوية مريض.',
+    answerNonClinicalNote:
+      'تذكير D-02: إجابة وثائقية وبيداغوجية حصرياً، دون أي رأي سريري أو وصفة طبية.',
+    citationsTitle: 'المصادر المعتمدة (PUBLISHED) المستشهد بها',
+    openCitationAction: 'فتح في القارئ',
+    citationVersionPrefix: 'إصدار ',
+    statusAnsweredBadge: 'إجابة موثقة بالمصادر',
+    statusRefusedClinicalBadge: 'خارج النطاق السريري (D-02)',
+    refusedClinicalTitle: 'رفض الطلب السريري أو العلاجي (D-02)',
+    refusedClinicalBody:
+      'منصة ISP-Learn مخصصة للتكوين المستمر ولا تقدم أي تشخيص أو وصفة طبية أو حساب جرعة فردية لمريض. يُرجى الرجوع إلى البروتوكولات المؤسسية لمصلحتك والطبيب المرجعي، أو تصفح مواردنا البيداغوجية المحلية.',
+    statusRefusedPatientDataBadge: 'محظور — بيانات مريض (D-18 / BR-15)',
+    refusedPatientDataClientTitle: 'تم الحظر على المتصفح قبل أي طلب شبكي',
+    refusedPatientDataServerTitle: 'تم رفض الطلب من مرشح الخادم (HTTP 422)',
+    refusedPatientDataBody:
+      'تم رصد معرف أو سياق محتمل لمريض. لم يتم حفظ الطلب أو تسجيله. أعد صياغة سؤالك بشكل عام ومجهول الهوية.',
+    refusedPatientDataRulesLabel: 'السبب التقني المرصود:',
+    statusNoVerifiedSourceBadge: 'لا يوجد مصدر منشور موثق',
+    noVerifiedSourceTitle: 'لا يوجد مصدر منشور موثق للإجابة',
+    noVerifiedSourceBody:
+      'لم يبلغ أي مقطع من الرصيد المنشور PUBLISHED مستوى الدليل الوثائقي المطلوب. لا يختلق المساعد الذكي إجابات دون مصدر موثق.',
+    statusRateLimitedBadge: 'تم بلوغ حد الطلبات',
+    rateLimitedTitle: 'تم بلوغ الحصة المؤقتة',
+    rateLimitedBody:
+      'لقد بلغت الحد المؤقت للاستعلامات. حاول لاحقاً أو استخدم البحث المحلي دون اتصال.',
+    authRequiredError:
+      'يلزم تسجيل الدخول أو انتهت الجلسة (401/403) للاستعلام عن الخدمة البعيدة.',
+    genericError: 'تعذّر الحصول على إجابة من المساعد الذكي حالياً.',
+    patientDataRules: {
+      ALGERIAN_NIN_18_DIGITS: 'رقم التعريف الوطني (NIN من 18 رقماً)',
+      SOCIAL_SECURITY_OR_LONG_ID: 'رقم الضمان الاجتماعي CNAS / CASNOS / NSS أو معرف طويل',
+      EXPLICIT_PATIENT_IDENTITY_MARKER_FR: 'علامة صريحة لهوية أو ملف مريض',
+      EXPLICIT_PATIENT_IDENTITY_MARKER_AR: 'عبارة صريحة تشير إلى هوية أو ملف مريض',
+      PHONE_NUMBER: 'رقم هاتف',
+      EMAIL_ADDRESS: 'عنوان بريد إلكتروني',
+      PATIENT_BIRTHDATE_CONTEXT_COMBINATION:
+        'اقتران تاريخ ميلاد كامل بسياق مريض أو سرير أو مصلحة',
+      PATIENT_DATA_DETECTED: 'تم رصد بيانات قد تحدد هوية مريض',
+      SERVER_PATIENT_DATA_DETECTED: 'تم رصد معرف مريض عبر حاجز الخادم (422)',
+    },
   },
   assessments: {
     title: 'التقييمات التكوينية',

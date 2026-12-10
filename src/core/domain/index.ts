@@ -9,3 +9,4 @@ export * from './search';
 export * from './rbac-audit';
 export * from './sync';
 export * from './scientific-watch';
+export * from './ai-assistant';

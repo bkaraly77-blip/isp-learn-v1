@@ -1,9 +1,14 @@
 import { createContext, useContext } from 'react';
-import type { LocalApplicationService, ScientificWatchService } from '../core/application';
+import type {
+  AiAssistantService,
+  LocalApplicationService,
+  ScientificWatchService,
+} from '../core/application';
 
 export interface AppServicesContextValue {
   service: LocalApplicationService;
   watchService: ScientificWatchService;
+  aiService: AiAssistantService;
   revision: number;
   notifyDataChanged: () => void;
 }

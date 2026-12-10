@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Bookmark,
+  Bot,
   CheckCircle2,
   ClipboardCheck,
   ExternalLink,
@@ -39,7 +40,7 @@ function isSafeHttpUrl(rawUrl: string | undefined): rawUrl is string {
 
 export function ContentReaderPage() {
   const { t, i18n } = useTranslation();
-  const { params, navigate, openAssessment } = useRouter();
+  const { params, navigate, openAssessment, openAiAssistant } = useRouter();
   const { service, revision, notifyDataChanged } = useAppServices();
 
   const [data, setData] = useState<ResourceReaderData | null>(null);
@@ -51,6 +52,7 @@ export function ContentReaderPage() {
 
   const resourceId = params.resourceId ?? '';
   const learningPathId = params.learningPathId;
+  const targetSectionId = params.sectionId;
 
   useEffect(() => {
     let active = true;
@@ -85,6 +87,21 @@ export function ContentReaderPage() {
       active = false;
     };
   }, [service, resourceId, learningPathId, revision, t]);
+
+  useEffect(() => {
+    if (!targetSectionId || !data || typeof document === 'undefined') {
+      return;
+    }
+    const element = document.getElementById(`section-${targetSectionId}`);
+    if (!element || typeof element.scrollIntoView !== 'function') {
+      return;
+    }
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    element.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
+  }, [targetSectionId, data]);
 
   async function handleProgressAction(action: 'START' | 'COMPLETE' | 'RESET') {
     if (!data) {
@@ -328,6 +345,15 @@ export function ContentReaderPage() {
             <span>
               {isFavorite ? t('reader.removeFavorite') : t('reader.addFavorite')}
             </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openAiAssistant(data.resource.id)}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+          >
+            <Bot className="h-4 w-4 shrink-0 text-[var(--brand-text)]" aria-hidden={true} />
+            <span>{t('reader.askAiAboutResource')}</span>
           </button>
         </div>
       </Card>
