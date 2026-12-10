@@ -244,9 +244,48 @@ export const fr = {
   },
   scientificWatch: {
     title: 'Veille scientifique',
-    intro: 'Synthèses documentaires et actualités des bonnes pratiques en soins infirmiers.',
+    intro: 'Synthèses documentaires validées et actualités des bonnes pratiques en soins infirmiers.',
     connectedDescription:
       'La veille scientifique synchronisée relève du Jalon 2 (version connectée). Aucun flux distant n’est actif dans cette version locale autonome.',
+    emptyLocalTitle: 'Aucune fiche de veille en cache local',
+    emptyLocalDescription:
+      'Votre cache local IndexedDB (watch_items_cache) est vide et aucun serveur distant n’est configuré sur cet appareil. Aucune donnée de démonstration fictive n’est affichée.',
+    emptyOfflineBadge: 'Hors ligne — Cache vide',
+    emptyOfflineTitle: 'Aucune veille téléchargée pour l’usage hors ligne',
+    emptyOfflineDescription:
+      'Une première connexion réseau avec un serveur configuré est nécessaire pour télécharger les synthèses de veille scientifique validées dans votre cache local.',
+    connectedReadyBadge: 'Serveur de veille connecté',
+    emptyRemoteTitle: 'Aucune synthèse de veille publiée pour le moment',
+    emptyRemoteDescription:
+      'Le cache local est vide. Utilisez le bouton d’actualisation ci-dessous pour récupérer les fiches de veille scientifique validées (statut PUBLISHED uniquement).',
+    offlineCacheBadge: 'Cache hors-ligne actif',
+    offlineCacheNotice:
+      'Vous consultez actuellement le cache local stocké sur cet appareil. Les filtres restent 100 % fonctionnels sans connexion.',
+    lastUpdatedLabel: 'Dernière mise à jour :',
+    neverSynced: 'Jamais synchronisée',
+    refreshButton: 'Actualiser',
+    refreshingButton: 'Actualisation…',
+    refreshSuccess: 'Cache local de veille mis à jour depuis les publications validées.',
+    refreshUpToDate: 'La veille scientifique locale est déjà à jour.',
+    refreshOfflineNotice:
+      'Appareil hors ligne : impossible de contacter le serveur. Le cache local reste disponible.',
+    genericLoadError: 'Impossible de lire le cache local de veille scientifique.',
+    genericRefreshError: 'Impossible d’actualiser la veille scientifique depuis le serveur.',
+    searchLabel: 'Filtrer la veille en cache',
+    searchPlaceholder: 'Rechercher par mot-clé ou source…',
+    noSearchHistoryNotice: 'Filtrage local instantané sur le cache : aucun historique conservé.',
+    domainFilterLabel: 'Filtrer par thématique',
+    allDomains: 'Toutes les thématiques',
+    sourceFilterLabel: 'Filtrer par source',
+    allSources: 'Toutes les sources',
+    resultsCount: 'fiche(s) publiée(s)',
+    noFilterResults: 'Aucune fiche de veille en cache ne correspond à ces filtres.',
+    listSectionTitle: 'Synthèses validées en cache local',
+    sourceLabel: 'Source',
+    publishedOnLabel: 'Publié le',
+    openSourceLink: 'Consulter la source externe',
+    externalLinkNotice: 'Lien externe hors application ISP-Learn (HTTPS vérifié).',
+    externalLinkOfflineHint: 'Connexion Internet requise pour ouvrir la source externe.',
   },
   more: {
     title: 'Plus',
@@ -712,6 +751,40 @@ export type TranslationDictionary = {
     title: string;
     intro: string;
     connectedDescription: string;
+    emptyLocalTitle: string;
+    emptyLocalDescription: string;
+    emptyOfflineBadge: string;
+    emptyOfflineTitle: string;
+    emptyOfflineDescription: string;
+    connectedReadyBadge: string;
+    emptyRemoteTitle: string;
+    emptyRemoteDescription: string;
+    offlineCacheBadge: string;
+    offlineCacheNotice: string;
+    lastUpdatedLabel: string;
+    neverSynced: string;
+    refreshButton: string;
+    refreshingButton: string;
+    refreshSuccess: string;
+    refreshUpToDate: string;
+    refreshOfflineNotice: string;
+    genericLoadError: string;
+    genericRefreshError: string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    noSearchHistoryNotice: string;
+    domainFilterLabel: string;
+    allDomains: string;
+    sourceFilterLabel: string;
+    allSources: string;
+    resultsCount: string;
+    noFilterResults: string;
+    listSectionTitle: string;
+    sourceLabel: string;
+    publishedOnLabel: string;
+    openSourceLink: string;
+    externalLinkNotice: string;
+    externalLinkOfflineHint: string;
   };
   more: {
     title: string;

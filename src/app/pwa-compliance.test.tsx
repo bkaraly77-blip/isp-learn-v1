@@ -142,7 +142,7 @@ describe('ISP-Learn Phase 5 — PWA prompt de mise à jour, indicateur hors-lign
     expect(
       screen.getByRole('heading', { level: 1, name: 'Veille scientifique' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Disponible en version connectée')).toBeInTheDocument();
+    expect(await screen.findByText('Aucune fiche de veille en cache local')).toBeInTheDocument();
 
     await act(async () => {
       await changeAppLanguage('ar');

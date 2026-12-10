@@ -4,6 +4,7 @@ export * from './schemas';
 export * from './json-backup-serializer';
 export * from './dexie-repositories';
 export * from './dexie-sync-repositories';
+export * from './dexie-watch-repository';
 export * from './sync-lock';
 export * from './pwa-service-worker';
 export * from './remote';

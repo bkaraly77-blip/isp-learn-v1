@@ -256,7 +256,35 @@ export const watchItemCacheSchema = z.strictObject({
   publishedAt: isoDateTimeSchema,
   domainIds: z.array(nonEmptyStringSchema),
   status: editorialStatusSchema,
+  reviewedAt: isoDateTimeSchema.optional(),
+  nonClinicalDisclaimer: z.literal(true).optional(),
+  containsRealPatientData: z.literal(false).optional(),
   cachedAt: isoDateTimeSchema,
+});
+
+export const remoteWatchRowSchema = z.object({
+  id: nonEmptyStringSchema,
+  title_fr: nonEmptyStringSchema,
+  title_ar: nonEmptyStringSchema.nullable().optional(),
+  summary_fr: nonEmptyStringSchema,
+  summary_ar: nonEmptyStringSchema.nullable().optional(),
+  source_name: nonEmptyStringSchema,
+  source_url: z.url().refine((value) => value.trim().toLowerCase().startsWith('https://'), {
+    message: 'L’URL source distante doit utiliser HTTPS.',
+  }),
+  published_at: isoDateTimeSchema,
+  domain_ids: z.array(nonEmptyStringSchema).default([]),
+  status: editorialStatusSchema,
+  reviewed_at: isoDateTimeSchema.nullable().optional(),
+  non_clinical_disclaimer: z.literal(true),
+  contains_real_patient_data: z.literal(false),
+  updated_at: isoDateTimeSchema.optional(),
+});
+
+export const remoteWithdrawnWatchRowSchema = z.object({
+  id: nonEmptyStringSchema,
+  status: z.enum(['SUSPENDED', 'ARCHIVED']),
+  updated_at: isoDateTimeSchema,
 });
 
 export const syncOutboxMetaRecordV1Schema = z.strictObject({

@@ -6,7 +6,9 @@ import type {
   LocalApplicationService,
   OutboxSyncService,
   PwaUpdateAdapter,
+  ScientificWatchService,
   SyncTransportPort,
+  WatchRemotePort,
 } from '../core/application';
 import { AiAssistantPage } from '../modules/ai-assistant/AiAssistantPage';
 import { HomePage } from '../modules/home/HomePage';
@@ -97,6 +99,8 @@ interface AppProps {
   authAdapter?: AuthPort;
   syncTransport?: SyncTransportPort;
   syncService?: OutboxSyncService;
+  watchRemote?: WatchRemotePort;
+  watchService?: ScientificWatchService;
 }
 
 export function App({
@@ -105,10 +109,16 @@ export function App({
   authAdapter,
   syncTransport,
   syncService,
+  watchRemote,
+  watchService,
 }: AppProps = {}) {
   return (
     <AuthProvider adapter={authAdapter}>
-      <AppServicesProvider service={service}>
+      <AppServicesProvider
+        service={service}
+        watchRemote={watchRemote}
+        watchService={watchService}
+      >
         <SyncProvider transport={syncTransport} syncService={syncService}>
           <ThemeProvider>
             <PwaProvider adapter={pwaAdapter}>

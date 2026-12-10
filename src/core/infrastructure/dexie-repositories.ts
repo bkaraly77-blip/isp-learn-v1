@@ -10,6 +10,7 @@ import type {
   PersonalWorkspaceRepository,
   SyncStateRepository,
   UserPreferencesRepository,
+  WatchCacheRepository,
 } from '../application';
 import {
   IspLearnError,
@@ -40,6 +41,7 @@ import {
 } from '../domain';
 import type { IspLearnDatabase } from './database';
 import { DexieOutboxRepository, DexieSyncStateRepository } from './dexie-sync-repositories';
+import { DexieWatchCacheRepository } from './dexie-watch-repository';
 import { ZodBackupSerializer } from './json-backup-serializer';
 import {
   appMetadataRecordSchema,
@@ -845,6 +847,7 @@ export interface InfrastructureRepositories {
   serializer: BackupSerializer;
   outbox: OutboxRepository;
   syncState: SyncStateRepository;
+  watchCache: WatchCacheRepository;
 }
 
 export interface CreateDexieRepositoriesOptions {
@@ -865,5 +868,6 @@ export function createDexieRepositories(
     serializer: new ZodBackupSerializer(),
     outbox: new DexieOutboxRepository(db),
     syncState: new DexieSyncStateRepository(db),
+    watchCache: new DexieWatchCacheRepository(db),
   };
 }

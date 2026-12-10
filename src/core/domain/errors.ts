@@ -16,7 +16,9 @@ export type DomainErrorCode =
   | 'SYNC_TRANSPORT_ERROR'
   | 'SYNC_CONFLICT'
   | 'SYNC_LOCK_UNAVAILABLE'
-  | 'SYNC_NOT_CONFIGURED';
+  | 'SYNC_NOT_CONFIGURED'
+  | 'WATCH_NOT_CONFIGURED'
+  | 'WATCH_SYNC_ERROR';
 
 export interface IspLearnErrorOptions {
   details?: readonly string[];

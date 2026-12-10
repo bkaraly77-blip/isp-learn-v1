@@ -281,6 +281,9 @@ export interface WatchItemCache {
   publishedAt: IsoDateTimeString;
   domainIds: string[];
   status: EditorialStatus;
+  reviewedAt?: IsoDateTimeString;
+  nonClinicalDisclaimer?: true;
+  containsRealPatientData?: false;
   cachedAt: IsoDateTimeString;
 }
 

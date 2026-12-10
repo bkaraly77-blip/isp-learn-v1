@@ -8,11 +8,13 @@ import {
   IspLearnError,
   SYNCED_MAX_ARCHIVED,
   SYNCED_RETENTION_DAYS,
+  assertSafeWatchCacheItem,
   compareOutboxRecordsCausalOrder,
   computeLearningPathProgress,
   computeResourceProgress,
   createNoteConflictCopy,
   isVisibleToLearners,
+  isWatchItemCacheable,
   resolveFavoriteOrPlanConflict,
   resolveReadingPositionConflict,
   resolveUserPreferencesConflict,
@@ -479,9 +481,10 @@ export class DexieSyncStateRepository implements SyncStateRepository {
                 'VALIDATION_ERROR',
                 'Élément de veille distant invalide.',
               );
-              if (watchItem.status === 'SUSPENDED') {
+              if (!isWatchItemCacheable(watchItem.status)) {
                 suspendedWatchIds.add(watchItem.id);
               } else {
+                assertSafeWatchCacheItem(watchItem);
                 await this.db.watch_items_cache.put(watchItem);
                 upsertedCatalogCount += 1;
               }

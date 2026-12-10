@@ -241,6 +241,22 @@ export function validateEditorialTransition(
     return fail(from, to, 'SELF_TRANSITION', 'La transition vers le même statut est interdite.');
   }
 
+  if (
+    actorType === 'N8N_AUTOMATION' &&
+    (to === 'READY_FOR_PUBLICATION' ||
+      to === 'PUBLISHED' ||
+      to === 'UPDATE_NEEDED' ||
+      to === 'SUSPENDED' ||
+      to === 'ARCHIVED')
+  ) {
+    return fail(
+      from,
+      to,
+      'NON_HUMAN_ACTOR_FORBIDDEN',
+      'BR-11 : L’automatisation n8n est strictement bornée à DRAFT ou IN_REVIEW et ne peut jamais publier ni valider.',
+    );
+  }
+
   switch (from) {
     case 'DRAFT': {
       if (to === 'IN_REVIEW') {

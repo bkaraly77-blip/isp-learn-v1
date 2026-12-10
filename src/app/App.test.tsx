@@ -46,7 +46,7 @@ describe('ISP-Learn Phase 1 — Navigation, accessibilité et états honnêtes J
     expect(expandButton).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('affiche les états honnêtes Jalon 1 sur Veille scientifique et Assistant IA (via Plus)', () => {
+  it('affiche les états honnêtes sur Veille scientifique (cache vide) et Assistant IA (via Plus)', async () => {
     render(<App />);
 
     const mobileNav = screen.getByRole('navigation', { name: 'Navigation mobile' });
@@ -56,7 +56,7 @@ describe('ISP-Learn Phase 1 — Navigation, accessibilité et états honnêtes J
     expect(
       screen.getByRole('heading', { level: 1, name: 'Veille scientifique' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Disponible en version connectée')).toBeInTheDocument();
+    expect(await screen.findByText('Aucune fiche de veille en cache local')).toBeInTheDocument();
 
     fireEvent.click(within(mobileNav).getByRole('link', { name: 'Plus' }));
     expect(screen.getByRole('heading', { level: 1, name: 'Plus' })).toBeInTheDocument();

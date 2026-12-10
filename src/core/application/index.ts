@@ -5,6 +5,8 @@ export * from './pwa-port';
 export * from './auth-port';
 export * from './sync-port';
 export * from './outbox-sync-engine';
+export * from './watch-port';
+export * from './scientific-watch-service';
 export {
   ASSESSMENT_FORMATS,
   AUDIT_ACTIONS,
@@ -18,9 +20,13 @@ export {
   canAssignRole,
   canReadAuditLogs,
   canSubmitValidationTrack,
+  extractWatchSourceNames,
+  filterWatchItems,
   hasPermission,
   isIspRole,
   isSyncablePushStore,
+  isVerifiableWatchSourceUrl,
+  isWatchItemCacheable,
   validateAuditLogEntry,
 } from '../domain';
 export type {
@@ -46,5 +52,7 @@ export type {
   SyncStatusSnapshot,
   SyncUiMode,
   SyncablePushStore,
+  WatchFilterCriteria,
+  WatchItemCache,
   WeeklyPlanStatus,
 } from '../domain';
