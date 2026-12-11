@@ -44,5 +44,17 @@ export function createLocalNoopEditorialAdapter(): EditorialWorkflowPort {
     async createNewVersionFromPublished() {
       return notConfiguredResult();
     },
+
+    async listAssessmentsForResource() {
+      return notConfiguredResult();
+    },
+
+    async updateAssessment() {
+      return notConfiguredResult();
+    },
+
+    async transitionAssessmentStatus() {
+      return notConfiguredResult();
+    },
   };
 }

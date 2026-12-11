@@ -712,6 +712,30 @@ export const fr = {
     mediaUploadedStatus: 'Média P1 téléversé et journalisé (BR-16).',
     mediaDeletedStatus: 'Média P1 supprimé.',
     mediaSignedUrlReady: 'URL signée temporaire générée :',
+    linkedAssessmentsSectionTitle: 'Évaluation QCM liée',
+    linkedAssessmentsEmpty: 'Aucune évaluation QCM n’est liée à cette ressource.',
+    linkedAssessmentFormativeHint:
+      'Évaluation strictement formative et non certifiante (BR-13).',
+    assessmentPassingScoreLabel: 'Seuil repère',
+    assessmentQuestionsCountLabel: 'questions',
+    assessmentPreviewFrLabel: 'Aperçu FR',
+    assessmentPreviewArLabel: 'Aperçu AR',
+    assessmentCorrectOptionBadge: 'Bonne réponse',
+    assessmentRationaleLabel: 'Justification',
+    assessmentSubmitReviewButton: 'Soumettre le QCM en relecture (IN_REVIEW)',
+    assessmentPublishButton: 'Publier le QCM (PUBLISHED)',
+    assessmentSuspendButton: 'Suspendre le QCM (SUSPENDED)',
+    assessmentEditButton: 'Modifier les métadonnées du QCM',
+    assessmentCancelEditButton: 'Annuler',
+    assessmentSaveButton: 'Enregistrer le QCM',
+    assessmentTitleFrLabel: 'Titre du QCM (FR)',
+    assessmentTitleArLabel: 'Titre du QCM (AR, facultatif)',
+    assessmentInstructionsFrLabel: 'Consignes (FR)',
+    assessmentInstructionsArLabel: 'Consignes (AR, facultatif)',
+    assessmentPassingScoreInputLabel: 'Seuil repère (%)',
+    assessmentVersionLabel: 'Version du QCM',
+    assessmentStatusUpdated: 'Statut de l’évaluation QCM mis à jour.',
+    assessmentUpdatedStatus: 'Évaluation QCM enregistrée sur le serveur.',
     genericError: 'Une erreur est survenue dans l’espace éditorial.',
   },
   admin: {
@@ -1417,6 +1441,29 @@ export type TranslationDictionary = {
     mediaUploadedStatus: string;
     mediaDeletedStatus: string;
     mediaSignedUrlReady: string;
+    linkedAssessmentsSectionTitle: string;
+    linkedAssessmentsEmpty: string;
+    linkedAssessmentFormativeHint: string;
+    assessmentPassingScoreLabel: string;
+    assessmentQuestionsCountLabel: string;
+    assessmentPreviewFrLabel: string;
+    assessmentPreviewArLabel: string;
+    assessmentCorrectOptionBadge: string;
+    assessmentRationaleLabel: string;
+    assessmentSubmitReviewButton: string;
+    assessmentPublishButton: string;
+    assessmentSuspendButton: string;
+    assessmentEditButton: string;
+    assessmentCancelEditButton: string;
+    assessmentSaveButton: string;
+    assessmentTitleFrLabel: string;
+    assessmentTitleArLabel: string;
+    assessmentInstructionsFrLabel: string;
+    assessmentInstructionsArLabel: string;
+    assessmentPassingScoreInputLabel: string;
+    assessmentVersionLabel: string;
+    assessmentStatusUpdated: string;
+    assessmentUpdatedStatus: string;
     genericError: string;
   };
   admin: {

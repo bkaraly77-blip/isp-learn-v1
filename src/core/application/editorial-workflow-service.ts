@@ -1,5 +1,7 @@
 import {
+  assertCanEditEditorialAssessment,
   assertCanEditEditorialResource,
+  assertCanTransitionEditorialAssessment,
   canAccessEditorialWorkspace,
   canManageEditorialMedia,
   canModifyPublishedVersionInPlace,
@@ -8,10 +10,14 @@ import {
   isAllowedEditorialMediaMimeType,
   resolveReviewRejection,
   suggestNextEditorialVersion,
+  validateEditorialAssessmentInput,
+  validateEditorialAssessmentTransition,
   validateEditorialDraftInput,
   validateEditorialMediaUpload,
   validateEditorialTransition,
   validateReviewSubmission,
+  type EditorialAssessmentRecord,
+  type EditorialAssessmentUpdateInput,
   type EditorialDraftInput,
   type EditorialMediaAsset,
   type EditorialResourceRecord,
@@ -60,6 +66,11 @@ export interface TransitionStatusCommand {
   reason?: string;
   noErrorVerified?: boolean;
   substantialModification?: boolean;
+}
+
+export interface TransitionAssessmentStatusCommand {
+  assessment: EditorialAssessmentRecord;
+  toStatus: EditorialStatus;
 }
 
 export interface UploadMediaCommand {
@@ -111,6 +122,19 @@ export interface EditorialWorkflowService {
     sourceResource: EditorialResourceRecord,
     requestedVersion?: string,
   ): Promise<EditorialPortResult<EditorialResourceRecord>>;
+  listAssessmentsForResource(
+    actor: EditorialActorContext,
+    resourceId: string,
+  ): Promise<EditorialPortResult<EditorialAssessmentRecord[]>>;
+  updateAssessment(
+    actor: EditorialActorContext,
+    assessment: EditorialAssessmentRecord,
+    input: EditorialAssessmentUpdateInput,
+  ): Promise<EditorialPortResult<EditorialAssessmentRecord>>;
+  transitionAssessmentStatus(
+    actor: EditorialActorContext,
+    command: TransitionAssessmentStatusCommand,
+  ): Promise<EditorialPortResult<EditorialAssessmentRecord>>;
   listMediaAssets(
     actor: EditorialActorContext,
     resourceId: string,
@@ -550,6 +574,120 @@ export function createEditorialWorkflowService(
         sourceResourceId: sourceResource.id,
         newVersion: nextVersion,
         authorUserId: actor.userId,
+      });
+    },
+
+    async listAssessmentsForResource(actor, resourceId) {
+      const guard = ensureEditorialPreconditions<EditorialAssessmentRecord[]>(actor);
+      if (guard) {
+        return guard;
+      }
+      if (resourceId.trim().length === 0) {
+        return {
+          kind: 'ERROR',
+          code: 'VALIDATION_ERROR',
+          message: 'L’identifiant de la ressource éditoriale est obligatoire.',
+        };
+      }
+      return deps.editorialPort.listAssessmentsForResource(resourceId);
+    },
+
+    async updateAssessment(actor, assessment, input) {
+      const guard = ensureEditorialPreconditions<EditorialAssessmentRecord>(actor);
+      if (guard) {
+        return guard;
+      }
+
+      const editCheck = assertCanEditEditorialAssessment(assessment, actor.roles);
+      if (!editCheck.allowed) {
+        return editCheck.code === 'UNAUTHORIZED_ROLE'
+          ? { kind: 'FORBIDDEN', message: editCheck.message }
+          : { kind: 'ERROR', code: editCheck.code, message: editCheck.message };
+      }
+
+      const validation = validateEditorialAssessmentInput(input);
+      if (!validation.valid) {
+        return {
+          kind: 'ERROR',
+          code:
+            validation.patientDataRuleCodes.length > 0
+              ? 'PATIENT_DATA_DETECTED'
+              : 'VALIDATION_ERROR',
+          message: validation.errors.join(' '),
+        };
+      }
+
+      return deps.editorialPort.updateAssessment({
+        ...input,
+        assessmentId: assessment.id,
+      });
+    },
+
+    async transitionAssessmentStatus(actor, command) {
+      const guard = ensureEditorialPreconditions<EditorialAssessmentRecord>(actor);
+      if (guard) {
+        return guard;
+      }
+
+      const roleCheck = assertCanTransitionEditorialAssessment(
+        command.assessment.status,
+        command.toStatus,
+        actor.roles,
+      );
+      if (!roleCheck.allowed) {
+        return {
+          kind: 'FORBIDDEN',
+          message: roleCheck.message,
+        };
+      }
+
+      const transition = validateEditorialAssessmentTransition(
+        command.assessment.status,
+        command.toStatus,
+      );
+      if (!transition.ok) {
+        return {
+          kind: 'ERROR',
+          code: transition.code,
+          message: transition.message,
+        };
+      }
+
+      if (command.toStatus === 'IN_REVIEW' || command.toStatus === 'PUBLISHED') {
+        const validation = validateEditorialAssessmentInput({
+          format: command.assessment.format,
+          titleFr: command.assessment.titleFr,
+          ...(command.assessment.titleAr ? { titleAr: command.assessment.titleAr } : {}),
+          instructionsFr: command.assessment.instructionsFr,
+          ...(command.assessment.instructionsAr
+            ? { instructionsAr: command.assessment.instructionsAr }
+            : {}),
+          passingScorePercent: command.assessment.passingScorePercent,
+          questions: command.assessment.questions,
+          version: command.assessment.version,
+        });
+        if (!validation.valid) {
+          return {
+            kind: 'ERROR',
+            code:
+              validation.patientDataRuleCodes.length > 0
+                ? 'PATIENT_DATA_DETECTED'
+                : 'VALIDATION_ERROR',
+            message: validation.errors.join(' '),
+          };
+        }
+        if (command.assessment.questions.length === 0) {
+          return {
+            kind: 'ERROR',
+            code: 'VALIDATION_ERROR',
+            message: 'Une évaluation QCM doit contenir au moins une question avant soumission ou publication.',
+          };
+        }
+      }
+
+      return deps.editorialPort.transitionAssessmentStatus({
+        assessmentId: command.assessment.id,
+        toStatus: command.toStatus,
       });
     },
 

@@ -2,20 +2,26 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type {
   CreateEditorialDraftInput,
   CreateNewEditorialVersionInput,
+  EditorialAssessmentStatusTransitionInput,
   EditorialPortResult,
   EditorialStatusTransitionInput,
   EditorialWorkflowPort,
   SubmitValidationReviewInput,
+  UpdateEditorialAssessmentInput,
   UpdateEditorialDraftInput,
 } from '../../application';
 import {
   IspLearnError,
+  type AssessmentQuestion,
+  type EditorialAssessmentRecord,
   type EditorialResourceRecord,
   type ValidationReview,
 } from '../../domain';
 import {
+  editorialAssessmentRecordSchema,
   editorialResourceRecordSchema,
   parseOrThrow,
+  remoteEditorialAssessmentRowSchema,
   validationReviewSchema,
 } from '../schemas';
 
@@ -79,6 +85,28 @@ export interface EditorialSupabaseClientLike {
   ): Promise<{ row: unknown; error?: SupabaseEditorialDbError }>;
   fetchResourceById(
     resourceId: string,
+  ): Promise<{ row: unknown; error?: SupabaseEditorialDbError }>;
+  listAssessmentsForResource(
+    resourceId: string,
+  ): Promise<{ rows: unknown[]; error?: SupabaseEditorialDbError }>;
+  updateAssessment(
+    assessmentId: string,
+    payload: {
+      format: string;
+      title_fr: string;
+      title_ar: string | null;
+      instructions_fr: string;
+      instructions_ar: string | null;
+      passing_score_percent: number;
+      questions: AssessmentQuestion[];
+      version: string;
+    },
+  ): Promise<{ row: unknown; error?: SupabaseEditorialDbError }>;
+  transitionAssessmentStatus(
+    assessmentId: string,
+    payload: {
+      status: string;
+    },
   ): Promise<{ row: unknown; error?: SupabaseEditorialDbError }>;
 }
 
@@ -159,6 +187,40 @@ function mapRawReviewRow(raw: unknown): ValidationReview {
   );
 }
 
+function mapRawEditorialAssessmentRow(raw: unknown): EditorialAssessmentRecord {
+  const parsedRow = parseOrThrow(
+    remoteEditorialAssessmentRowSchema,
+    raw,
+    'VALIDATION_ERROR',
+    'Évaluation éditoriale distante invalide.',
+  );
+
+  const trimmedTitleAr = parsedRow.title_ar?.trim();
+  const trimmedInstructionsAr = parsedRow.instructions_ar?.trim();
+  const trimmedVersion = parsedRow.version?.trim();
+
+  return parseOrThrow(
+    editorialAssessmentRecordSchema,
+    {
+      id: parsedRow.id,
+      ...(parsedRow.resource_id ? { resourceId: parsedRow.resource_id } : {}),
+      ...(parsedRow.learning_path_id ? { learningPathId: parsedRow.learning_path_id } : {}),
+      format: parsedRow.format,
+      titleFr: parsedRow.title_fr,
+      ...(trimmedTitleAr ? { titleAr: trimmedTitleAr } : {}),
+      instructionsFr: parsedRow.instructions_fr,
+      ...(trimmedInstructionsAr ? { instructionsAr: trimmedInstructionsAr } : {}),
+      passingScorePercent: parsedRow.passing_score_percent ?? 70,
+      questions: parsedRow.questions,
+      status: parsedRow.status,
+      version: trimmedVersion && trimmedVersion.length > 0 ? trimmedVersion : '1.0.0',
+      updatedAt: parsedRow.updated_at,
+    },
+    'VALIDATION_ERROR',
+    'Évaluation éditoriale distante invalide.',
+  );
+}
+
 function mapDbError<T>(error: SupabaseEditorialDbError): EditorialPortResult<T> {
   const code = error.code ?? '';
   const lowerMessage = error.message.toLowerCase();
@@ -188,6 +250,8 @@ function mapDbError<T>(error: SupabaseEditorialDbError): EditorialPortResult<T> 
 function wrapSupabaseEditorialClient(client: SupabaseClient): EditorialSupabaseClientLike {
   const selectColumns =
     'id, canonical_slug, version, kind, title_fr, title_ar, summary_fr, summary_ar, body_markdown_fr, body_markdown_ar, status, status_reason, author_user_id, non_clinical_disclaimer, contains_real_patient_data, published_at, created_at, updated_at';
+  const selectAssessmentColumns =
+    'id, resource_id, learning_path_id, format, title_fr, title_ar, instructions_fr, instructions_ar, passing_score_percent, questions, status, version, updated_at';
 
   return {
     async listResources() {
@@ -283,6 +347,47 @@ function wrapSupabaseEditorialClient(client: SupabaseClient): EditorialSupabaseC
         .from('editorial_resources')
         .select(selectColumns)
         .eq('id', resourceId)
+        .single();
+
+      if (error) {
+        return { row: null, error: { code: error.code, message: error.message } };
+      }
+      return { row: data };
+    },
+
+    async listAssessmentsForResource(resourceId) {
+      const { data, error } = await client
+        .from('editorial_assessments')
+        .select(selectAssessmentColumns)
+        .eq('resource_id', resourceId)
+        .order('updated_at', { ascending: false });
+
+      if (error) {
+        return { rows: [], error: { code: error.code, message: error.message } };
+      }
+      return { rows: Array.isArray(data) ? data : [] };
+    },
+
+    async updateAssessment(assessmentId, payload) {
+      const { data, error } = await client
+        .from('editorial_assessments')
+        .update(payload)
+        .eq('id', assessmentId)
+        .select(selectAssessmentColumns)
+        .single();
+
+      if (error) {
+        return { row: null, error: { code: error.code, message: error.message } };
+      }
+      return { row: data };
+    },
+
+    async transitionAssessmentStatus(assessmentId, payload) {
+      const { data, error } = await client
+        .from('editorial_assessments')
+        .update(payload)
+        .eq('id', assessmentId)
+        .select(selectAssessmentColumns)
         .single();
 
       if (error) {
@@ -500,6 +605,62 @@ export function createSupabaseEditorialAdapter(
           return mapDbError(error);
         }
         return { kind: 'OK', data: mapRawEditorialRow(row) };
+      } catch (error: unknown) {
+        return handleCaughtError(error);
+      }
+    },
+
+    async listAssessmentsForResource(resourceId) {
+      if (!isOnline()) {
+        return offlineResult();
+      }
+      try {
+        const { rows, error } = await getClient().listAssessmentsForResource(resourceId);
+        if (error) {
+          return mapDbError(error);
+        }
+        return { kind: 'OK', data: rows.map(mapRawEditorialAssessmentRow) };
+      } catch (error: unknown) {
+        return handleCaughtError(error);
+      }
+    },
+
+    async updateAssessment(input: UpdateEditorialAssessmentInput) {
+      if (!isOnline()) {
+        return offlineResult();
+      }
+      try {
+        const { row, error } = await getClient().updateAssessment(input.assessmentId, {
+          format: input.format,
+          title_fr: input.titleFr.trim(),
+          title_ar: input.titleAr?.trim() || null,
+          instructions_fr: input.instructionsFr.trim(),
+          instructions_ar: input.instructionsAr?.trim() || null,
+          passing_score_percent: Math.round(input.passingScorePercent),
+          questions: input.questions,
+          version: input.version.trim(),
+        });
+        if (error) {
+          return mapDbError(error);
+        }
+        return { kind: 'OK', data: mapRawEditorialAssessmentRow(row) };
+      } catch (error: unknown) {
+        return handleCaughtError(error);
+      }
+    },
+
+    async transitionAssessmentStatus(input: EditorialAssessmentStatusTransitionInput) {
+      if (!isOnline()) {
+        return offlineResult();
+      }
+      try {
+        const { row, error } = await getClient().transitionAssessmentStatus(input.assessmentId, {
+          status: input.toStatus,
+        });
+        if (error) {
+          return mapDbError(error);
+        }
+        return { kind: 'OK', data: mapRawEditorialAssessmentRow(row) };
       } catch (error: unknown) {
         return handleCaughtError(error);
       }

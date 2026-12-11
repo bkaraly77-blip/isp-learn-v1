@@ -164,6 +164,9 @@ describe('Phase 5 Adapters — LOCAL_NOOP vs REMOTE_SUPABASE, Médias P1 hors In
           },
         }),
         fetchResourceById: async () => ({ row: resourcesTable[0] }),
+        listAssessmentsForResource: async () => ({ rows: [] }),
+        updateAssessment: async () => ({ row: null }),
+        transitionAssessmentStatus: async () => ({ row: null }),
       }),
     });
 
@@ -368,5 +371,146 @@ describe('Phase 5 Adapters — LOCAL_NOOP vs REMOTE_SUPABASE, Médias P1 hors In
     const selfRevoke = await adminService.revokeRole(admin, 'admin-1', 'ADMINISTRATEUR');
     expect(selfRevoke).toMatchObject({ kind: 'ERROR', code: 'VALIDATION_ERROR' });
     expect(revokeRoleMock).not.toHaveBeenCalled();
+  });
+
+  it('gère les évaluations QCM liées (Zod, D-18/BR-15, transitions et RBAC)', async () => {
+    const noopEditorial = createLocalNoopEditorialAdapter();
+    await expect(noopEditorial.listAssessmentsForResource('res-1')).resolves.toMatchObject({
+      kind: 'NOT_CONFIGURED',
+    });
+
+    const assessmentRow = {
+      id: 'assess-1',
+      resource_id: 'res-1',
+      learning_path_id: null,
+      format: 'MCQ',
+      title_fr: 'Évaluation : Prévention des infections',
+      title_ar: 'تقييم: الوقاية من العدوى',
+      instructions_fr: 'Choisissez la bonne réponse.',
+      instructions_ar: 'اختر الإجابة الصحيحة.',
+      passing_score_percent: 70,
+      questions: [
+        {
+          id: 'q1',
+          prompt: {
+            fr: 'Méthode de référence ?',
+            ar: 'الطريقة المرجعية؟',
+          },
+          options: [
+            { id: 'opt-a', label: { fr: 'FHA', ar: 'الفرك بالكحول' } },
+            { id: 'opt-b', label: { fr: 'Aucune', ar: 'لا شيء' } },
+          ],
+          correctOptionIds: ['opt-a'],
+          rationale: {
+            fr: 'La FHA est la référence.',
+            ar: 'الفرك بالكحول هو المرجع.',
+          },
+        },
+      ],
+      status: 'DRAFT',
+      version: '1.0.0',
+      updated_at: NOW,
+    };
+
+    const updateAssessmentMock = vi.fn(async (_id, payload) => {
+      Object.assign(assessmentRow, payload, { updated_at: NOW });
+      return { row: { ...assessmentRow } };
+    });
+    const transitionAssessmentMock = vi.fn(async (_id, payload) => {
+      assessmentRow.status = payload.status;
+      return { row: { ...assessmentRow } };
+    });
+
+    const editorialAdapter = createSupabaseEditorialAdapter({
+      supabaseUrl: 'https://project.supabase.co',
+      supabaseAnonKey: 'anon-key',
+      isOnline: () => true,
+      clientFactory: () => ({
+        listResources: async () => ({ rows: [] }),
+        listReviews: async () => ({ rows: [] }),
+        insertDraft: async () => ({ row: null }),
+        updateDraft: async () => ({ row: null }),
+        insertReview: async () => ({ row: null }),
+        transitionStatus: async () => ({ row: null }),
+        fetchResourceById: async () => ({ row: null }),
+        listAssessmentsForResource: async () => ({ rows: [{ ...assessmentRow }] }),
+        updateAssessment: updateAssessmentMock,
+        transitionAssessmentStatus: transitionAssessmentMock,
+      }),
+    });
+
+    const service = createEditorialWorkflowService({
+      editorialPort: editorialAdapter,
+      mediaPort: createLocalNoopMediaAdapter(),
+      isOnline: () => true,
+      now: () => NOW,
+    });
+
+    const author = { userId: 'author-1', roles: ['AUTEUR'] as const };
+    const lead = { userId: 'lead-1', roles: ['RESPONSABLE_EDITORIAL'] as const };
+
+    const listRes = await service.listAssessmentsForResource(author, 'res-1');
+    expect(listRes.kind).toBe('OK');
+    if (listRes.kind !== 'OK') {
+      throw new Error('Expected OK');
+    }
+    expect(listRes.data).toHaveLength(1);
+    expect(listRes.data[0].titleAr).toBe('تقييم: الوقاية من العدوى');
+
+    // Blocage D-18 sur mise à jour du QCM
+    const blockedUpdate = await service.updateAssessment(author, listRes.data[0], {
+      format: 'MCQ',
+      titleFr: 'QCM patient@hopital.dz',
+      instructionsFr: 'Consignes.',
+      passingScorePercent: 70,
+      questions: listRes.data[0].questions,
+      version: '1.0.0',
+    });
+    expect(blockedUpdate).toMatchObject({ kind: 'ERROR', code: 'PATIENT_DATA_DETECTED' });
+    expect(updateAssessmentMock).not.toHaveBeenCalled();
+
+    // Mise à jour valide
+    const validUpdate = await service.updateAssessment(author, listRes.data[0], {
+      format: 'MCQ',
+      titleFr: 'Évaluation : Prévention des infections (v2)',
+      titleAr: 'تقييم: الوقاية من العدوى',
+      instructionsFr: 'Choisissez la bonne réponse.',
+      instructionsAr: 'اختر الإجابة الصحيحة.',
+      passingScorePercent: 75,
+      questions: listRes.data[0].questions,
+      version: '1.0.1',
+    });
+    expect(validUpdate.kind).toBe('OK');
+    expect(updateAssessmentMock).toHaveBeenCalledTimes(1);
+
+    // AUTEUR peut soumettre DRAFT -> IN_REVIEW mais ne peut pas publier
+    const currentAfterUpdate = validUpdate.kind === 'OK' ? validUpdate.data : listRes.data[0];
+    const submitRes = await service.transitionAssessmentStatus(author, {
+      assessment: currentAfterUpdate,
+      toStatus: 'IN_REVIEW',
+    });
+    expect(submitRes.kind).toBe('OK');
+    expect(submitRes.kind === 'OK' ? submitRes.data.status : null).toBe('IN_REVIEW');
+
+    const authorPublishBlocked = await service.transitionAssessmentStatus(author, {
+      assessment: submitRes.kind === 'OK' ? submitRes.data : currentAfterUpdate,
+      toStatus: 'PUBLISHED',
+    });
+    expect(authorPublishBlocked.kind).toBe('FORBIDDEN');
+
+    // RESPONSABLE_EDITORIAL publie IN_REVIEW -> PUBLISHED puis suspend
+    const publishRes = await service.transitionAssessmentStatus(lead, {
+      assessment: submitRes.kind === 'OK' ? submitRes.data : currentAfterUpdate,
+      toStatus: 'PUBLISHED',
+    });
+    expect(publishRes.kind).toBe('OK');
+    expect(publishRes.kind === 'OK' ? publishRes.data.status : null).toBe('PUBLISHED');
+
+    const suspendRes = await service.transitionAssessmentStatus(lead, {
+      assessment: publishRes.kind === 'OK' ? publishRes.data : currentAfterUpdate,
+      toStatus: 'SUSPENDED',
+    });
+    expect(suspendRes.kind).toBe('OK');
+    expect(suspendRes.kind === 'OK' ? suspendRes.data.status : null).toBe('SUSPENDED');
   });
 });

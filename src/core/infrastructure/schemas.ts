@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   AI_RESPONSE_STATUSES,
   ALLOWED_EDITORIAL_MEDIA_MIME_TYPES,
+  ASSESSMENT_FORMATS,
   AUDIT_ACTIONS,
   AUDIT_ACTOR_TYPES,
   EDITORIAL_MEDIA_BUCKET,
@@ -348,6 +349,45 @@ export const validationReviewSchema = z.strictObject({
   reason: nonEmptyStringSchema.optional(),
   recommendedTargetStatus: z.enum(['REVISION_REQUIRED', 'ARCHIVED']).optional(),
   reviewedAt: isoDateTimeSchema,
+});
+
+export const assessmentFormatSchema = z.enum([
+  ASSESSMENT_FORMATS[0],
+  ASSESSMENT_FORMATS[1],
+  ASSESSMENT_FORMATS[2],
+  ASSESSMENT_FORMATS[3],
+]);
+
+export const editorialAssessmentRecordSchema = z.strictObject({
+  id: nonEmptyStringSchema,
+  resourceId: nonEmptyStringSchema.optional(),
+  learningPathId: nonEmptyStringSchema.optional(),
+  format: assessmentFormatSchema,
+  titleFr: nonEmptyStringSchema,
+  titleAr: nonEmptyStringSchema.optional(),
+  instructionsFr: nonEmptyStringSchema,
+  instructionsAr: nonEmptyStringSchema.optional(),
+  passingScorePercent: z.number().min(0).max(100),
+  questions: z.array(assessmentQuestionSchema),
+  status: editorialStatusSchema,
+  version: nonEmptyStringSchema,
+  updatedAt: isoDateTimeSchema,
+});
+
+export const remoteEditorialAssessmentRowSchema = z.object({
+  id: nonEmptyStringSchema,
+  resource_id: nonEmptyStringSchema.nullable().optional(),
+  learning_path_id: nonEmptyStringSchema.nullable().optional(),
+  format: assessmentFormatSchema,
+  title_fr: nonEmptyStringSchema,
+  title_ar: z.string().nullable().optional(),
+  instructions_fr: nonEmptyStringSchema,
+  instructions_ar: z.string().nullable().optional(),
+  passing_score_percent: z.number().int().min(0).max(100).nullable().optional(),
+  questions: z.array(assessmentQuestionSchema).default([]),
+  status: editorialStatusSchema,
+  version: z.string().nullable().optional(),
+  updated_at: isoDateTimeSchema,
 });
 
 export const editorialMediaAssetSchema = z.strictObject({

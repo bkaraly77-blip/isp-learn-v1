@@ -1,5 +1,11 @@
+import { ASSESSMENT_FORMATS } from './assessments';
 import { detectPotentialPatientData } from './business-rules';
-import type { IsoDateTimeString, ResourceKind } from './entities';
+import type {
+  AssessmentFormat,
+  AssessmentQuestion,
+  IsoDateTimeString,
+  ResourceKind,
+} from './entities';
 import {
   canSubmitValidationTrack,
   hasPermission,
@@ -747,4 +753,353 @@ export function suggestNextEditorialVersion(currentVersion: string): string {
   const major = Number.parseInt(match[1] ?? '1', 10);
   const minor = Number.parseInt(match[2] ?? '0', 10);
   return `${major}.${minor + 1}.0`;
+}
+
+export interface EditorialAssessmentRecord {
+  id: string;
+  resourceId?: string;
+  learningPathId?: string;
+  format: AssessmentFormat;
+  titleFr: string;
+  titleAr?: string;
+  instructionsFr: string;
+  instructionsAr?: string;
+  passingScorePercent: number;
+  questions: AssessmentQuestion[];
+  status: EditorialStatus;
+  version: string;
+  updatedAt: IsoDateTimeString;
+}
+
+export interface EditorialAssessmentUpdateInput {
+  format: AssessmentFormat;
+  titleFr: string;
+  titleAr?: string;
+  instructionsFr: string;
+  instructionsAr?: string;
+  passingScorePercent: number;
+  questions: AssessmentQuestion[];
+  version: string;
+}
+
+export interface EditorialAssessmentValidationResult {
+  valid: boolean;
+  errors: string[];
+  patientDataRuleCodes: string[];
+}
+
+function scanEditorialAssessmentTextField(
+  fieldName: string,
+  value: string | undefined,
+  errors: string[],
+  patientDataRuleCodes: Set<string>,
+): void {
+  if (!value || value.trim().length === 0) {
+    return;
+  }
+  const scan = detectPotentialPatientData(value, `editorialAssessment.${fieldName}`);
+  if (!scan.safe) {
+    for (const finding of scan.findings) {
+      patientDataRuleCodes.add(finding.rule);
+    }
+    errors.push(
+      `D-18 / BR-15 : Identifiant patient potentiel détecté dans ${fieldName} (${scan.findings.map((f) => f.rule).join(', ')}).`,
+    );
+  }
+}
+
+/**
+ * Validates linked editorial assessment metadata, questions, and D-18 / BR-15 compliance.
+ */
+export function validateEditorialAssessmentInput(
+  input: EditorialAssessmentUpdateInput,
+): EditorialAssessmentValidationResult {
+  const errors: string[] = [];
+  const patientDataRuleCodes = new Set<string>();
+
+  if (!(ASSESSMENT_FORMATS as readonly string[]).includes(input.format)) {
+    errors.push('Le format d’évaluation formative est invalide.');
+  }
+
+  const trimmedVersion = input.version.trim();
+  if (!VERSION_PATTERN.test(trimmedVersion) || trimmedVersion.length > 32) {
+    errors.push('La version de l’évaluation doit respecter le format sémantique (ex. 1.0.0).');
+  }
+
+  const trimmedTitleFr = input.titleFr.trim();
+  if (trimmedTitleFr.length === 0 || trimmedTitleFr.length > 240) {
+    errors.push('Le titre en français de l’évaluation est obligatoire (1 à 240 caractères).');
+  }
+
+  if (input.instructionsFr.trim().length === 0) {
+    errors.push('Les consignes en français de l’évaluation sont obligatoires.');
+  }
+
+  if (
+    !Number.isFinite(input.passingScorePercent) ||
+    input.passingScorePercent < 0 ||
+    input.passingScorePercent > 100
+  ) {
+    errors.push('Le seuil de réussite formatif doit être compris entre 0 et 100 %.');
+  }
+
+  scanEditorialAssessmentTextField('titleFr', input.titleFr, errors, patientDataRuleCodes);
+  scanEditorialAssessmentTextField('titleAr', input.titleAr, errors, patientDataRuleCodes);
+  scanEditorialAssessmentTextField(
+    'instructionsFr',
+    input.instructionsFr,
+    errors,
+    patientDataRuleCodes,
+  );
+  scanEditorialAssessmentTextField(
+    'instructionsAr',
+    input.instructionsAr,
+    errors,
+    patientDataRuleCodes,
+  );
+
+  input.questions.forEach((question, qIndex) => {
+    const qPrefix = `questions[${qIndex}]`;
+    if (question.id.trim().length === 0) {
+      errors.push(`Question ${qIndex + 1} : identifiant manquant.`);
+    }
+    if (question.prompt.fr.trim().length === 0) {
+      errors.push(`Question ${qIndex + 1} : l’énoncé en français est obligatoire.`);
+    }
+    if (question.rationale.fr.trim().length === 0) {
+      errors.push(`Question ${qIndex + 1} : la justification en français est obligatoire.`);
+    }
+    if (question.options.length === 0) {
+      errors.push(`Question ${qIndex + 1} : au moins une proposition de réponse est requise.`);
+    }
+
+    const optionIds = new Set<string>();
+    question.options.forEach((option, oIndex) => {
+      if (option.id.trim().length === 0) {
+        errors.push(`Question ${qIndex + 1}, option ${oIndex + 1} : identifiant manquant.`);
+      } else {
+        optionIds.add(option.id);
+      }
+      if (option.label.fr.trim().length === 0) {
+        errors.push(`Question ${qIndex + 1}, option ${oIndex + 1} : libellé FR obligatoire.`);
+      }
+      scanEditorialAssessmentTextField(
+        `${qPrefix}.options[${oIndex}].label.fr`,
+        option.label.fr,
+        errors,
+        patientDataRuleCodes,
+      );
+      scanEditorialAssessmentTextField(
+        `${qPrefix}.options[${oIndex}].label.ar`,
+        option.label.ar,
+        errors,
+        patientDataRuleCodes,
+      );
+    });
+
+    if (question.correctOptionIds.length === 0) {
+      errors.push(`Question ${qIndex + 1} : au moins une bonne réponse est requise.`);
+    } else {
+      for (const correctId of question.correctOptionIds) {
+        if (!optionIds.has(correctId)) {
+          errors.push(
+            `Question ${qIndex + 1} : l’identifiant correct "${correctId}" ne correspond à aucune option.`,
+          );
+        }
+      }
+    }
+
+    scanEditorialAssessmentTextField(
+      `${qPrefix}.prompt.fr`,
+      question.prompt.fr,
+      errors,
+      patientDataRuleCodes,
+    );
+    scanEditorialAssessmentTextField(
+      `${qPrefix}.prompt.ar`,
+      question.prompt.ar,
+      errors,
+      patientDataRuleCodes,
+    );
+    scanEditorialAssessmentTextField(
+      `${qPrefix}.rationale.fr`,
+      question.rationale.fr,
+      errors,
+      patientDataRuleCodes,
+    );
+    scanEditorialAssessmentTextField(
+      `${qPrefix}.rationale.ar`,
+      question.rationale.ar,
+      errors,
+      patientDataRuleCodes,
+    );
+  });
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    patientDataRuleCodes: [...patientDataRuleCodes],
+  };
+}
+
+const ALLOWED_ASSESSMENT_TRANSITIONS: Readonly<
+  Record<EditorialStatus, readonly EditorialStatus[]>
+> = {
+  DRAFT: ['IN_REVIEW', 'ARCHIVED'],
+  IN_REVIEW: [
+    'PUBLISHED',
+    'READY_FOR_PUBLICATION',
+    'REVISION_REQUIRED',
+    'SUSPENDED',
+    'ARCHIVED',
+  ],
+  REVISION_REQUIRED: ['DRAFT', 'IN_REVIEW', 'ARCHIVED'],
+  READY_FOR_PUBLICATION: ['PUBLISHED', 'REVISION_REQUIRED', 'SUSPENDED', 'ARCHIVED'],
+  PUBLISHED: ['UPDATE_NEEDED', 'SUSPENDED', 'ARCHIVED'],
+  UPDATE_NEEDED: ['PUBLISHED', 'SUSPENDED', 'ARCHIVED'],
+  SUSPENDED: ['PUBLISHED', 'DRAFT', 'ARCHIVED'],
+  ARCHIVED: [],
+};
+
+/**
+ * Validates editorial status transitions for linked formative assessments (DRAFT -> IN_REVIEW -> PUBLISHED / SUSPENDED).
+ */
+export function validateEditorialAssessmentTransition(
+  from: EditorialStatus,
+  to: EditorialStatus,
+): EditorialTransitionResult {
+  if (from === to) {
+    return fail(
+      from,
+      to,
+      'SELF_TRANSITION',
+      'La transition vers le même statut est interdite.',
+    );
+  }
+  if (from === 'ARCHIVED') {
+    return fail(
+      from,
+      to,
+      'TERMINAL_STATUS',
+      'ARCHIVED est un statut terminal : aucune transition sortante n’est autorisée.',
+    );
+  }
+  if (!ALLOWED_ASSESSMENT_TRANSITIONS[from].includes(to)) {
+    return fail(
+      from,
+      to,
+      'FORBIDDEN_TRANSITION',
+      `Transition d’évaluation ${from} -> ${to} non autorisée.`,
+    );
+  }
+  return ok(from, to);
+}
+
+/**
+ * Enforces BR-09 immutability and RBAC permissions before editing a linked editorial assessment.
+ */
+export function assertCanEditEditorialAssessment(
+  assessment: Pick<EditorialAssessmentRecord, 'status'>,
+  actorRoles: readonly IspRole[],
+): { allowed: true } | { allowed: false; code: string; message: string } {
+  if (!canModifyPublishedVersionInPlace(assessment.status)) {
+    return {
+      allowed: false,
+      code: 'PUBLISHED_VERSION_IMMUTABLE',
+      message:
+        'BR-09 : Une évaluation publiée ou archivée est immuable en place.',
+    };
+  }
+
+  if (hasPermission(actorRoles, 'MANAGE_EDITORIAL_PUBLICATION')) {
+    return { allowed: true };
+  }
+
+  if (
+    hasPermission(actorRoles, 'CREATE_EDIT_OWN_DRAFT') &&
+    (assessment.status === 'DRAFT' || assessment.status === 'REVISION_REQUIRED')
+  ) {
+    return { allowed: true };
+  }
+
+  return {
+    allowed: false,
+    code: 'UNAUTHORIZED_ROLE',
+    message:
+      'Seul un auteur (en statut DRAFT ou REVISION_REQUIRED) ou le responsable éditorial peut modifier cette évaluation.',
+  };
+}
+
+/**
+ * Enforces RBAC role rules on linked assessment lifecycle transitions (RESPONSABLE_EDITORIAL / ADMINISTRATEUR can publish).
+ */
+export function assertCanTransitionEditorialAssessment(
+  from: EditorialStatus,
+  to: EditorialStatus,
+  actorRoles: readonly IspRole[],
+): { allowed: true } | { allowed: false; code: string; message: string } {
+  if (to === 'IN_REVIEW') {
+    if (
+      hasPermission(actorRoles, 'MANAGE_EDITORIAL_PUBLICATION') ||
+      (hasPermission(actorRoles, 'SUBMIT_FOR_REVIEW') &&
+        (from === 'DRAFT' || from === 'REVISION_REQUIRED'))
+    ) {
+      return { allowed: true };
+    }
+    return {
+      allowed: false,
+      code: 'UNAUTHORIZED_ROLE',
+      message: 'Permission SUBMIT_FOR_REVIEW requise pour soumettre cette évaluation en relecture.',
+    };
+  }
+
+  if (to === 'DRAFT') {
+    if (
+      hasPermission(actorRoles, 'MANAGE_EDITORIAL_PUBLICATION') ||
+      (hasPermission(actorRoles, 'CREATE_EDIT_OWN_DRAFT') && from === 'REVISION_REQUIRED')
+    ) {
+      return { allowed: true };
+    }
+    return {
+      allowed: false,
+      code: 'UNAUTHORIZED_ROLE',
+      message: 'Rôle insuffisant pour repasser cette évaluation en brouillon.',
+    };
+  }
+
+  if (to === 'SUSPENDED') {
+    if (hasPermission(actorRoles, 'SUSPEND_PUBLISHED_CONTENT')) {
+      return { allowed: true };
+    }
+    return {
+      allowed: false,
+      code: 'UNAUTHORIZED_ROLE',
+      message:
+        'Seul le responsable éditorial ou l’administrateur peut suspendre une évaluation.',
+    };
+  }
+
+  if (
+    to === 'PUBLISHED' ||
+    to === 'READY_FOR_PUBLICATION' ||
+    to === 'REVISION_REQUIRED' ||
+    to === 'UPDATE_NEEDED' ||
+    to === 'ARCHIVED'
+  ) {
+    if (hasPermission(actorRoles, 'MANAGE_EDITORIAL_PUBLICATION')) {
+      return { allowed: true };
+    }
+    return {
+      allowed: false,
+      code: 'UNAUTHORIZED_ROLE',
+      message:
+        'Seul le responsable éditorial ou l’administrateur peut publier ou exécuter cette transition sur l’évaluation.',
+    };
+  }
+
+  return {
+    allowed: false,
+    code: 'UNAUTHORIZED_ROLE',
+    message: 'Rôle insuffisant pour cette transition d’évaluation.',
+  };
 }

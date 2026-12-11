@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   CheckCircle2,
+  ClipboardCheck,
   Download,
   FilePenLine,
   FilePlus2,
@@ -23,6 +24,8 @@ import {
   EDITORIAL_STATUSES,
   REVIEW_OUTCOMES,
   REVIEW_TRACKS,
+  assertCanEditEditorialAssessment,
+  assertCanTransitionEditorialAssessment,
   canAccessEditorialWorkspace,
   canManageEditorialMedia,
   canModifyPublishedVersionInPlace,
@@ -30,9 +33,12 @@ import {
   hasDualValidation,
   hasPermission,
   suggestNextEditorialVersion,
+  validateEditorialAssessmentInput,
+  validateEditorialAssessmentTransition,
   validateEditorialDraftInput,
   validateEditorialMediaUpload,
   type EditorialActorContext,
+  type EditorialAssessmentRecord,
   type EditorialMediaAsset,
   type EditorialResourceRecord,
   type EditorialStatus,
@@ -79,6 +85,7 @@ export function EditorialWorkspacePage() {
   const [statusFilter, setStatusFilter] = useState<'ALL' | EditorialStatus>('ALL');
   const [reviews, setReviews] = useState<ValidationReview[]>([]);
   const [mediaAssets, setMediaAssets] = useState<EditorialMediaAsset[]>([]);
+  const [linkedAssessments, setLinkedAssessments] = useState<EditorialAssessmentRecord[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -118,6 +125,16 @@ export function EditorialWorkspacePage() {
   const [mediaAltFr, setMediaAltFr] = useState('');
   const [mediaAltAr, setMediaAltAr] = useState('');
   const [mediaZeroPatientConfirmed, setMediaZeroPatientConfirmed] = useState(false);
+
+  // Linked assessment inline edit state
+  const [editingAssessmentId, setEditingAssessmentId] = useState<string | null>(null);
+  const [assessmentTitleFr, setAssessmentTitleFr] = useState('');
+  const [assessmentTitleAr, setAssessmentTitleAr] = useState('');
+  const [assessmentInstructionsFr, setAssessmentInstructionsFr] = useState('');
+  const [assessmentInstructionsAr, setAssessmentInstructionsAr] = useState('');
+  const [assessmentPassingScore, setAssessmentPassingScore] = useState(70);
+  const [assessmentVersion, setAssessmentVersion] = useState('1.0.0');
+
   const hasAutoSelectedRef = useRef(false);
 
   const actor: EditorialActorContext | null = useMemo(() => {
@@ -178,15 +195,21 @@ export function EditorialWorkspacePage() {
       if (!actor || isUnconfigured || !isOnline) {
         return;
       }
-      const [reviewsRes, mediaRes] = await Promise.all([
+      const [reviewsRes, mediaRes, assessmentsRes] = await Promise.all([
         editorialService.listReviews(actor, resource.id, resource.version),
         editorialService.listMediaAssets(actor, resource.id, resource.version),
+        editorialService.listAssessmentsForResource(actor, resource.id),
       ]);
       if (reviewsRes.kind === 'OK') {
         setReviews(reviewsRes.data);
       }
       if (mediaRes.kind === 'OK') {
         setMediaAssets(mediaRes.data);
+      }
+      if (assessmentsRes.kind === 'OK') {
+        setLinkedAssessments(assessmentsRes.data);
+      } else {
+        setLinkedAssessments([]);
       }
     },
     [actor, editorialService, isOnline, isUnconfigured],
@@ -259,6 +282,7 @@ export function EditorialWorkspacePage() {
     hasAutoSelectedRef.current = true;
     setIsCreatingNew(false);
     setSelectedResourceId(resource.id);
+    setEditingAssessmentId(null);
     setSignedUrlPreview(null);
     setErrorMessage(null);
     setErrorDetails([]);
@@ -273,6 +297,8 @@ export function EditorialWorkspacePage() {
     setSelectedResourceId(null);
     setReviews([]);
     setMediaAssets([]);
+    setLinkedAssessments([]);
+    setEditingAssessmentId(null);
     setSignedUrlPreview(null);
     setErrorMessage(null);
     setErrorDetails([]);
@@ -558,6 +584,105 @@ export function EditorialWorkspacePage() {
         return;
       }
       setSignedUrlPreview(result.data.signedUrl);
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  function handleStartEditAssessment(assessment: EditorialAssessmentRecord) {
+    setEditingAssessmentId(assessment.id);
+    setAssessmentTitleFr(assessment.titleFr);
+    setAssessmentTitleAr(assessment.titleAr ?? '');
+    setAssessmentInstructionsFr(assessment.instructionsFr);
+    setAssessmentInstructionsAr(assessment.instructionsAr ?? '');
+    setAssessmentPassingScore(assessment.passingScorePercent);
+    setAssessmentVersion(assessment.version);
+    setErrorMessage(null);
+    setErrorDetails([]);
+    setStatusMessage(null);
+  }
+
+  function handleCancelEditAssessment() {
+    setEditingAssessmentId(null);
+  }
+
+  async function handleSaveAssessmentEdit(
+    event: FormEvent<HTMLFormElement>,
+    assessment: EditorialAssessmentRecord,
+  ) {
+    event.preventDefault();
+    if (!actor || isBusy) {
+      return;
+    }
+    setErrorMessage(null);
+    setErrorDetails([]);
+    setStatusMessage(null);
+
+    const updateInput = {
+      format: assessment.format,
+      titleFr: assessmentTitleFr,
+      ...(assessmentTitleAr.trim() ? { titleAr: assessmentTitleAr } : {}),
+      instructionsFr: assessmentInstructionsFr,
+      ...(assessmentInstructionsAr.trim() ? { instructionsAr: assessmentInstructionsAr } : {}),
+      passingScorePercent: assessmentPassingScore,
+      questions: assessment.questions,
+      version: assessmentVersion,
+    };
+
+    const preCheck = validateEditorialAssessmentInput(updateInput);
+    if (!preCheck.valid) {
+      setErrorMessage(
+        preCheck.patientDataRuleCodes.length > 0
+          ? t('editorial.patientDataBlockedTitle')
+          : t('editorial.genericError'),
+      );
+      setErrorDetails(preCheck.errors);
+      return;
+    }
+
+    setIsBusy(true);
+    try {
+      const result = await editorialService.updateAssessment(actor, assessment, updateInput);
+      if (result.kind !== 'OK') {
+        setErrorMessage(result.message);
+        return;
+      }
+      const updated = result.data;
+      setLinkedAssessments((prev) =>
+        prev.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      setEditingAssessmentId(null);
+      setStatusMessage(t('editorial.assessmentUpdatedStatus'));
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleTransitionAssessmentStatus(
+    assessment: EditorialAssessmentRecord,
+    toStatus: EditorialStatus,
+  ) {
+    if (!actor || isBusy) {
+      return;
+    }
+    setErrorMessage(null);
+    setErrorDetails([]);
+    setStatusMessage(null);
+    setIsBusy(true);
+    try {
+      const result = await editorialService.transitionAssessmentStatus(actor, {
+        assessment,
+        toStatus,
+      });
+      if (result.kind !== 'OK') {
+        setErrorMessage(result.message);
+        return;
+      }
+      const updated = result.data;
+      setLinkedAssessments((prev) =>
+        prev.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      setStatusMessage(t('editorial.assessmentStatusUpdated'));
     } finally {
       setIsBusy(false);
     }
@@ -1052,6 +1177,387 @@ export function EditorialWorkspacePage() {
 
           {selectedResource && !isCreatingNew ? (
             <>
+              <Card className="space-y-4 text-start">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <ClipboardCheck
+                      className="h-4 w-4 shrink-0 text-[var(--brand-text)]"
+                      aria-hidden={true}
+                    />
+                    <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                      {t('editorial.linkedAssessmentsSectionTitle')}
+                    </h2>
+                  </div>
+                  <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                    {t('editorial.linkedAssessmentFormativeHint')}
+                  </p>
+                </div>
+
+                {linkedAssessments.length === 0 ? (
+                  <p className="text-xs text-[var(--text-muted)]">
+                    {t('editorial.linkedAssessmentsEmpty')}
+                  </p>
+                ) : (
+                  <div className="space-y-4">
+                    {linkedAssessments.map((assessment) => {
+                      const canEditAssessment = assertCanEditEditorialAssessment(
+                        assessment,
+                        actor.roles,
+                      ).allowed;
+                      const canSubmitAssessment =
+                        validateEditorialAssessmentTransition(assessment.status, 'IN_REVIEW').ok &&
+                        assertCanTransitionEditorialAssessment(
+                          assessment.status,
+                          'IN_REVIEW',
+                          actor.roles,
+                        ).allowed;
+                      const canPublishAssessment =
+                        validateEditorialAssessmentTransition(assessment.status, 'PUBLISHED').ok &&
+                        assertCanTransitionEditorialAssessment(
+                          assessment.status,
+                          'PUBLISHED',
+                          actor.roles,
+                        ).allowed;
+                      const canSuspendAssessment =
+                        validateEditorialAssessmentTransition(assessment.status, 'SUSPENDED').ok &&
+                        assertCanTransitionEditorialAssessment(
+                          assessment.status,
+                          'SUSPENDED',
+                          actor.roles,
+                        ).allowed;
+                      const isEditingThis = editingAssessmentId === assessment.id;
+                      const displayAssessmentTitle =
+                        i18n.language === 'ar' && assessment.titleAr
+                          ? assessment.titleAr
+                          : assessment.titleFr;
+
+                      return (
+                        <div
+                          key={assessment.id}
+                          className="space-y-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div className="space-y-1">
+                              <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                                {displayAssessmentTitle}
+                              </h3>
+                              {assessment.titleAr && assessment.titleAr !== displayAssessmentTitle ? (
+                                <p
+                                  dir="rtl"
+                                  lang="ar"
+                                  className="text-xs font-medium text-[var(--text-secondary)]"
+                                >
+                                  {assessment.titleAr}
+                                </p>
+                              ) : null}
+                              <p className="text-xs text-[var(--text-muted)]">
+                                {t(`assessments.formats.${assessment.format}`)} · v{assessment.version} ·{' '}
+                                {t('editorial.assessmentPassingScoreLabel')} :{' '}
+                                {assessment.passingScorePercent}% · {assessment.questions.length}{' '}
+                                {t('editorial.assessmentQuestionsCountLabel')}
+                              </p>
+                            </div>
+
+                            <span className="shrink-0 rounded-full border border-[var(--border-strong)] bg-[var(--surface-card)] px-2.5 py-0.5 text-xs font-semibold text-[var(--text-secondary)]">
+                              {t(`editorial.statuses.${assessment.status}`)}
+                            </span>
+                          </div>
+
+                          <div className="grid gap-2 sm:grid-cols-2">
+                            <p className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2.5 text-xs text-[var(--text-secondary)]">
+                              <span className="font-semibold text-[var(--text-primary)]">
+                                {t('editorial.assessmentPreviewFrLabel')} :{' '}
+                              </span>
+                              {assessment.instructionsFr}
+                            </p>
+                            {assessment.instructionsAr ? (
+                              <p
+                                dir="rtl"
+                                lang="ar"
+                                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2.5 text-xs text-[var(--text-secondary)]"
+                              >
+                                <span className="font-semibold text-[var(--text-primary)]">
+                                  {t('editorial.assessmentPreviewArLabel')} :{' '}
+                                </span>
+                                {assessment.instructionsAr}
+                              </p>
+                            ) : null}
+                          </div>
+
+                          {isEditingThis ? (
+                            <form
+                              onSubmit={(event) => void handleSaveAssessmentEdit(event, assessment)}
+                              className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3.5"
+                            >
+                              <div className="grid gap-3 sm:grid-cols-2">
+                                <div className="space-y-1">
+                                  <label
+                                    htmlFor={`assessment-title-fr-${assessment.id}`}
+                                    className="block text-xs font-semibold text-[var(--text-primary)]"
+                                  >
+                                    {t('editorial.assessmentTitleFrLabel')}
+                                  </label>
+                                  <input
+                                    id={`assessment-title-fr-${assessment.id}`}
+                                    type="text"
+                                    value={assessmentTitleFr}
+                                    onChange={(event) => setAssessmentTitleFr(event.target.value)}
+                                    disabled={isBusy}
+                                    className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                                  />
+                                </div>
+
+                                <div className="space-y-1">
+                                  <label
+                                    htmlFor={`assessment-title-ar-${assessment.id}`}
+                                    className="block text-xs font-semibold text-[var(--text-primary)]"
+                                  >
+                                    {t('editorial.assessmentTitleArLabel')}
+                                  </label>
+                                  <input
+                                    id={`assessment-title-ar-${assessment.id}`}
+                                    type="text"
+                                    value={assessmentTitleAr}
+                                    onChange={(event) => setAssessmentTitleAr(event.target.value)}
+                                    disabled={isBusy}
+                                    className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="grid gap-3 sm:grid-cols-2">
+                                <div className="space-y-1">
+                                  <label
+                                    htmlFor={`assessment-instructions-fr-${assessment.id}`}
+                                    className="block text-xs font-semibold text-[var(--text-primary)]"
+                                  >
+                                    {t('editorial.assessmentInstructionsFrLabel')}
+                                  </label>
+                                  <textarea
+                                    id={`assessment-instructions-fr-${assessment.id}`}
+                                    rows={2}
+                                    value={assessmentInstructionsFr}
+                                    onChange={(event) =>
+                                      setAssessmentInstructionsFr(event.target.value)
+                                    }
+                                    disabled={isBusy}
+                                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5 text-sm text-[var(--text-primary)]"
+                                  />
+                                </div>
+
+                                <div className="space-y-1">
+                                  <label
+                                    htmlFor={`assessment-instructions-ar-${assessment.id}`}
+                                    className="block text-xs font-semibold text-[var(--text-primary)]"
+                                  >
+                                    {t('editorial.assessmentInstructionsArLabel')}
+                                  </label>
+                                  <textarea
+                                    id={`assessment-instructions-ar-${assessment.id}`}
+                                    rows={2}
+                                    value={assessmentInstructionsAr}
+                                    onChange={(event) =>
+                                      setAssessmentInstructionsAr(event.target.value)
+                                    }
+                                    disabled={isBusy}
+                                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5 text-sm text-[var(--text-primary)]"
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="grid gap-3 sm:grid-cols-2">
+                                <div className="space-y-1">
+                                  <label
+                                    htmlFor={`assessment-passing-${assessment.id}`}
+                                    className="block text-xs font-semibold text-[var(--text-primary)]"
+                                  >
+                                    {t('editorial.assessmentPassingScoreInputLabel')}
+                                  </label>
+                                  <input
+                                    id={`assessment-passing-${assessment.id}`}
+                                    type="number"
+                                    min={0}
+                                    max={100}
+                                    value={assessmentPassingScore}
+                                    onChange={(event) =>
+                                      setAssessmentPassingScore(Number(event.target.value))
+                                    }
+                                    disabled={isBusy}
+                                    className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                                  />
+                                </div>
+
+                                <div className="space-y-1">
+                                  <label
+                                    htmlFor={`assessment-version-${assessment.id}`}
+                                    className="block text-xs font-semibold text-[var(--text-primary)]"
+                                  >
+                                    {t('editorial.assessmentVersionLabel')}
+                                  </label>
+                                  <input
+                                    id={`assessment-version-${assessment.id}`}
+                                    type="text"
+                                    value={assessmentVersion}
+                                    onChange={(event) => setAssessmentVersion(event.target.value)}
+                                    disabled={isBusy}
+                                    className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="flex flex-wrap gap-2">
+                                <button
+                                  type="submit"
+                                  disabled={isBusy}
+                                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-on-primary)] disabled:opacity-60"
+                                >
+                                  {t('editorial.assessmentSaveButton')}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={handleCancelEditAssessment}
+                                  disabled={isBusy}
+                                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-secondary)]"
+                                >
+                                  {t('editorial.assessmentCancelEditButton')}
+                                </button>
+                              </div>
+                            </form>
+                          ) : null}
+
+                          <ol className="space-y-2.5">
+                            {assessment.questions.map((question, qIndex) => {
+                              const correctSet = new Set(question.correctOptionIds);
+                              return (
+                                <li
+                                  key={question.id}
+                                  className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 text-xs"
+                                >
+                                  <div className="space-y-1">
+                                    <p className="font-semibold text-[var(--text-primary)]">
+                                      Q{qIndex + 1} · {question.prompt.fr}
+                                    </p>
+                                    {question.prompt.ar ? (
+                                      <p
+                                        dir="rtl"
+                                        lang="ar"
+                                        className="font-medium text-[var(--text-secondary)]"
+                                      >
+                                        {question.prompt.ar}
+                                      </p>
+                                    ) : null}
+                                  </div>
+
+                                  <ul className="space-y-1 ps-3">
+                                    {question.options.map((option) => {
+                                      const isCorrect = correctSet.has(option.id);
+                                      return (
+                                        <li
+                                          key={option.id}
+                                          className={`flex flex-wrap items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 ${
+                                            isCorrect
+                                              ? 'border border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
+                                              : 'bg-[var(--surface-subtle)] text-[var(--text-secondary)]'
+                                          }`}
+                                        >
+                                          <div className="space-y-0.5">
+                                            <span className="block">{option.label.fr}</span>
+                                            {option.label.ar ? (
+                                              <span dir="rtl" lang="ar" className="block text-[11px]">
+                                                {option.label.ar}
+                                              </span>
+                                            ) : null}
+                                          </div>
+                                          {isCorrect ? (
+                                            <span className="shrink-0 rounded-full bg-[var(--brand-primary)] px-2 py-0.5 text-[10px] font-semibold text-[var(--brand-on-primary)]">
+                                              {t('editorial.assessmentCorrectOptionBadge')}
+                                            </span>
+                                          ) : null}
+                                        </li>
+                                      );
+                                    })}
+                                  </ul>
+
+                                  <div className="rounded-lg bg-[var(--surface-subtle)] p-2 text-[11px] text-[var(--text-secondary)]">
+                                    <span className="font-semibold text-[var(--text-primary)]">
+                                      {t('editorial.assessmentRationaleLabel')} :{' '}
+                                    </span>
+                                    {question.rationale.fr}
+                                    {question.rationale.ar ? (
+                                      <p dir="rtl" lang="ar" className="mt-0.5">
+                                        {question.rationale.ar}
+                                      </p>
+                                    ) : null}
+                                  </div>
+                                </li>
+                              );
+                            })}
+                          </ol>
+
+                          <div className="flex flex-wrap gap-2.5">
+                            {canEditAssessment && !isEditingThis ? (
+                              <button
+                                type="button"
+                                onClick={() => handleStartEditAssessment(assessment)}
+                                disabled={isBusy}
+                                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)] disabled:opacity-60"
+                              >
+                                <FilePenLine className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
+                                <span>{t('editorial.assessmentEditButton')}</span>
+                              </button>
+                            ) : null}
+
+                            {canSubmitAssessment ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleTransitionAssessmentStatus(assessment, 'IN_REVIEW')
+                                }
+                                disabled={isBusy}
+                                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-text)] disabled:opacity-60"
+                              >
+                                <Send
+                                  className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100"
+                                  aria-hidden={true}
+                                />
+                                <span>{t('editorial.assessmentSubmitReviewButton')}</span>
+                              </button>
+                            ) : null}
+
+                            {canPublishAssessment ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleTransitionAssessmentStatus(assessment, 'PUBLISHED')
+                                }
+                                disabled={isBusy}
+                                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-on-primary)] disabled:opacity-60"
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
+                                <span>{t('editorial.assessmentPublishButton')}</span>
+                              </button>
+                            ) : null}
+
+                            {canSuspendAssessment ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleTransitionAssessmentStatus(assessment, 'SUSPENDED')
+                                }
+                                disabled={isBusy}
+                                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-bg)] px-3.5 py-2 text-xs font-semibold text-[var(--danger-text)] disabled:opacity-60"
+                              >
+                                {t('editorial.assessmentSuspendButton')}
+                              </button>
+                            ) : null}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </Card>
+
               <Card className="space-y-4 text-start">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-base font-semibold text-[var(--text-primary)]">

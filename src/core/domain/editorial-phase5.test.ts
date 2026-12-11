@@ -3,7 +3,9 @@ import {
   ALLOWED_EDITORIAL_MEDIA_MIME_TYPES,
   EDITORIAL_MEDIA_BUCKET,
   EDITORIAL_STATUSES,
+  assertCanEditEditorialAssessment,
   assertCanEditEditorialResource,
+  assertCanTransitionEditorialAssessment,
   buildEditorialMediaStoragePath,
   canAccessAdminConsole,
   canAccessEditorialWorkspace,
@@ -11,10 +13,13 @@ import {
   hasDualValidation,
   sanitizeMediaFileName,
   suggestNextEditorialVersion,
+  validateEditorialAssessmentInput,
+  validateEditorialAssessmentTransition,
   validateEditorialDraftInput,
   validateEditorialMediaUpload,
   validateEditorialTransition,
   validateReviewSubmission,
+  type EditorialAssessmentUpdateInput,
   type ValidationReview,
 } from './index';
 
@@ -187,6 +192,99 @@ describe('Phase 5 Domain — Editorial Workflow (8 Statuses, BR-06/07, BR-09, D-
     expect(canAccessAdminConsole(['AUTEUR'])).toBe(false);
     expect(canAccessAdminConsole(['RESPONSABLE_EDITORIAL'])).toBe(true);
     expect(canAccessAdminConsole(['ADMINISTRATEUR'])).toBe(true);
+  });
+
+  it('validates linked editorial assessments (D-18/BR-15, transitions & RBAC)', () => {
+    const baseInput: EditorialAssessmentUpdateInput = {
+      format: 'MCQ',
+      titleFr: 'Évaluation : Hygiène des mains',
+      titleAr: 'تقييم: نظافة اليدين',
+      instructionsFr: 'Choisissez la bonne réponse.',
+      instructionsAr: 'اختر الإجابة الصحيحة.',
+      passingScorePercent: 70,
+      version: '1.0.0',
+      questions: [
+        {
+          id: 'q1',
+          prompt: {
+            fr: 'Quelle est la durée recommandée pour la FHA ?',
+            ar: 'ما هي المدة الموصى بها للفرك الكحولي؟',
+          },
+          options: [
+            { id: 'opt-a', label: { fr: '20 à 30 secondes', ar: '20 إلى 30 ثانية' } },
+            { id: 'opt-b', label: { fr: '2 minutes', ar: 'دقيقتان' } },
+          ],
+          correctOptionIds: ['opt-a'],
+          rationale: {
+            fr: 'La friction dure 20 à 30 secondes.',
+            ar: 'يستغرق الفرك من 20 إلى 30 ثانية.',
+          },
+        },
+      ],
+    };
+
+    expect(validateEditorialAssessmentInput(baseInput).valid).toBe(true);
+
+    const patientDataInQuestion = validateEditorialAssessmentInput({
+      ...baseInput,
+      questions: [
+        {
+          ...baseInput.questions[0],
+          prompt: {
+            fr: 'Dossier patient NIN 198816001234567890 : quelle conduite ?',
+          },
+        },
+      ],
+    });
+    expect(patientDataInQuestion.valid).toBe(false);
+    expect(patientDataInQuestion.patientDataRuleCodes).toContain('ALGERIAN_NIN_18_DIGITS');
+
+    const patientDataInOption = validateEditorialAssessmentInput({
+      ...baseInput,
+      questions: [
+        {
+          ...baseInput.questions[0],
+          options: [
+            { id: 'opt-a', label: { fr: 'Appeler le 0550123456' } },
+            { id: 'opt-b', label: { fr: 'Autre option' } },
+          ],
+        },
+      ],
+    });
+    expect(patientDataInOption.valid).toBe(false);
+    expect(patientDataInOption.patientDataRuleCodes).toContain('PHONE_NUMBER');
+
+    expect(validateEditorialAssessmentTransition('DRAFT', 'IN_REVIEW').ok).toBe(true);
+    expect(validateEditorialAssessmentTransition('IN_REVIEW', 'PUBLISHED').ok).toBe(true);
+    expect(validateEditorialAssessmentTransition('PUBLISHED', 'SUSPENDED').ok).toBe(true);
+    expect(validateEditorialAssessmentTransition('DRAFT', 'PUBLISHED').ok).toBe(false);
+    expect(validateEditorialAssessmentTransition('ARCHIVED', 'DRAFT').ok).toBe(false);
+
+    expect(assertCanEditEditorialAssessment({ status: 'DRAFT' }, ['AUTEUR']).allowed).toBe(true);
+    expect(assertCanEditEditorialAssessment({ status: 'IN_REVIEW' }, ['AUTEUR']).allowed).toBe(
+      false,
+    );
+    expect(
+      assertCanEditEditorialAssessment({ status: 'IN_REVIEW' }, ['RESPONSABLE_EDITORIAL']).allowed,
+    ).toBe(true);
+    expect(
+      assertCanEditEditorialAssessment({ status: 'PUBLISHED' }, ['ADMINISTRATEUR']).allowed,
+    ).toBe(false);
+
+    expect(
+      assertCanTransitionEditorialAssessment('DRAFT', 'IN_REVIEW', ['AUTEUR']).allowed,
+    ).toBe(true);
+    expect(
+      assertCanTransitionEditorialAssessment('IN_REVIEW', 'PUBLISHED', ['AUTEUR']).allowed,
+    ).toBe(false);
+    expect(
+      assertCanTransitionEditorialAssessment('IN_REVIEW', 'PUBLISHED', ['RESPONSABLE_EDITORIAL'])
+        .allowed,
+    ).toBe(true);
+    expect(
+      assertCanTransitionEditorialAssessment('PUBLISHED', 'SUSPENDED', ['ADMINISTRATEUR'])
+        .allowed,
+    ).toBe(true);
   });
 });
 

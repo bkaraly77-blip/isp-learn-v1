@@ -5,11 +5,16 @@ import {
   createEditorialWorkflowService,
   type AuthPort,
   type AuthSession,
+  type EditorialAssessmentRecord,
   type EditorialResourceRecord,
   type EditorialWorkflowPort,
   type MediaStoragePort,
   type ValidationReview,
 } from '../../core/application';
+import {
+  createLocalNoopEditorialAdapter,
+  createLocalNoopMediaAdapter,
+} from '../../core/infrastructure';
 
 const editorialPageSources = import.meta.glob<string>('./EditorialWorkspacePage.tsx', {
   query: '?raw',
@@ -69,7 +74,12 @@ describe('EditorialWorkspacePage (M11–M13) — 5 onglets, accès rôle, double
       authenticatedAt: NOW,
     });
 
-    render(<App authAdapter={learnerAuth} />);
+    const noopService = createEditorialWorkflowService({
+      editorialPort: createLocalNoopEditorialAdapter(),
+      mediaPort: createLocalNoopMediaAdapter(),
+    });
+
+    render(<App authAdapter={learnerAuth} editorialService={noopService} />);
 
     const mobileNav = screen.getByRole('navigation', { name: 'Navigation mobile' });
     expect(within(mobileNav).getAllByRole('link')).toHaveLength(5);
@@ -113,6 +123,9 @@ describe('EditorialWorkspacePage (M11–M13) — 5 onglets, accès rôle, double
       submitReview: vi.fn(),
       transitionStatus: vi.fn(),
       createNewVersionFromPublished: vi.fn(),
+      listAssessmentsForResource: vi.fn(async () => ({ kind: 'OK' as const, data: [] })),
+      updateAssessment: vi.fn(),
+      transitionAssessmentStatus: vi.fn(),
     };
     const remoteMedia: MediaStoragePort = {
       mode: 'REMOTE_SUPABASE',
@@ -220,6 +233,9 @@ describe('EditorialWorkspacePage (M11–M13) — 5 onglets, accès rôle, double
         return { kind: 'OK' as const, data: updated };
       }),
       createNewVersionFromPublished: vi.fn(),
+      listAssessmentsForResource: vi.fn(async () => ({ kind: 'OK' as const, data: [] })),
+      updateAssessment: vi.fn(),
+      transitionAssessmentStatus: vi.fn(),
     };
 
     const mediaPort: MediaStoragePort = {
@@ -333,5 +349,199 @@ describe('EditorialWorkspacePage (M11–M13) — 5 onglets, accès rôle, double
     expect(
       await screen.findByRole('heading', { level: 1, name: 'الفضاء التحريري (M11–M13)' }),
     ).toBeInTheDocument();
+  });
+
+  it('affiche la section Évaluation QCM liée (aperçu FR/AR), soumet en relecture (AUTEUR) puis publie et suspend (RESPONSABLE_EDITORIAL)', async () => {
+    const authorSession: AuthSession = {
+      user: {
+        id: 'author-1',
+        displayName: 'Amina Auteure',
+        preferredLocale: 'fr',
+        roles: ['AUTEUR'],
+        isActive: true,
+      },
+      authenticatedAt: NOW,
+    };
+    const leadSession: AuthSession = {
+      user: {
+        id: 'lead-1',
+        displayName: 'Karim Responsable',
+        preferredLocale: 'fr',
+        roles: ['RESPONSABLE_EDITORIAL'],
+        isActive: true,
+      },
+      authenticatedAt: NOW,
+    };
+
+    const resource: EditorialResourceRecord = {
+      id: 'res-noso',
+      canonicalSlug: 'prevention-infections-nosocomiales',
+      version: '1.0.0',
+      kind: 'LESSON',
+      titleFr: 'Prévention des infections nosocomiales',
+      titleAr: 'الوقاية من العدوى المرتبطة بالرعاية الصحية',
+      summaryFr: 'Synthèse documentaire de formation continue.',
+      status: 'PUBLISHED',
+      authorUserId: 'author-1',
+      nonClinicalDisclaimer: true,
+      containsRealPatientData: false,
+      createdAt: NOW,
+      updatedAt: NOW,
+    };
+
+    const assessmentStore: EditorialAssessmentRecord[] = [
+      {
+        id: 'assess-noso-1',
+        resourceId: 'res-noso',
+        format: 'MCQ',
+        titleFr: 'Évaluation : Prévention des infections nosocomiales',
+        titleAr: 'تقييم: الوقاية من العدوى المرتبطة بالرعاية الصحية',
+        instructionsFr: 'Choisissez la meilleure réponse pour chaque question.',
+        instructionsAr: 'اختر الإجابة الصحيحة لكل سؤال.',
+        passingScorePercent: 70,
+        questions: [
+          {
+            id: 'q1',
+            prompt: {
+              fr: 'Quelle est la méthode de référence pour l’hygiène des mains ?',
+              ar: 'ما هي الطريقة المرجعية لنظافة اليدين؟',
+            },
+            options: [
+              { id: 'opt-a', label: { fr: 'Lavage simple', ar: 'الغسل البسيط' } },
+              {
+                id: 'opt-b',
+                label: {
+                  fr: 'La friction hydro-alcoolique (FHA)',
+                  ar: 'الفرك بالكحول (FHA)',
+                },
+              },
+            ],
+            correctOptionIds: ['opt-b'],
+            rationale: {
+              fr: 'La FHA est la méthode de référence.',
+              ar: 'يعتبر الفرك بالكحول الطريقة المرجعية.',
+            },
+          },
+        ],
+        status: 'DRAFT',
+        version: '1.0.0',
+        updatedAt: NOW,
+      },
+    ];
+
+    const editorialPort: EditorialWorkflowPort = {
+      mode: 'REMOTE_SUPABASE',
+      listResources: vi.fn(async () => ({ kind: 'OK' as const, data: [resource] })),
+      listReviews: vi.fn(async () => ({ kind: 'OK' as const, data: [] })),
+      createDraft: vi.fn(),
+      updateDraft: vi.fn(),
+      submitReview: vi.fn(),
+      transitionStatus: vi.fn(),
+      createNewVersionFromPublished: vi.fn(),
+      listAssessmentsForResource: vi.fn(async () => ({
+        kind: 'OK' as const,
+        data: [...assessmentStore],
+      })),
+      updateAssessment: vi.fn(async (input) => {
+        const updated: EditorialAssessmentRecord = {
+          ...assessmentStore[0],
+          ...input,
+        };
+        assessmentStore[0] = updated;
+        return { kind: 'OK' as const, data: updated };
+      }),
+      transitionAssessmentStatus: vi.fn(async (input) => {
+        const updated: EditorialAssessmentRecord = {
+          ...assessmentStore[0],
+          status: input.toStatus,
+        };
+        assessmentStore[0] = updated;
+        return { kind: 'OK' as const, data: updated };
+      }),
+    };
+
+    const mediaPort: MediaStoragePort = {
+      mode: 'REMOTE_SUPABASE',
+      listAssets: vi.fn(async () => ({ kind: 'OK' as const, data: [] })),
+      uploadAsset: vi.fn(),
+      deleteAsset: vi.fn(),
+      getSignedDownloadUrl: vi.fn(),
+    };
+
+    const editorialService = createEditorialWorkflowService({
+      editorialPort,
+      mediaPort,
+      isOnline: () => true,
+      now: () => NOW,
+    });
+
+    window.location.hash = '#/plus/editorial';
+    const { unmount } = render(
+      <App authAdapter={createMockAuth(authorSession)} editorialService={editorialService} />,
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Évaluation QCM liée' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Évaluation : Prévention des infections nosocomiales'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Q1 · Quelle est la méthode de référence pour l’hygiène des mains ?'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('ما هي الطريقة المرجعية لنظافة اليدين؟')).toBeInTheDocument();
+    expect(screen.getByText('La friction hydro-alcoolique (FHA)')).toBeInTheDocument();
+    expect(screen.getByText('Bonne réponse')).toBeInTheDocument();
+
+    // AUTEUR peut soumettre en relecture, pas publier
+    expect(
+      screen.queryByRole('button', { name: 'Publier le QCM (PUBLISHED)' }),
+    ).not.toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Soumettre le QCM en relecture (IN_REVIEW)' }),
+      );
+    });
+
+    expect(editorialPort.transitionAssessmentStatus).toHaveBeenCalledWith({
+      assessmentId: 'assess-noso-1',
+      toStatus: 'IN_REVIEW',
+    });
+    expect(
+      await screen.findByText('Statut de l’évaluation QCM mis à jour.'),
+    ).toBeInTheDocument();
+
+    unmount();
+
+    // RESPONSABLE_EDITORIAL publie le QCM IN_REVIEW -> PUBLISHED puis peut le suspendre
+    window.location.hash = '#/plus/editorial';
+    render(
+      <App authAdapter={createMockAuth(leadSession)} editorialService={editorialService} />,
+    );
+
+    const publishButton = await screen.findByRole('button', {
+      name: 'Publier le QCM (PUBLISHED)',
+    });
+    await act(async () => {
+      fireEvent.click(publishButton);
+    });
+
+    expect(editorialPort.transitionAssessmentStatus).toHaveBeenCalledWith({
+      assessmentId: 'assess-noso-1',
+      toStatus: 'PUBLISHED',
+    });
+
+    const suspendButton = await screen.findByRole('button', {
+      name: 'Suspendre le QCM (SUSPENDED)',
+    });
+    await act(async () => {
+      fireEvent.click(suspendButton);
+    });
+
+    expect(editorialPort.transitionAssessmentStatus).toHaveBeenCalledWith({
+      assessmentId: 'assess-noso-1',
+      toStatus: 'SUSPENDED',
+    });
   });
 });

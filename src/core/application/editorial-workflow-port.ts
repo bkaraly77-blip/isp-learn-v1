@@ -1,4 +1,6 @@
 import type {
+  EditorialAssessmentRecord,
+  EditorialAssessmentUpdateInput,
   EditorialDraftInput,
   EditorialResourceRecord,
   EditorialStatus,
@@ -68,6 +70,15 @@ export interface CreateNewEditorialVersionInput {
   authorUserId: string;
 }
 
+export interface UpdateEditorialAssessmentInput extends EditorialAssessmentUpdateInput {
+  assessmentId: string;
+}
+
+export interface EditorialAssessmentStatusTransitionInput {
+  assessmentId: string;
+  toStatus: EditorialStatus;
+}
+
 /**
  * Application port for the 8-status editorial workflow (M11-M13) and BR-06/BR-07/BR-09 rules.
  */
@@ -84,4 +95,13 @@ export interface EditorialWorkflowPort {
   createNewVersionFromPublished(
     input: CreateNewEditorialVersionInput,
   ): Promise<EditorialPortResult<EditorialResourceRecord>>;
+  listAssessmentsForResource(
+    resourceId: string,
+  ): Promise<EditorialPortResult<EditorialAssessmentRecord[]>>;
+  updateAssessment(
+    input: UpdateEditorialAssessmentInput,
+  ): Promise<EditorialPortResult<EditorialAssessmentRecord>>;
+  transitionAssessmentStatus(
+    input: EditorialAssessmentStatusTransitionInput,
+  ): Promise<EditorialPortResult<EditorialAssessmentRecord>>;
 }
