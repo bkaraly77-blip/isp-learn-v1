@@ -10,7 +10,7 @@ import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
 import { resolveLocalizedText } from '../../shared/utils/localized-text';
-
+import { syncPublishedCatalogToLocalDb } from '../../core/infrastructure/remote/sync-published-catalog';
 export function CatalogPage() {
   const { t, i18n } = useTranslation();
   const { navigate, openResource } = useRouter();
@@ -24,8 +24,10 @@ export function CatalogPage() {
   useEffect(() => {
     let active = true;
 
-    void service
-      .getCatalogOverview()
+        void syncPublishedCatalogToLocalDb()
+      .catch(() => 0)
+      .then(() => service.getCatalogOverview())
+
       .then((result) => {
         if (active) {
           setError(null);
