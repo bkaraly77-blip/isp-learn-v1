@@ -5,6 +5,13 @@ import { createLocalApplicationService } from '../../core/application';
 import { changeAppLanguage } from '../../core/i18n';
 import { IspLearnDatabase, createDexieRepositories } from '../../core/infrastructure';
 import { buildLocalizedResourceContent, mapPublishedEditorialResource } from '../../core/infrastructure/remote/sync-published-catalog';
+import { getCurrentIsoWeek } from '../../shared/utils/iso-week';
+
+const readerPageSources = import.meta.glob<string>('./ContentReaderPage.tsx', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
 
 const NOW = '2026-12-12T08:00:00.000Z';
 
@@ -240,6 +247,32 @@ describe('ContentReaderPage — bascule de langue FR / AR sur ressource publiée
 
       fireEvent.click(screen.getByRole('button', { name: 'Supprimer la note' }));
       expect(await screen.findByText('Aucune note enregistrée pour cette ressource.')).toBeInTheDocument();
+
+      // Barre de progression fine 2px (h-0.5) & propriétés logiques strictes C-10
+      const progressBar = screen.getByRole('progressbar', { name: 'Avancement de lecture' });
+      expect(progressBar).toHaveClass('h-0.5');
+
+      const readerSource = Object.values(readerPageSources)[0] ?? '';
+      expect(readerSource.length).toBeGreaterThan(0);
+      expect(readerSource).not.toMatch(
+        /\b(?:ml|mr|pl|pr|left|right|text-left|text-right|border-l|border-r|origin-left|origin-right)-/,
+      );
+
+      // Planifier cette semaine en 1 tap sans doublon
+      fireEvent.click(screen.getByRole('button', { name: 'Planifier cette semaine' }));
+      expect(await screen.findByText('Ajouté à votre plan hebdomadaire.')).toBeInTheDocument();
+      expect(
+        await screen.findByRole('button', { name: 'Planifié cette semaine' }),
+      ).toBeInTheDocument();
+
+      const weeklyBeforeNav = await service.getWeeklyPlanOverview(getCurrentIsoWeek());
+      expect(weeklyBeforeNav.items).toHaveLength(1);
+      expect(weeklyBeforeNav.items[0]?.resourceId).toBe('res-p3');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Planifié cette semaine' }));
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Plan hebdomadaire' }),
+      ).toBeInTheDocument();
     } finally {
       db.close();
       await db.delete();

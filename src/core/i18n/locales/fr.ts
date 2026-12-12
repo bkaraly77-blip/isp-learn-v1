@@ -206,6 +206,9 @@ export const fr = {
     askAiAboutResource: 'Poser une question documentaire (Assistant IA)',
     askAiContextAction: 'Poser une question à l’IA sur cette leçon',
     aiShortLabel: 'IA',
+    scheduleThisWeekAction: 'Planifier cette semaine',
+    scheduledThisWeekAction: 'Planifié cette semaine',
+    scheduledThisWeekToast: 'Ajouté à votre plan hebdomadaire.',
   },
   library: {
     title: 'Bibliothèque',
@@ -279,6 +282,14 @@ export const fr = {
     summaryPaths: 'Parcours terminés',
     summaryResources: 'Ressources terminées',
     summaryEvents: 'Événements enregistrés',
+    printExportButton: 'Imprimer / Exporter en PDF',
+    printReportTitle: 'Bilan d’auto-formation continue',
+    printExportDateLabel: 'Exporté le',
+    printAssessmentsSummary: 'Évaluations formatives',
+    printWeeklySummary: 'Plan hebdomadaire',
+    printAttemptsSuffix: 'tentative(s) locale(s)',
+    printDisclaimer:
+      'Synthèse informative d’auto-formation continue locale — sans valeur certificative ni donnée patient (cadre éthique ISP-Learn).',
     pathsSectionTitle: 'Avancement par parcours',
     resourcesSectionTitle: 'Avancement par ressource',
     readingPositionsTitle: 'Positions de lecture enregistrées (séparées)',
@@ -380,6 +391,12 @@ export const fr = {
     quickUtilitiesSection: 'Aide & installation',
     guideCardTitle: 'Guide d’utilisation',
     guideCardDescription: 'Prendre en main les formations, le mode hors-ligne et l’Assistant IA.',
+    shareCardTitle: 'Partager ISP-Learn',
+    shareCardDescription: 'Envoyer le lien de la plateforme à vos collègues infirmiers.',
+    sharePlatformText:
+      'ISP-Learn — Plateforme bilingue FR/AR de formation continue infirmière, accessible hors ligne.',
+    shareLinkCopiedToast: 'Lien copié dans le presse-papiers.',
+    shareErrorToast: 'Impossible de partager ou copier le lien.',
     progressCardTitle: 'Progression locale',
     progressCardDescription: 'Parcours, ressources terminées et positions de lecture.',
     weeklyPlanCardTitle: 'Plan hebdomadaire',
@@ -1205,6 +1222,9 @@ export type TranslationDictionary = {
     askAiAboutResource: string;
     askAiContextAction: string;
     aiShortLabel: string;
+    scheduleThisWeekAction: string;
+    scheduledThisWeekAction: string;
+    scheduledThisWeekToast: string;
   };
   library: {
     title: string;
@@ -1273,6 +1293,13 @@ export type TranslationDictionary = {
     summaryPaths: string;
     summaryResources: string;
     summaryEvents: string;
+    printExportButton: string;
+    printReportTitle: string;
+    printExportDateLabel: string;
+    printAssessmentsSummary: string;
+    printWeeklySummary: string;
+    printAttemptsSuffix: string;
+    printDisclaimer: string;
     pathsSectionTitle: string;
     resourcesSectionTitle: string;
     readingPositionsTitle: string;
@@ -1365,6 +1392,11 @@ export type TranslationDictionary = {
     quickUtilitiesSection: string;
     guideCardTitle: string;
     guideCardDescription: string;
+    shareCardTitle: string;
+    shareCardDescription: string;
+    sharePlatformText: string;
+    shareLinkCopiedToast: string;
+    shareErrorToast: string;
     progressCardTitle: string;
     progressCardDescription: string;
     weeklyPlanCardTitle: string;

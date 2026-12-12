@@ -3,6 +3,8 @@ import {
   ArrowRight,
   Bookmark,
   Bot,
+  CalendarCheck,
+  CalendarPlus,
   Check,
   CheckCircle2,
   ClipboardCheck,
@@ -31,6 +33,7 @@ import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
 import { useToast } from '../../shared/ui/toast-context';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
+import { getCurrentIsoWeek } from '../../shared/utils/iso-week';
 import {
   resolveLocalizedResourceContent,
   resolveLocalizedText,
@@ -85,11 +88,14 @@ export function ContentReaderPage() {
   const [editingNoteBody, setEditingNoteBody] = useState('');
 
   const [liveScrollPercent, setLiveScrollPercent] = useState<number | null>(null);
+  const [isScheduledThisWeek, setIsScheduledThisWeek] = useState(false);
+  const [isScheduling, setIsScheduling] = useState(false);
   const lastSavedPercentRef = useRef<number>(0);
 
   const resourceId = params.resourceId ?? '';
   const learningPathId = params.learningPathId;
   const targetSectionId = params.sectionId;
+  const currentWeekIso = getCurrentIsoWeek();
 
   useEffect(() => {
     let active = true;
@@ -97,14 +103,19 @@ export function ContentReaderPage() {
       return undefined;
     }
 
-    void service
-      .getResourceReaderData(resourceId, learningPathId)
-      .then((result) => {
+    void Promise.all([
+      service.getResourceReaderData(resourceId, learningPathId),
+      service.getWeeklyPlanOverview(currentWeekIso).catch(() => null),
+    ])
+      .then(([result, weeklyOverview]) => {
         if (!active) {
           return;
         }
         setError(null);
         setData(result);
+        setIsScheduledThisWeek(
+          weeklyOverview ? weeklyOverview.items.some((item) => item.resourceId === resourceId) : false,
+        );
         lastSavedPercentRef.current = result?.readingPosition?.scrollPercent ?? 0;
         setLiveScrollPercent(null);
       })
@@ -122,7 +133,7 @@ export function ContentReaderPage() {
     return () => {
       active = false;
     };
-  }, [service, resourceId, learningPathId, revision, t]);
+  }, [service, resourceId, learningPathId, currentWeekIso, revision, t]);
 
   useEffect(() => {
     if (!targetSectionId || !data || typeof document === 'undefined') {
@@ -341,6 +352,35 @@ export function ContentReaderPage() {
       notifyDataChanged();
     } catch (err: unknown) {
       setError(formatUiError(err, t('errors.genericWrite')));
+    }
+  }
+
+  async function handleScheduleThisWeek() {
+    if (!data || isScheduling) {
+      return;
+    }
+    if (isScheduledThisWeek) {
+      navigate('weekly-plan');
+      return;
+    }
+    setError(null);
+    setStatusMessage(null);
+    setIsScheduling(true);
+    try {
+      await service.saveWeeklyPlanItem({
+        weekIso: currentWeekIso,
+        label: resolveLocalizedText(data.resource.title, i18n.language),
+        plannedMinutes: Math.max(5, data.resource.estimatedMinutes || 15),
+        resourceId: data.resource.id,
+        ...(learningPathId ? { learningPathId } : {}),
+      });
+      setIsScheduledThisWeek(true);
+      showToast({ message: t('reader.scheduledThisWeekToast'), variant: 'success' });
+      notifyDataChanged();
+    } catch (err: unknown) {
+      setError(formatUiError(err, t('errors.genericWrite')));
+    } finally {
+      setIsScheduling(false);
     }
   }
 
@@ -838,6 +878,31 @@ export function ContentReaderPage() {
           >
             <Bot className="h-4 w-4 shrink-0 text-[var(--brand-text)]" aria-hidden={true} />
             <span>{t('reader.aiAssistantShortAction')}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={isScheduling}
+            onClick={() => void handleScheduleThisWeek()}
+            className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium transition-colors disabled:opacity-60 ${
+              isScheduledThisWeek
+                ? 'border-[var(--brand-soft-border)] bg-[var(--brand-soft)] font-semibold text-[var(--brand-text)] hover:border-[var(--brand-primary)]'
+                : 'border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
+            }`}
+          >
+            {isScheduledThisWeek ? (
+              <CalendarCheck className="h-4 w-4 shrink-0" aria-hidden={true} />
+            ) : (
+              <CalendarPlus
+                className="h-4 w-4 shrink-0 text-[var(--brand-text)]"
+                aria-hidden={true}
+              />
+            )}
+            <span>
+              {isScheduledThisWeek
+                ? t('reader.scheduledThisWeekAction')
+                : t('reader.scheduleThisWeekAction')}
+            </span>
           </button>
         </div>
       </Card>

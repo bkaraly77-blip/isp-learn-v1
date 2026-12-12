@@ -3,6 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App';
 import type { AuthPort, AuthSession } from '../../core/application';
 
+const morePageSources = import.meta.glob<string>('./MorePage.tsx', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
 function setNavigatorOnline(online: boolean): void {
   Object.defineProperty(window.navigator, 'onLine', {
     configurable: true,
@@ -123,5 +129,57 @@ describe('MorePage — Authentification optionnelle FR/AR & mode local sans comp
       expect(screen.getByLabelText('Adresse e-mail professionnelle')).toBeDisabled();
     });
     expect(screen.getByRole('button', { name: 'Se connecter (optionnel)' })).toBeDisabled();
+  });
+
+  it('permet de partager ISP-Learn via Web Share API ou copie presse-papiers sans classes directionnelles physiques (C-10)', async () => {
+    const source = Object.values(morePageSources)[0] ?? '';
+    expect(source.length).toBeGreaterThan(0);
+    expect(source).not.toMatch(
+      /\b(?:ml|mr|pl|pr|left|right|text-left|text-right|border-l|border-r|origin-left|origin-right)-/,
+    );
+
+    const originalShare = navigator.share;
+    const writeTextSpy = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: undefined,
+    });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: writeTextSpy },
+    });
+
+    try {
+      render(<App />);
+      const mobileNav = screen.getByRole('navigation', { name: 'Navigation mobile' });
+      fireEvent.click(within(mobileNav).getByRole('link', { name: 'Plus' }));
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /Partager ISP-Learn/i }));
+      });
+      expect(writeTextSpy).toHaveBeenCalledWith(window.location.origin);
+      expect(await screen.findByText('Lien copié dans le presse-papiers.')).toBeInTheDocument();
+
+      const abortError = new Error('User cancelled');
+      abortError.name = 'AbortError';
+      const shareMock = vi.fn(async () => {
+        throw abortError;
+      });
+      Object.defineProperty(navigator, 'share', {
+        configurable: true,
+        value: shareMock,
+      });
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /Partager ISP-Learn/i }));
+      });
+      expect(shareMock).toHaveBeenCalledTimes(1);
+      expect(writeTextSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      Object.defineProperty(navigator, 'share', {
+        configurable: true,
+        value: originalShare,
+      });
+    }
   });
 });

@@ -16,6 +16,7 @@ import {
   Scale,
   Search,
   Share,
+  Share2,
   Shield,
   ShieldCheck,
   Smartphone,
@@ -131,6 +132,58 @@ export function MorePage() {
     const outcome = await promptInstall();
     if (outcome === 'accepted') {
       showToast({ message: t('pwa.installSuccessToast'), variant: 'success' });
+    }
+  }
+
+  async function handleSharePlatform() {
+    const shareUrl =
+      typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : 'https://isp-learn.app';
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: t('app.name'),
+          text: t('more.sharePlatformText'),
+          url: shareUrl,
+        });
+        return;
+      } catch (err: unknown) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          return;
+        }
+      }
+    }
+
+    let copied = false;
+    try {
+      if (
+        typeof navigator !== 'undefined' &&
+        navigator.clipboard &&
+        typeof navigator.clipboard.writeText === 'function'
+      ) {
+        await navigator.clipboard.writeText(shareUrl);
+        copied = true;
+      } else if (typeof document !== 'undefined') {
+        const helper = document.createElement('textarea');
+        helper.value = shareUrl;
+        helper.setAttribute('readonly', '');
+        helper.style.position = 'fixed';
+        helper.style.opacity = '0';
+        document.body.appendChild(helper);
+        helper.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(helper);
+      }
+    } catch {
+      copied = false;
+    }
+
+    if (copied) {
+      showToast({ message: t('more.shareLinkCopiedToast'), variant: 'success' });
+    } else {
+      showToast({ message: t('more.shareErrorToast'), variant: 'error' });
     }
   }
 
@@ -393,6 +446,30 @@ export function MorePage() {
               </span>
               <span className="block text-xs text-[var(--text-muted)]">
                 {t('more.guideCardDescription')}
+              </span>
+            </span>
+          </span>
+          <ArrowRight
+            className="h-4 w-4 shrink-0 text-[var(--text-muted)] rtl:rotate-180"
+            aria-hidden={true}
+          />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => void handleSharePlatform()}
+          className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3 text-start hover:border-[var(--brand-primary)]"
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand-text)]">
+              <Share2 className="h-5 w-5" aria-hidden={true} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-[var(--text-primary)]">
+                {t('more.shareCardTitle')}
+              </span>
+              <span className="block text-xs text-[var(--text-muted)]">
+                {t('more.shareCardDescription')}
               </span>
             </span>
           </span>

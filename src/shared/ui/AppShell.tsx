@@ -194,12 +194,12 @@ export function AppShell({ children }: AppShellProps) {
         <div className="min-h-dvh bg-[var(--surface-canvas)] text-[var(--text-primary)]">
           <a
             href="#main-content"
-            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-lg focus:bg-[var(--brand-primary)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--brand-on-primary)] focus:shadow-lg"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-lg focus:bg-[var(--brand-primary)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--brand-on-primary)] focus:shadow-lg print:hidden"
           >
             {t('a11y.skipToContent')}
           </a>
 
-          <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/95 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-sm sm:px-4 md:px-8">
+          <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/95 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-sm sm:px-4 md:px-8 print:hidden">
             <button
               type="button"
               onClick={returnFromReader}
@@ -218,7 +218,7 @@ export function AppShell({ children }: AppShellProps) {
           <main
             id="main-content"
             tabIndex={-1}
-            className="mx-auto w-full max-w-3xl px-4 py-6 pb-[calc(3rem+env(safe-area-inset-bottom))] focus:outline-none md:px-8 md:py-8"
+            className="mx-auto w-full max-w-3xl px-4 py-6 pb-[calc(3rem+env(safe-area-inset-bottom))] focus:outline-none md:px-8 md:py-8 print:max-w-none print:p-0"
           >
             {children}
           </main>
@@ -234,13 +234,13 @@ export function AppShell({ children }: AppShellProps) {
       <div className="min-h-dvh bg-[var(--surface-canvas)] text-[var(--text-primary)] md:flex">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-lg focus:bg-[var(--brand-primary)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--brand-on-primary)] focus:shadow-lg"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-lg focus:bg-[var(--brand-primary)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--brand-on-primary)] focus:shadow-lg print:hidden"
       >
         {t('a11y.skipToContent')}
       </a>
 
       <aside
-        className={`hidden shrink-0 flex-col border-e border-[var(--border-subtle)] bg-[var(--surface-card)] transition-all md:sticky md:top-0 md:flex md:h-screen ${
+        className={`hidden shrink-0 flex-col border-e border-[var(--border-subtle)] bg-[var(--surface-card)] transition-all md:sticky md:top-0 md:flex md:h-screen print:hidden ${
           isSidebarCollapsed ? 'w-20' : 'w-64'
         }`}
       >
@@ -335,7 +335,7 @@ export function AppShell({ children }: AppShellProps) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/95 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-sm sm:gap-2 sm:px-4 md:px-8">
+        <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/95 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-sm sm:gap-2 sm:px-4 md:px-8 print:hidden">
           <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-2.5 md:shrink">
             <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-primary)] text-[var(--brand-on-primary)] sm:h-9 sm:w-9 md:hidden">
               <Stethoscope className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden={true} />
@@ -356,7 +356,7 @@ export function AppShell({ children }: AppShellProps) {
         <main
           id="main-content"
           tabIndex={-1}
-          className={`mx-auto w-full flex-1 px-4 py-6 pb-[calc(6rem+env(safe-area-inset-bottom))] focus:outline-none md:px-8 md:py-8 md:pb-10 ${
+          className={`mx-auto w-full flex-1 px-4 py-6 pb-[calc(6rem+env(safe-area-inset-bottom))] focus:outline-none md:px-8 md:py-8 md:pb-10 print:max-w-none print:p-0 ${
             route === 'editorial' ? 'max-w-6xl' : 'max-w-4xl'
           }`}
         >
@@ -366,7 +366,7 @@ export function AppShell({ children }: AppShellProps) {
 
       <nav
         aria-label={t('a11y.navBottom')}
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[var(--border-subtle)] bg-[var(--surface-card)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[var(--border-subtle)] bg-[var(--surface-card)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden print:hidden"
       >
         {PRIMARY_DESTINATIONS.map(({ id, labelKey, mobileLabelKey, icon: Icon }) => {
           const isActive = activeNav === id;

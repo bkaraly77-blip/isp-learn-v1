@@ -136,3 +136,36 @@
     scroll-behavior: auto !important;
   }
 }
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  html,
+  body,
+  .dark {
+    --surface-canvas: #ffffff;
+    --surface-card: #ffffff;
+    --surface-elevated: #ffffff;
+    --surface-subtle: #f5f7f6;
+    --text-primary: #102027;
+    --text-secondary: #2d3e45;
+    --text-muted: #4b5d64;
+    --brand-primary: #0d736c;
+    --brand-soft: #e6f4f1;
+    --brand-soft-border: #b8dfd9;
+    --brand-text: #0b615b;
+    --border-subtle: #cbd7d3;
+    background: #ffffff !important;
+    color: #102027 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
