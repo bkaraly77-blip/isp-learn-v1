@@ -297,7 +297,7 @@ export function AdminConsolePage() {
                           <span className="text-sm font-semibold text-[var(--text-primary)]">
                             {managedUser.displayName}
                           </span>
-                          <span className="text-xs text-[var(--text-muted)]">
+                          <span className="break-all text-xs text-[var(--text-muted)]">
                             {managedUser.id}
                           </span>
                         </div>
@@ -306,7 +306,7 @@ export function AdminConsolePage() {
                           {managedUser.roles.map((role) => (
                             <span
                               key={`${managedUser.id}-${role}`}
-                              className="inline-flex min-h-8 items-center gap-2 rounded-full bg-[var(--brand-soft)] px-3 py-1 text-xs font-semibold text-[var(--brand-text)]"
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--brand-soft)] py-0 ps-3 pe-1 text-xs font-semibold text-[var(--brand-text)]"
                             >
                               <span>{t(`auth.roles.${role}`)}</span>
                               <button
@@ -317,7 +317,7 @@ export function AdminConsolePage() {
                                   (managedUser.id === actor.userId && role === 'ADMINISTRATEUR')
                                 }
                                 aria-label={`${t('admin.revokeRoleButton')} ${t(`auth.roles.${role}`)} (${managedUser.displayName})`}
-                                className="rounded-full px-1.5 py-0.5 text-[11px] font-bold text-[var(--danger-text)] hover:bg-[var(--danger-bg)] disabled:cursor-not-allowed disabled:opacity-40"
+                                className="inline-flex min-h-11 items-center rounded-full px-2.5 py-1 text-xs font-bold text-[var(--danger-text)] hover:bg-[var(--danger-bg)] disabled:cursor-not-allowed disabled:opacity-40"
                               >
                                 {t('admin.revokeRoleButton')}
                               </button>
@@ -429,7 +429,7 @@ export function AdminConsolePage() {
             </div>
 
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <div className="space-y-1">
+              <div className="w-full space-y-1 sm:w-auto">
                 <label
                   htmlFor="admin-audit-action-filter"
                   className="block text-xs font-semibold text-[var(--text-primary)]"
@@ -442,7 +442,7 @@ export function AdminConsolePage() {
                   onChange={(event) =>
                     setActionFilter(event.target.value as 'ALL' | AuditAction)
                   }
-                  className="min-h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                  className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-sm text-[var(--text-primary)] sm:w-auto"
                 >
                   <option value="ALL">{t('admin.allActionsOption')}</option>
                   {AUDIT_ACTIONS.map((action) => (

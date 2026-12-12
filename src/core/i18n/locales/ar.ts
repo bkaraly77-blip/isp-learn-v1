@@ -140,6 +140,7 @@ export const ar: TranslationDictionary = {
   },
   reader: {
     exitReader: 'مغادرة القارئ',
+    exitReaderShort: 'خروج',
     notFoundTitle: 'المورد غير موجود أو تم سحبه',
     notFoundDescription:
       'هذا المورد غير متوفر محلياً أو تم سحبه من واجهة المتعلم.',
@@ -418,6 +419,17 @@ export const ar: TranslationDictionary = {
     intro: 'مرافق بيداغوجي ووثائقي يعتمد حصرياً على المحتويات المعتمدة والمنشورة (PUBLISHED) في المنصة.',
     connectedDescription:
       'يتطلب المساعد الذكي الاتصال بالخدمة المخصصة. وفق قواعد الحوكمة، لا يقوم الذكاء الاصطناعي أبداً باعتماد أو نشر أي محتوى علمي أو بيداغوجي بمفرده.',
+    safetyToggleShow: 'تفاصيل D-02 / D-18',
+    safetyToggleHide: 'إخفاء التفاصيل',
+    starterPromptsLabel: 'أمثلة سريعة',
+    starterPromptRagShort: 'مراحل الفرك الكحولي',
+    starterPromptRag:
+      'ما هي المراحل الأساسية للفرك الكحولي لليدين وفق البطاقات المنشورة؟',
+    starterPromptGeneralShort: 'مبدأ أداة SBAR',
+    starterPromptGeneral:
+      'كيف تُنظم المراسلة التمريضية باستخدام أداة SBAR في التكوين المستمر؟',
+    starterPromptGuardrailShort: 'النطاق غير السريري (D-02)',
+    starterPromptGuardrail: 'هل يمكنك وضع تشخيص أو وصف علاج لمريض؟',
     privacyReminderTitle: 'حماية صارمة للبيانات (D-18 / BR-15)',
     privacyReminderBody:
       'يُمنع إدخال أي بيانات حقيقية للمرضى: لا الاسم، ولا رقم التعريف الوطني NIN، ولا رقم الضمان الاجتماعي CNAS/CASNOS/NSS، ولا الهاتف، ولا البريد الإلكتروني، ولا تاريخ الميلاد المقترن برقم سرير أو مصلحة.',
@@ -615,6 +627,7 @@ export const ar: TranslationDictionary = {
     onlineBadge: 'متصل',
     onlineHint: 'الاتصال نشط: المنصة جاهزة أيضاً للعمل دون إنترنت.',
     offlineBadge: 'دون إنترنت · جاهز',
+    offlineShortBadge: 'دون اتصال',
     offlineHint: 'وضع عدم الاتصال نشط: تبقى بياناتك المحلية متاحة على هذا الجهاز.',
     updateAvailableTitle: 'يتوفر إصدار جديد',
     updateAvailableDescription:

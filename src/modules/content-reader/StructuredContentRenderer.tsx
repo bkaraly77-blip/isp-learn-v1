@@ -73,7 +73,7 @@ function renderInline(text: string) {
         return (
           <code
             key={index}
-            className="rounded-md bg-[var(--surface-subtle)] px-1.5 py-0.5 font-mono text-[0.875em] text-[var(--text-primary)]"
+            className="break-words rounded-md bg-[var(--surface-subtle)] px-1.5 py-0.5 font-mono text-[0.875em] text-[var(--text-primary)]"
           >
             {segment.text}
           </code>
@@ -112,7 +112,7 @@ export function StructuredContentRenderer({
               return (
                 <h4
                   key={index}
-                  className="max-w-[65ch] scroll-mt-20 pt-3 text-lg font-bold tracking-tight text-[var(--text-primary)]"
+                  className="max-w-[65ch] scroll-mt-36 pt-3 text-lg font-bold tracking-tight text-[var(--text-primary)] sm:scroll-mt-32"
                 >
                   {renderInline(block.text)}
                 </h4>
@@ -121,7 +121,7 @@ export function StructuredContentRenderer({
             return (
               <h5
                 key={index}
-                className="max-w-[65ch] scroll-mt-20 pt-2 text-base font-semibold text-[var(--text-primary)]"
+                className="max-w-[65ch] scroll-mt-36 pt-2 text-base font-semibold text-[var(--text-primary)] sm:scroll-mt-32"
               >
                 {renderInline(block.text)}
               </h5>
@@ -130,7 +130,7 @@ export function StructuredContentRenderer({
 
           case 'paragraph':
             return (
-              <p key={index} className="max-w-[65ch]">
+              <p key={index} className="max-w-[65ch] break-words">
                 {renderInline(block.text)}
               </p>
             );
@@ -139,7 +139,9 @@ export function StructuredContentRenderer({
             return (
               <ul key={index} className="max-w-[65ch] list-disc space-y-2 ps-6">
                 {block.items.map((item, itemIdx) => (
-                  <li key={itemIdx}>{renderInline(item)}</li>
+                  <li key={itemIdx} className="break-words">
+                    {renderInline(item)}
+                  </li>
                 ))}
               </ul>
             );
@@ -148,7 +150,9 @@ export function StructuredContentRenderer({
             return (
               <ol key={index} className="max-w-[65ch] list-decimal space-y-2 ps-6">
                 {block.items.map((item, itemIdx) => (
-                  <li key={itemIdx}>{renderInline(item)}</li>
+                  <li key={itemIdx} className="break-words">
+                    {renderInline(item)}
+                  </li>
                 ))}
               </ol>
             );
@@ -165,7 +169,9 @@ export function StructuredContentRenderer({
                   <Icon className={`mt-1 h-4 w-4 shrink-0 ${iconClass}`} aria-hidden={true} />
                   <div className="min-w-0 flex-1 space-y-1.5">
                     {block.lines.map((line, lineIdx) => (
-                      <p key={lineIdx}>{renderInline(line)}</p>
+                      <p key={lineIdx} className="break-words">
+                        {renderInline(line)}
+                      </p>
                     ))}
                   </div>
                 </div>
@@ -189,7 +195,7 @@ export function StructuredContentRenderer({
                           <th
                             key={colIdx}
                             scope="col"
-                            className="border-b border-[var(--border-subtle)] px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide rtl:tracking-normal"
+                            className="border-b border-[var(--border-subtle)] px-3 py-2.5 text-start text-xs font-semibold uppercase tracking-wide rtl:tracking-normal sm:px-4 sm:py-3"
                           >
                             {renderInline(header)}
                           </th>
@@ -205,7 +211,7 @@ export function StructuredContentRenderer({
                           {row.map((cell, colIdx) => (
                             <td
                               key={colIdx}
-                              className="px-4 py-3 text-start align-top text-sm leading-relaxed text-[var(--text-primary)]"
+                              className="px-3 py-2.5 text-start align-top text-sm leading-relaxed text-[var(--text-primary)] sm:px-4 sm:py-3"
                             >
                               {renderInline(cell)}
                             </td>

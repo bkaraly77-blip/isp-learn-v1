@@ -78,11 +78,11 @@ function HeaderUtilityControls({ showSearch = true }: HeaderUtilityControlsProps
   }
 
   return (
-    <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+    <div className="flex shrink-0 items-center gap-1 sm:gap-2">
       <span
         aria-live="polite"
         title={isOnline ? t('pwa.onlineHint') : t('pwa.offlineHint')}
-        className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium whitespace-nowrap ${
+        className={`inline-flex min-h-9 items-center gap-1 rounded-full border px-2 text-[11px] font-medium whitespace-nowrap sm:gap-1.5 sm:px-2.5 sm:text-xs ${
           isOnline
             ? 'border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-secondary)]'
             : 'border-[var(--notice-border)] bg-[var(--notice-bg)] font-semibold text-[var(--notice-text)]'
@@ -90,11 +90,20 @@ function HeaderUtilityControls({ showSearch = true }: HeaderUtilityControlsProps
       >
         <span
           aria-hidden={true}
-          className={`h-2 w-2 shrink-0 rounded-full ${
+          className={`h-1.5 w-1.5 shrink-0 rounded-full sm:h-2 sm:w-2 ${
             isOnline ? 'bg-[var(--success-border)]' : 'bg-[var(--notice-border)]'
           }`}
         />
-        <span>{isOnline ? t('pwa.onlineBadge') : t('pwa.offlineBadge')}</span>
+        {isOnline ? (
+          <span>{t('pwa.onlineBadge')}</span>
+        ) : (
+          <>
+            <span aria-hidden={true} className="sm:hidden">
+              {t('pwa.offlineShortBadge')}
+            </span>
+            <span className="sr-only sm:not-sr-only">{t('pwa.offlineBadge')}</span>
+          </>
+        )}
       </span>
 
       {showSearch ? (
@@ -159,7 +168,7 @@ export function AppShell({ children }: AppShellProps) {
 
   if (isDedicatedReader) {
     return (
-      <div className="min-h-screen bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+      <div className="min-h-dvh bg-[var(--surface-canvas)] text-[var(--text-primary)]">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-lg focus:bg-[var(--brand-primary)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--brand-on-primary)] focus:shadow-lg"
@@ -167,14 +176,17 @@ export function AppShell({ children }: AppShellProps) {
           {t('a11y.skipToContent')}
         </a>
 
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/95 px-3 backdrop-blur-sm sm:px-4 md:px-8">
+        <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/95 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-sm sm:px-4 md:px-8">
           <button
             type="button"
             onClick={returnFromReader}
             className="inline-flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-sm font-medium text-[var(--text-primary)] hover:border-[var(--brand-primary)] sm:px-3.5"
           >
             <ArrowLeft className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden={true} />
-            <span className="truncate">{t('reader.exitReader')}</span>
+            <span aria-hidden={true} className="sm:hidden">
+              {t('reader.exitReaderShort')}
+            </span>
+            <span className="sr-only truncate sm:not-sr-only">{t('reader.exitReader')}</span>
           </button>
 
           <HeaderUtilityControls showSearch={false} />
@@ -183,7 +195,7 @@ export function AppShell({ children }: AppShellProps) {
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-3xl px-4 py-6 pb-12 focus:outline-none md:px-8 md:py-8"
+          className="mx-auto w-full max-w-3xl px-4 py-6 pb-[calc(3rem+env(safe-area-inset-bottom))] focus:outline-none md:px-8 md:py-8"
         >
           {children}
         </main>
@@ -193,7 +205,7 @@ export function AppShell({ children }: AppShellProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--surface-canvas)] text-[var(--text-primary)] md:flex">
+    <div className="min-h-dvh bg-[var(--surface-canvas)] text-[var(--text-primary)] md:flex">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-lg focus:bg-[var(--brand-primary)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--brand-on-primary)] focus:shadow-lg"
@@ -282,13 +294,13 @@ export function AppShell({ children }: AppShellProps) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/95 px-3 backdrop-blur-sm sm:px-4 md:px-8">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-primary)] text-[var(--brand-on-primary)] md:hidden">
-              <Stethoscope className="h-5 w-5" aria-hidden={true} />
+        <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/95 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-sm sm:gap-2 sm:px-4 md:px-8">
+          <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-2.5 md:shrink">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-primary)] text-[var(--brand-on-primary)] sm:h-9 sm:w-9 md:hidden">
+              <Stethoscope className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden={true} />
             </span>
             <div className="min-w-0 text-start">
-              <span className="block truncate text-sm font-bold text-[var(--text-primary)] md:hidden">
+              <span className="block whitespace-nowrap text-sm font-bold text-[var(--text-primary)] md:hidden">
                 {t('app.name')}
               </span>
               <span className="hidden truncate text-sm font-medium text-[var(--text-secondary)] md:block">
@@ -326,7 +338,7 @@ export function AppShell({ children }: AppShellProps) {
               onClick={(event) => handleNavClick(event, id)}
               aria-current={isActive ? 'page' : undefined}
               aria-label={mobileLabelKey ? fullLabel : undefined}
-              className={`relative flex min-h-14 min-w-11 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-colors ${
+              className={`relative flex min-h-14 min-w-11 flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 text-[10.5px] font-medium transition-colors sm:text-xs ${
                 isActive
                   ? 'font-semibold text-[var(--brand-text)]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'

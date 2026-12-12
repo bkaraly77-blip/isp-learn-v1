@@ -146,30 +146,28 @@ export function SearchPage() {
               >
                 {t('search.inputLabel')}
               </label>
-              <div className="flex items-center gap-2">
-                <div className="relative min-w-0 flex-1">
-                  <Search
-                    className="pointer-events-none absolute top-1/2 start-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
-                    aria-hidden={true}
-                  />
-                  <input
-                    id="local-search-input"
-                    type="search"
-                    autoComplete="off"
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    placeholder={t('search.inputPlaceholder')}
-                    className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] py-2.5 ps-10 pe-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
-                  />
-                </div>
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute top-1/2 start-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                  aria-hidden={true}
+                />
+                <input
+                  id="local-search-input"
+                  type="search"
+                  autoComplete="off"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder={t('search.inputPlaceholder')}
+                  className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] py-2.5 ps-10 pe-12 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                />
                 {query.length > 0 ? (
                   <button
                     type="button"
+                    aria-label={t('search.clearButton')}
                     onClick={() => setQuery('')}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                    className="absolute end-0 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   >
                     <X className="h-4 w-4" aria-hidden={true} />
-                    <span>{t('search.clearButton')}</span>
                   </button>
                 ) : null}
               </div>
@@ -233,7 +231,7 @@ export function SearchPage() {
                 <ul className="space-y-3">
                   {results.map((result) => (
                     <li key={result.id}>
-                      <Card className="flex flex-wrap items-center justify-between gap-3 text-start">
+                      <Card className="flex flex-col gap-3 text-start sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-center gap-2 text-xs">
                             <Badge variant="brand">
@@ -268,7 +266,7 @@ export function SearchPage() {
                             onClick={() =>
                               openAssessment(result.assessmentId, { returnTo: 'search' })
                             }
-                            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-on-primary)]"
+                            className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-xl bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-on-primary)] sm:self-auto"
                           >
                             <span>{t('search.openAssessmentAction')}</span>
                             <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden={true} />
@@ -284,7 +282,7 @@ export function SearchPage() {
                                 returnTo: 'search',
                               })
                             }
-                            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-on-primary)]"
+                            className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-xl bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-on-primary)] sm:self-auto"
                           >
                             <span>{t('search.openAction')}</span>
                             <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden={true} />
@@ -293,7 +291,7 @@ export function SearchPage() {
                           <button
                             type="button"
                             onClick={() => navigate('catalog')}
-                            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-on-primary)]"
+                            className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-xl bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-on-primary)] sm:self-auto"
                           >
                             <span>{t('search.openAction')}</span>
                             <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden={true} />

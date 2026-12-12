@@ -85,6 +85,7 @@
 
 @layer base {
   html {
+    overflow-x: clip;
     background-color: var(--surface-canvas);
     color: var(--text-primary);
     font-family: var(--font-sans-latin), var(--font-sans-arabic);
@@ -96,10 +97,6 @@
     font-family: var(--font-sans-arabic), var(--font-sans-latin);
   }
 
-  html[dir='rtl'] body {
-    line-height: 1.75;
-  }
-
   html[dir='rtl'] h1,
   html[dir='rtl'] h2,
   html[dir='rtl'] h3,
@@ -109,13 +106,15 @@
   }
 
   html[dir='rtl'] p,
-  html[dir='rtl'] li {
+  html[dir='rtl'] li,
+  html[dir='rtl'] blockquote {
     line-height: 1.75;
   }
 
   body {
+    overflow-x: clip;
     margin: 0;
-    min-height: 100vh;
+    min-height: 100dvh;
     background-color: var(--surface-canvas);
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;

@@ -126,21 +126,18 @@ export function AssessmentRunner({
   function renderQuestionFieldset(question: AssessmentQuestion, index: number) {
     const isMulti = question.correctOptionIds.length > 1;
     const selected = selectedByQuestion[question.id] ?? [];
+    const promptId = `${assessment.id}-${question.id}-prompt`;
+    const isCaseVignette = assessment.format === 'CASE_VIGNETTE';
+    const isCompactFlashcardGrid =
+      assessment.format === 'FLASHCARD_SELF_CHECK' && question.options.length === 2;
 
-    return (
-      <fieldset
-        key={question.id}
-        className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)]/70 p-4 text-start sm:p-5"
-      >
-        <legend className="px-1 text-base font-semibold leading-snug text-[var(--text-primary)]">
-          {index + 1}. {resolveLocalizedText(question.prompt, i18n.language)}
-        </legend>
-
+    const optionsMarkup = (
+      <>
         <p className="text-xs text-[var(--text-muted)]">
           {isMulti ? t('assessments.multipleChoiceHint') : t('assessments.singleChoiceHint')}
         </p>
 
-        <div className="space-y-2.5">
+        <div className={isCompactFlashcardGrid ? 'grid gap-2 sm:grid-cols-2' : 'space-y-2.5'}>
           {question.options.map((option, optIdx) => {
             const isChecked = selected.includes(option.id);
             const inputId = `${assessment.id}-${question.id}-${option.id}`;
@@ -149,7 +146,7 @@ export function AssessmentRunner({
             return (
               <div
                 key={option.id}
-                className={`relative flex min-h-14 items-center gap-3 rounded-xl border p-3.5 text-sm transition-colors sm:p-4 ${
+                className={`relative flex min-h-14 items-center gap-2.5 rounded-xl border p-3 text-sm transition-colors sm:gap-3 sm:p-4 ${
                   isChecked
                     ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] font-medium text-[var(--text-primary)] ring-1 ring-[var(--brand-primary)]'
                     : 'border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-subtle)]/60'
@@ -185,6 +182,40 @@ export function AssessmentRunner({
             );
           })}
         </div>
+      </>
+    );
+
+    if (isCaseVignette) {
+      return (
+        <div key={question.id} className="space-y-3 text-start">
+          <div className="rounded-2xl border border-[var(--info-border)]/70 bg-[var(--info-bg)]/60 p-3.5 text-start sm:p-4">
+            <p
+              id={promptId}
+              className="text-sm font-semibold leading-relaxed text-[var(--text-primary)] sm:text-base"
+            >
+              {index + 1}. {resolveLocalizedText(question.prompt, i18n.language)}
+            </p>
+          </div>
+          <fieldset
+            aria-labelledby={promptId}
+            className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)]/70 p-3 text-start sm:p-4"
+          >
+            {optionsMarkup}
+          </fieldset>
+        </div>
+      );
+    }
+
+    return (
+      <fieldset
+        key={question.id}
+        className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)]/70 p-3 text-start sm:p-4"
+      >
+        <legend className="px-1 text-base font-semibold leading-snug text-[var(--text-primary)]">
+          {index + 1}. {resolveLocalizedText(question.prompt, i18n.language)}
+        </legend>
+
+        {optionsMarkup}
       </fieldset>
     );
   }
@@ -492,7 +523,7 @@ export function AssessmentRunner({
           {assessment.format === 'FLASHCARD_SELF_CHECK' && currentQuestion ? (
             <div className="space-y-5">
               <div
-                className={`mx-auto max-w-xl space-y-4 rounded-2xl border-2 p-6 text-center shadow-[var(--shadow-card)] transition-colors sm:p-8 ${
+                className={`mx-auto max-w-xl space-y-4 rounded-2xl border-2 p-4 text-center shadow-[var(--shadow-card)] transition-colors sm:p-6 ${
                   isFlashcardRevealed
                     ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]/35'
                     : 'border-[var(--border-subtle)] bg-[var(--surface-card)]'
@@ -560,14 +591,14 @@ export function AssessmentRunner({
                 {renderQuestionFieldset(currentQuestion, boundedIndex)}
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   disabled={boundedIndex === 0}
                   onClick={() => setActiveIndex((prev) => Math.max(0, prev - 1))}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-50"
                 >
-                  <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden={true} />
+                  <ArrowLeft className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden={true} />
                   <span>{t('assessments.previousCard')}</span>
                 </button>
 
@@ -577,10 +608,10 @@ export function AssessmentRunner({
                   onClick={() =>
                     setActiveIndex((prev) => Math.min(questions.length - 1, prev + 1))
                   }
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-50"
                 >
                   <span>{t('assessments.nextCard')}</span>
-                  <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden={true} />
+                  <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden={true} />
                 </button>
               </div>
             </div>
@@ -588,14 +619,14 @@ export function AssessmentRunner({
             <div className="space-y-4">
               {renderQuestionFieldset(currentQuestion, boundedIndex)}
 
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   disabled={boundedIndex === 0}
                   onClick={() => setActiveIndex((prev) => Math.max(0, prev - 1))}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-50"
                 >
-                  <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden={true} />
+                  <ArrowLeft className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden={true} />
                   <span>{t('assessments.previousStep')}</span>
                 </button>
 
@@ -605,10 +636,10 @@ export function AssessmentRunner({
                   onClick={() =>
                     setActiveIndex((prev) => Math.min(questions.length - 1, prev + 1))
                   }
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-50"
                 >
                   <span>{t('assessments.nextStep')}</span>
-                  <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden={true} />
+                  <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden={true} />
                 </button>
               </div>
             </div>
@@ -616,18 +647,36 @@ export function AssessmentRunner({
             <div className="space-y-4">
               {renderQuestionFieldset(currentQuestion, boundedIndex)}
 
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <button
-                  type="button"
-                  disabled={boundedIndex === 0}
-                  onClick={() => setActiveIndex((prev) => Math.max(0, prev - 1))}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-50"
-                >
-                  <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden={true} />
-                  <span>{t('assessments.previousQuestion')}</span>
-                </button>
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={boundedIndex === 0}
+                    onClick={() => setActiveIndex((prev) => Math.max(0, prev - 1))}
+                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-50"
+                  >
+                    <ArrowLeft className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden={true} />
+                    <span>{t('assessments.previousQuestion')}</span>
+                  </button>
 
-                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={boundedIndex >= questions.length - 1}
+                    onClick={() =>
+                      setActiveIndex((prev) => Math.min(questions.length - 1, prev + 1))
+                    }
+                    className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold disabled:opacity-50 ${
+                      boundedIndex < questions.length - 1
+                        ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <span>{t('assessments.nextQuestion')}</span>
+                    <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden={true} />
+                  </button>
+                </div>
+
+                <div className="flex gap-1.5 overflow-x-auto py-1">
                   {questions.map((question, idx) => {
                     const isCurrent = idx === boundedIndex;
                     const isAnswered = (selectedByQuestion[question.id]?.length ?? 0) > 0;
@@ -638,7 +687,7 @@ export function AssessmentRunner({
                         aria-current={isCurrent ? 'step' : undefined}
                         aria-label={`${t('assessments.questionProgressLabel')} ${idx + 1}`}
                         onClick={() => setActiveIndex(idx)}
-                        className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border text-xs font-bold tabular-nums transition-colors ${
+                        className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border text-xs font-bold tabular-nums transition-colors ${
                           isCurrent
                             ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-on-primary)]'
                             : isAnswered
@@ -651,18 +700,6 @@ export function AssessmentRunner({
                     );
                   })}
                 </div>
-
-                <button
-                  type="button"
-                  disabled={boundedIndex >= questions.length - 1}
-                  onClick={() =>
-                    setActiveIndex((prev) => Math.min(questions.length - 1, prev + 1))
-                  }
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-50"
-                >
-                  <span>{t('assessments.nextQuestion')}</span>
-                  <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden={true} />
-                </button>
               </div>
             </div>
           ) : (
@@ -671,11 +708,15 @@ export function AssessmentRunner({
             </div>
           )}
 
-          <div className="pt-2">
+          <div className="border-t border-[var(--border-subtle)] pt-4">
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--brand-on-primary)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
+              className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-colors disabled:opacity-60 sm:w-auto ${
+                isStepBasedFormat && boundedIndex < questions.length - 1
+                  ? 'border border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-text)] hover:bg-[var(--brand-primary)] hover:text-[var(--brand-on-primary)]'
+                  : 'bg-[var(--brand-primary)] text-[var(--brand-on-primary)] hover:bg-[var(--brand-primary-hover)]'
+              }`}
             >
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden={true} />
               <span>{t('assessments.submitButton')}</span>

@@ -145,7 +145,7 @@ export function HospitalServiceFilter({
           <button
             type="button"
             onClick={() => onChange('ALL')}
-            className="inline-flex min-h-9 items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--brand-primary)] hover:text-[var(--text-primary)]"
+            className="inline-flex min-h-11 items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--brand-primary)] hover:text-[var(--text-primary)]"
           >
             <X className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
             <span>{clearLabel}</span>
@@ -233,7 +233,7 @@ export function HospitalServiceFilter({
             role="dialog"
             aria-modal="true"
             aria-labelledby={modalTitleId}
-            className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-[var(--shadow-elevated)]"
+            className="flex max-h-[85dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-[var(--shadow-elevated)]"
           >
             <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
               <div className="flex min-w-0 items-center gap-2">
@@ -275,7 +275,7 @@ export function HospitalServiceFilter({
               </div>
             </div>
 
-            <div className="grid gap-2 overflow-y-auto p-4 sm:grid-cols-2">
+            <div className="grid gap-2 overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:grid-cols-2">
               {modalQuery.trim().length === 0 ? (
                 <button
                   type="button"

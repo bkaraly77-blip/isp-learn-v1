@@ -168,7 +168,7 @@ export function MorePage() {
           {t('more.themeSection')}
         </h2>
 
-        <div role="group" aria-label={t('theme.label')} className="grid gap-3 sm:grid-cols-3">
+        <div role="group" aria-label={t('theme.label')} className="grid grid-cols-3 gap-2 sm:gap-3">
           {THEME_OPTIONS.map(({ value, labelKey, icon: Icon }) => {
             const isSelected = theme === value;
             return (
@@ -177,14 +177,14 @@ export function MorePage() {
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => handleThemeSelect(value)}
-                className={`flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition-colors ${
+                className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2.5 text-xs font-medium transition-colors sm:gap-2 sm:px-4 sm:text-sm ${
                   isSelected
                     ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] font-semibold text-[var(--brand-text)]'
                     : 'border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden={true} />
-                <span>{t(labelKey)}</span>
+                <span className="truncate">{t(labelKey)}</span>
               </button>
             );
           })}
@@ -301,13 +301,13 @@ export function MorePage() {
         <button
           type="button"
           onClick={() => navigate('ai-assistant')}
-          className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3 text-start hover:border-[var(--brand-primary)]"
+          className="flex min-h-14 w-full flex-col gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3 text-start hover:border-[var(--brand-primary)] sm:flex-row sm:items-center sm:justify-between sm:gap-3"
         >
-          <span className="flex min-w-0 items-center gap-3">
+          <span className="flex min-w-0 flex-1 items-center gap-3">
             <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand-text)]">
               <Bot className="h-5 w-5" aria-hidden={true} />
             </span>
-            <span className="min-w-0">
+            <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold text-[var(--text-primary)]">
                 {t('more.aiCardTitle')}
               </span>
@@ -317,7 +317,7 @@ export function MorePage() {
             </span>
           </span>
 
-          <span className="flex shrink-0 items-center gap-2">
+          <span className="flex shrink-0 items-center justify-between gap-2 ps-[3.25rem] sm:justify-end sm:ps-0">
             <Badge variant="neutral">{t('status.connectedOnlyBadge')}</Badge>
             <ArrowRight
               className="h-4 w-4 text-[var(--text-muted)] rtl:rotate-180"
@@ -339,7 +339,10 @@ export function MorePage() {
             </h2>
           </div>
 
-          <Badge variant={authStatus === 'AUTHENTICATED' ? 'success' : 'neutral'} className="min-h-7">
+          <Badge
+            variant={authStatus === 'AUTHENTICATED' ? 'success' : 'neutral'}
+            className="min-h-7 rounded-xl sm:rounded-full"
+          >
             {authStatus === 'AUTHENTICATED'
               ? t('auth.connectedBadge')
               : authStatus === 'UNCONFIGURED'

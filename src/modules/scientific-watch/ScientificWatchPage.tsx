@@ -349,7 +349,7 @@ export function ScientificWatchPage() {
                   {t('scientificWatch.domainFilterLabel')}
                 </p>
                 <div
-                  className="flex flex-wrap gap-2"
+                  className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
                   role="group"
                   aria-label={t('scientificWatch.domainFilterLabel')}
                 >
@@ -357,7 +357,7 @@ export function ScientificWatchPage() {
                     type="button"
                     aria-pressed={selectedDomainId === 'ALL'}
                     onClick={() => setSelectedDomainId('ALL')}
-                    className={`min-h-11 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
+                    className={`min-h-11 shrink-0 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
                       selectedDomainId === 'ALL'
                         ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
                         : 'border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-secondary)]'
@@ -373,7 +373,7 @@ export function ScientificWatchPage() {
                         type="button"
                         aria-pressed={isActive}
                         onClick={() => setSelectedDomainId(domain.id)}
-                        className={`min-h-11 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
+                        className={`min-h-11 shrink-0 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
                           isActive
                             ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
                             : 'border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-secondary)]'
@@ -441,16 +441,16 @@ export function ScientificWatchPage() {
                   <Card key={item.id} className="space-y-3 text-start">
                     <article className="space-y-3">
                       <div className="space-y-1.5">
-                        <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                        <h3 className="break-words text-base font-semibold text-[var(--text-primary)]">
                           {title}
                         </h3>
-                        <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                        <p className="break-words text-sm leading-relaxed text-[var(--text-secondary)]">
                           {summary}
                         </p>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--text-muted)]">
-                        <span>
+                        <span className="break-words">
                           <strong className="font-semibold text-[var(--text-secondary)]">
                             {formatColonLabel(t('scientificWatch.sourceLabel'), i18n.language)}
                           </strong>{' '}

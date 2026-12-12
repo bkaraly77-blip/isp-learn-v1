@@ -17,7 +17,7 @@ const VARIANT_CLASSES: Record<CardVariant, string> = {
 };
 
 const PADDING_CLASSES: Record<CardPadding, string> = {
-  default: 'p-5',
+  default: 'p-4 sm:p-5',
   compact: 'p-3.5',
   none: '',
 };

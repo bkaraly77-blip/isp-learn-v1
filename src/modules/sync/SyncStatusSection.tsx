@@ -107,7 +107,7 @@ export function SyncStatusSection() {
           </h2>
         </div>
 
-        <Badge variant={getBadgeVariant(snapshot.mode)} className="min-h-7">
+        <Badge variant={getBadgeVariant(snapshot.mode)} className="min-h-7 rounded-xl sm:rounded-full">
           <span role="status" aria-live="polite">
             {t(`sync.badges.${snapshot.mode}`)}
           </span>
@@ -217,7 +217,7 @@ export function SyncStatusSection() {
                 className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 text-start"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
-                  <span className="font-mono">
+                  <span className="min-w-0 break-all font-mono">
                     {item.entityStore} · {item.operation}
                   </span>
                   {item.lastErrorCode ? (

@@ -219,13 +219,13 @@ export function AssessmentsPage() {
             <div
               role="group"
               aria-label={t('assessments.filterAll')}
-              className="flex flex-wrap gap-2"
+              className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
             >
               <button
                 type="button"
                 aria-pressed={selectedFormat === 'ALL'}
                 onClick={() => setSelectedFormat('ALL')}
-                className={`min-h-11 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
+                className={`min-h-11 shrink-0 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
                   selectedFormat === 'ALL'
                     ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
                     : 'border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-secondary)]'
@@ -241,7 +241,7 @@ export function AssessmentsPage() {
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => setSelectedFormat(format)}
-                    className={`min-h-11 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
+                    className={`min-h-11 shrink-0 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
                       isSelected
                         ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
                         : 'border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-secondary)]'
@@ -257,7 +257,7 @@ export function AssessmentsPage() {
           <ul className="space-y-3">
             {filteredAssessments.map(({ assessment, resource, attempts, latestAttempt }) => (
               <li key={assessment.id}>
-                <Card className="flex flex-wrap items-center justify-between gap-3 text-start">
+                <Card className="flex flex-col gap-3 text-start sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <Badge variant="brand">
@@ -291,7 +291,7 @@ export function AssessmentsPage() {
                   <button
                     type="button"
                     onClick={() => openAssessment(assessment.id)}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-semibold text-[var(--brand-on-primary)] hover:bg-[var(--brand-primary-hover)]"
+                    className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-semibold text-[var(--brand-on-primary)] hover:bg-[var(--brand-primary-hover)] sm:self-auto"
                   >
                     <span>{t('assessments.startOrResume')}</span>
                     <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden={true} />

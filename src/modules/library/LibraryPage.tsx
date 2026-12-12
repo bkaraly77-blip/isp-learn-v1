@@ -236,7 +236,7 @@ export function LibraryPage() {
           <div
             role="tablist"
             aria-label={t('library.tabsLabel')}
-            className="grid grid-cols-3 gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-1.5 shadow-[var(--shadow-card)]"
+            className="flex gap-2 overflow-x-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-1.5 shadow-[var(--shadow-card)] sm:grid sm:grid-cols-3 sm:overflow-visible"
           >
             <button
               id="library-tab-favorites"
@@ -248,7 +248,7 @@ export function LibraryPage() {
                 setActiveTab('favorites');
                 setConfirmDeleteId(null);
               }}
-              className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-colors sm:text-sm ${
+              className={`flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors sm:text-sm ${
                 activeTab === 'favorites'
                   ? 'bg-[var(--brand-soft)] text-[var(--brand-text)]'
                   : 'text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]'
@@ -258,7 +258,7 @@ export function LibraryPage() {
                 className={`h-4 w-4 shrink-0 ${activeTab === 'favorites' ? 'fill-current' : ''}`}
                 aria-hidden={true}
               />
-              <span className="truncate">{t('library.tabFavorites')}</span>
+              <span className="sm:truncate">{t('library.tabFavorites')}</span>
               <span className="rounded-full bg-[var(--surface-card)] px-2 py-0.5 text-[11px] tabular-nums text-[var(--text-muted)]">
                 {overview.favorites.length}
               </span>
@@ -274,14 +274,14 @@ export function LibraryPage() {
                 setActiveTab('notes');
                 setConfirmDeleteId(null);
               }}
-              className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-colors sm:text-sm ${
+              className={`flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors sm:text-sm ${
                 activeTab === 'notes'
                   ? 'bg-[var(--brand-soft)] text-[var(--brand-text)]'
                   : 'text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]'
               }`}
             >
               <StickyNote className="h-4 w-4 shrink-0" aria-hidden={true} />
-              <span className="truncate">{t('library.tabNotes')}</span>
+              <span className="sm:truncate">{t('library.tabNotes')}</span>
               <span className="rounded-full bg-[var(--surface-card)] px-2 py-0.5 text-[11px] tabular-nums text-[var(--text-muted)]">
                 {overview.notes.length}
               </span>
@@ -297,14 +297,14 @@ export function LibraryPage() {
                 setActiveTab('backup');
                 setConfirmDeleteId(null);
               }}
-              className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-colors sm:text-sm ${
+              className={`flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors sm:text-sm ${
                 activeTab === 'backup'
                   ? 'bg-[var(--brand-soft)] text-[var(--brand-text)]'
                   : 'text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]'
               }`}
             >
               <FileJson className="h-4 w-4 shrink-0" aria-hidden={true} />
-              <span className="truncate">{t('library.tabBackup')}</span>
+              <span className="sm:truncate">{t('library.tabBackup')}</span>
             </button>
           </div>
 
@@ -358,14 +358,14 @@ export function LibraryPage() {
                       value={favoritesQuery}
                       onChange={(event) => setFavoritesQuery(event.target.value)}
                       placeholder={t('library.searchFavoritesPlaceholder')}
-                      className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] py-2 ps-10 pe-11 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-primary)] focus:outline-none"
+                      className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] py-2 ps-10 pe-12 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-primary)] focus:outline-none"
                     />
                     {favoritesQuery.trim().length > 0 ? (
                       <button
                         type="button"
                         aria-label={t('library.clearFilter')}
                         onClick={() => setFavoritesQuery('')}
-                        className="absolute end-1 top-1/2 inline-flex min-h-9 min-w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                        className="absolute end-0 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                       >
                         <X className="h-4 w-4" aria-hidden={true} />
                       </button>
@@ -391,7 +391,7 @@ export function LibraryPage() {
                         const isConfirming = confirmDeleteId === entry.id;
                         return (
                           <li key={entry.id}>
-                            <Card className="flex flex-wrap items-center justify-between gap-3">
+                            <Card className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                               <div className="min-w-0 flex-1 space-y-1.5 text-start">
                                 <p className="text-sm font-semibold text-[var(--text-primary)] sm:text-base">
                                   {resource
@@ -519,14 +519,14 @@ export function LibraryPage() {
                       value={notesQuery}
                       onChange={(event) => setNotesQuery(event.target.value)}
                       placeholder={t('library.searchNotesPlaceholder')}
-                      className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] py-2 ps-10 pe-11 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-primary)] focus:outline-none"
+                      className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] py-2 ps-10 pe-12 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-primary)] focus:outline-none"
                     />
                     {notesQuery.trim().length > 0 ? (
                       <button
                         type="button"
                         aria-label={t('library.clearFilter')}
                         onClick={() => setNotesQuery('')}
-                        className="absolute end-1 top-1/2 inline-flex min-h-9 min-w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                        className="absolute end-0 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                       >
                         <X className="h-4 w-4" aria-hidden={true} />
                       </button>

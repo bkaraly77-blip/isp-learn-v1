@@ -139,6 +139,7 @@ export const fr = {
   },
   reader: {
     exitReader: 'Quitter le lecteur',
+    exitReaderShort: 'Quitter',
     notFoundTitle: 'Ressource introuvable ou retirée',
     notFoundDescription:
       'Cette ressource n’est pas disponible localement ou a été retirée de la vue apprenant.',
@@ -420,6 +421,18 @@ export const fr = {
     intro: 'Compagnon pédagogique et documentaire fondé uniquement sur les contenus validés (PUBLISHED) de la plateforme.',
     connectedDescription:
       'L’Assistant IA nécessite une connexion au service dédié. Conformément aux règles de gouvernance, l’IA ne valide ni ne publie jamais de contenu scientifique ou pédagogique seule.',
+    safetyToggleShow: 'Détails D-02 / D-18',
+    safetyToggleHide: 'Masquer les détails',
+    starterPromptsLabel: 'Exemples rapides',
+    starterPromptRagShort: 'Étapes friction hydro-alcoolique',
+    starterPromptRag:
+      'Quelles sont les étapes clés de la friction hydro-alcoolique selon les fiches publiées ?',
+    starterPromptGeneralShort: 'Principe de l’outil SBAR',
+    starterPromptGeneral:
+      'Comment structurer une transmission infirmière avec l’outil SBAR en formation continue ?',
+    starterPromptGuardrailShort: 'Périmètre non clinique (D-02)',
+    starterPromptGuardrail:
+      'Peux-tu poser un diagnostic ou prescrire un traitement pour un patient ?',
     privacyReminderTitle: 'Protection stricte des données (D-18 / BR-15)',
     privacyReminderBody:
       'N’inscrivez jamais de données patient réelles : ni nom, ni NIN, ni numéro CNAS/CASNOS/NSS, ni téléphone, ni courriel, ni date de naissance associée à un lit ou service.',
@@ -620,6 +633,7 @@ export const fr = {
     onlineBadge: 'En ligne',
     onlineHint: 'Connexion active : la plateforme reste également prête hors ligne.',
     offlineBadge: 'Hors ligne · Prêt',
+    offlineShortBadge: 'Hors ligne',
     offlineHint: 'Mode hors-ligne actif : vos données locales restent accessibles sur cet appareil.',
     updateAvailableTitle: 'Nouvelle version disponible',
     updateAvailableDescription:
@@ -1085,6 +1099,7 @@ export type TranslationDictionary = {
   };
   reader: {
     exitReader: string;
+    exitReaderShort: string;
     notFoundTitle: string;
     notFoundDescription: string;
     backToCatalog: string;
@@ -1338,6 +1353,15 @@ export type TranslationDictionary = {
     title: string;
     intro: string;
     connectedDescription: string;
+    safetyToggleShow: string;
+    safetyToggleHide: string;
+    starterPromptsLabel: string;
+    starterPromptRagShort: string;
+    starterPromptRag: string;
+    starterPromptGeneralShort: string;
+    starterPromptGeneral: string;
+    starterPromptGuardrailShort: string;
+    starterPromptGuardrail: string;
     privacyReminderTitle: string;
     privacyReminderBody: string;
     volatileHistoryNotice: string;
@@ -1513,6 +1537,7 @@ export type TranslationDictionary = {
     onlineBadge: string;
     onlineHint: string;
     offlineBadge: string;
+    offlineShortBadge: string;
     offlineHint: string;
     updateAvailableTitle: string;
     updateAvailableDescription: string;

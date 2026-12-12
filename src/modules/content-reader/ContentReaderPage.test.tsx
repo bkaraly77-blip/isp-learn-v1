@@ -193,7 +193,7 @@ describe('ContentReaderPage — bascule de langue FR / AR sur ressource publiée
         level: 3,
         name: 'Préparation du matériel',
       });
-      expect(firstHeading).toHaveClass('scroll-mt-20');
+      expect(firstHeading).toHaveClass('scroll-mt-36');
 
       // Aucune écriture localStorage par défaut au montage
       expect(window.localStorage.getItem('isp-learn:reader-font-size')).toBeNull();

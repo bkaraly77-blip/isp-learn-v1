@@ -24,7 +24,9 @@ export function PwaUpdatePrompt({ isDedicatedReader = false }: PwaUpdatePromptPr
   }
 
   const positionClass = `fixed inset-x-4 z-40 md:inset-x-auto md:end-6 md:w-full md:max-w-md ${
-    isDedicatedReader ? 'bottom-4' : 'bottom-20 md:bottom-4'
+    isDedicatedReader
+      ? 'bottom-[calc(1rem+env(safe-area-inset-bottom))] md:bottom-4'
+      : 'bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-4'
   }`;
 
   if (registrationError) {

@@ -469,7 +469,7 @@ export function CatalogPage() {
                                       returnTo: 'catalog',
                                     })
                                   }
-                                  className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5 text-start transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--surface-hover)]"
+                                  className="flex min-h-11 w-full flex-col items-stretch gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5 text-start transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--surface-hover)] sm:flex-row sm:items-center sm:justify-between sm:gap-3"
                                 >
                                   <div className="min-w-0 flex-1 space-y-1">
                                     <div className="flex flex-wrap items-center gap-2">
@@ -492,7 +492,7 @@ export function CatalogPage() {
                                     </p>
                                   </div>
 
-                                  <div className="flex shrink-0 items-center gap-2">
+                                  <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-end">
                                     <Badge variant={getProgressBadgeVariant(itemProgress.status)}>
                                       {t(`progressStatus.${itemProgress.status}`)}
                                     </Badge>
@@ -527,7 +527,7 @@ export function CatalogPage() {
                       <button
                         type="button"
                         onClick={() => openResource(resource.id, { returnTo: 'catalog' })}
-                        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl p-5 text-start transition-colors hover:bg-[var(--surface-subtle)]"
+                        className="flex min-h-11 w-full flex-col items-stretch gap-3 rounded-2xl p-4 text-start transition-colors hover:bg-[var(--surface-subtle)] sm:flex-row sm:items-center sm:justify-between sm:p-5"
                       >
                         <div className="min-w-0 flex-1 space-y-1.5">
                           <div className="flex flex-wrap items-center gap-2">
@@ -568,7 +568,7 @@ export function CatalogPage() {
                           </p>
                         </div>
 
-                        <div className="flex shrink-0 items-center gap-2">
+                        <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-end">
                           <Badge variant={getProgressBadgeVariant(progress.status)}>
                             {t(`progressStatus.${progress.status}`)}
                           </Badge>

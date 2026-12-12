@@ -310,7 +310,7 @@ export function HomePage() {
           <div
             role="region"
             aria-label={t('home.servicesStripTitle')}
-            className="flex items-stretch gap-3 overflow-x-auto pb-2"
+            className="flex snap-x snap-mandatory items-stretch gap-3 overflow-x-auto pb-2"
           >
             {orderedServices.map((serviceItem) => {
               const Icon = getHospitalServiceIcon(serviceItem.id);
@@ -324,7 +324,7 @@ export function HomePage() {
               return (
                 <div
                   key={serviceItem.id}
-                  className={`flex w-52 shrink-0 items-start gap-1.5 rounded-xl border p-2.5 transition-colors sm:w-56 ${
+                  className={`flex w-60 shrink-0 snap-start items-start gap-1.5 rounded-xl border p-2.5 transition-colors sm:w-64 ${
                     isPinned
                       ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]'
                       : 'border-[var(--border-subtle)] bg-[var(--surface-subtle)] hover:border-[var(--brand-primary)]'
@@ -406,7 +406,7 @@ export function HomePage() {
             </span>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <button
               type="button"
               onClick={() => navigate('catalog')}
@@ -554,7 +554,7 @@ export function HomePage() {
 
       {overview && overview.activePaths.length > 0 ? (
         <Card className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-start text-base font-semibold text-[var(--text-primary)]">
               {t('home.activePathsTitle')}
             </h2>

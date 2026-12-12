@@ -142,25 +142,25 @@ export function WeeklyPlanPage() {
             </span>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex max-w-full gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
             <button
               type="button"
               onClick={() => setWeekIso((current) => shiftIsoWeek(current, -1))}
-              className="min-h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)]"
+              className="min-h-11 shrink-0 whitespace-nowrap rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)]"
             >
               {t('weeklyPlan.previousWeek')}
             </button>
             <button
               type="button"
               onClick={() => setWeekIso(getCurrentIsoWeek())}
-              className="min-h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-semibold text-[var(--brand-text)]"
+              className="min-h-11 shrink-0 whitespace-nowrap rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-semibold text-[var(--brand-text)]"
             >
               {t('weeklyPlan.currentWeek')}
             </button>
             <button
               type="button"
               onClick={() => setWeekIso((current) => shiftIsoWeek(current, 1))}
-              className="min-h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)]"
+              className="min-h-11 shrink-0 whitespace-nowrap rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)]"
             >
               {t('weeklyPlan.nextWeek')}
             </button>
@@ -168,7 +168,7 @@ export function WeeklyPlanPage() {
         </div>
 
         {overview ? (
-          <div className="grid gap-2.5 sm:grid-cols-5">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
             <div className="rounded-xl bg-[var(--surface-subtle)] p-3 text-start">
               <span className="block text-xs text-[var(--text-muted)]">
                 {t('weeklyPlan.summaryPlanned')}
@@ -201,7 +201,7 @@ export function WeeklyPlanPage() {
                 {overview.summary.completedMinutes} / {overview.summary.totalPlannedMinutes}
               </span>
             </div>
-            <div className="rounded-xl bg-[var(--surface-subtle)] p-3 text-start">
+            <div className="col-span-2 rounded-xl bg-[var(--surface-subtle)] p-3 text-start sm:col-span-1">
               <span className="block text-xs text-[var(--text-muted)]">BR-05</span>
               <div className="mt-0.5">
                 <Badge variant="brand">{t('weeklyPlan.summaryPenalty')}</Badge>
@@ -307,9 +307,9 @@ export function WeeklyPlanPage() {
             return (
               <li key={item.id}>
                 <Card className="space-y-3 text-start">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="space-y-1">
-                      <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <h3 className="break-words text-sm font-semibold text-[var(--text-primary)]">
                         {item.label}
                       </h3>
                       <p className="text-xs tabular-nums text-[var(--text-muted)]">
@@ -324,7 +324,7 @@ export function WeeklyPlanPage() {
                       type="button"
                       aria-label={t('weeklyPlan.deleteItem')}
                       onClick={() => void handleDeleteItem(item.id)}
-                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--danger-text)]"
+                      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--danger-text)]"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden={true} />
                     </button>

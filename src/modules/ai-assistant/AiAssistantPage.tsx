@@ -3,16 +3,17 @@ import {
   ArrowRight,
   BookOpen,
   Bot,
+  ChevronDown,
   FileText,
   Search,
   Send,
   ShieldAlert,
-  ShieldCheck,
+  Sparkles,
   Trash2,
   WifiOff,
   X,
 } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppServices } from '../../app/app-services-context';
 import { useRouter } from '../../app/router-context';
@@ -24,7 +25,6 @@ import { useOnlineStatus } from '../../shared/hooks/useOnlineStatus';
 import { Badge } from '../../shared/ui/Badge';
 import { Card } from '../../shared/ui/Card';
 import { HonestStateCard } from '../../shared/ui/HonestStateCard';
-import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
 import { resolveLocalizedText } from '../../shared/utils/localized-text';
@@ -60,8 +60,11 @@ export function AiAssistantPage() {
   } | null>(null);
   const [historyRevision, setHistoryRevision] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSafetyDetailsOpen, setIsSafetyDetailsOpen] = useState(false);
   const [error, setError] = useState<FormattedUiError | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const questionInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const latestExchangeRef = useRef<HTMLDivElement | null>(null);
 
   const exchanges: readonly AiExchangeEntry[] = (() => {
     void historyRevision;
@@ -105,6 +108,23 @@ export function AiAssistantPage() {
       active = false;
     };
   }, [contextResourceId, service, i18n.language]);
+
+  useEffect(() => {
+    if (historyRevision <= 0 || exchanges.length === 0 || !latestExchangeRef.current) {
+      return;
+    }
+    if (typeof latestExchangeRef.current.scrollIntoView !== 'function') {
+      return;
+    }
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    latestExchangeRef.current.scrollIntoView({
+      behavior: prefersReduced ? 'auto' : 'smooth',
+      block: 'nearest',
+    });
+  }, [historyRevision, exchanges.length]);
 
   const isLocalOnlyMode = aiService.mode === 'LOCAL_NOOP';
   const locale = i18n.language === 'ar' ? 'ar' : 'fr';
@@ -182,6 +202,11 @@ export function AiAssistantPage() {
     }
   }
 
+  function handleSelectStarterPrompt(promptText: string) {
+    setQuestion(promptText);
+    questionInputRef.current?.focus();
+  }
+
   function handleClearHistory() {
     aiService.clearHistory();
     setHistoryRevision((prev) => prev + 1);
@@ -232,28 +257,53 @@ export function AiAssistantPage() {
         </p>
       </div>
 
-      <NonClinicalNotice />
-
       <aside
-        aria-label={t('aiAssistant.privacyReminderTitle')}
-        className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 text-start"
+        aria-label={t('nonClinical.title')}
+        className="rounded-xl border border-[var(--notice-border)]/70 bg-[var(--notice-bg)] p-3.5 text-start text-[var(--notice-text)] sm:p-4"
       >
-        <div className="flex items-start gap-3">
-          <ShieldCheck
-            className="mt-0.5 h-5 w-5 shrink-0 text-[var(--brand-text)]"
-            aria-hidden={true}
-          />
-          <div className="space-y-1">
-            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-              {t('aiAssistant.privacyReminderTitle')}
-            </h2>
-            <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-              {t('aiAssistant.privacyReminderBody')}
-            </p>
-            <p className="text-xs text-[var(--text-muted)]">
-              {t('aiAssistant.volatileHistoryNotice')}
-            </p>
+        <div className="flex items-start justify-between gap-2.5">
+          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 sm:h-5 sm:w-5" aria-hidden={true} />
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <h2 className="text-sm font-semibold">{t('nonClinical.title')}</h2>
+              <p className="text-xs font-medium text-[var(--text-primary)]">
+                {t('aiAssistant.privacyReminderTitle')}
+              </p>
+            </div>
           </div>
+
+          <button
+            type="button"
+            aria-expanded={isSafetyDetailsOpen}
+            aria-controls="ai-safety-details"
+            onClick={() => setIsSafetyDetailsOpen((prev) => !prev)}
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--notice-border)]/50 bg-[var(--surface-card)]/80 px-2.5 py-2 text-xs font-semibold text-[var(--text-primary)] sm:hidden"
+          >
+            <span>
+              {isSafetyDetailsOpen
+                ? t('aiAssistant.safetyToggleHide')
+                : t('aiAssistant.safetyToggleShow')}
+            </span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 shrink-0 transition-transform ${
+                isSafetyDetailsOpen ? 'rotate-180' : ''
+              }`}
+              aria-hidden={true}
+            />
+          </button>
+        </div>
+
+        <div
+          id="ai-safety-details"
+          className={
+            isSafetyDetailsOpen
+              ? 'mt-3 space-y-2 border-t border-[var(--notice-border)]/40 pt-3 text-xs leading-relaxed text-[var(--text-primary)]'
+              : 'hidden sm:mt-3 sm:block sm:space-y-2 sm:border-t sm:border-[var(--notice-border)]/40 sm:pt-3 sm:text-xs sm:leading-relaxed sm:text-[var(--text-primary)]'
+          }
+        >
+          <p>{t('nonClinical.body')}</p>
+          <p>{t('aiAssistant.privacyReminderBody')}</p>
+          <p className="text-[var(--text-muted)]">{t('aiAssistant.volatileHistoryNotice')}</p>
         </div>
       </aside>
 
@@ -307,8 +357,8 @@ export function AiAssistantPage() {
             </div>
 
             {contextResourceId ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2.5 text-xs">
-                <span className="min-w-0 flex-1 text-[var(--text-secondary)]">
+              <div className="flex flex-col gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between">
+                <span className="min-w-0 flex-1 break-words text-[var(--text-secondary)]">
                   <strong className="font-semibold text-[var(--text-primary)]">
                     {t('aiAssistant.contextResourceLabel')}
                   </strong>{' '}
@@ -317,13 +367,55 @@ export function AiAssistantPage() {
                 <button
                   type="button"
                   onClick={() => setDismissedContextFor(contextResourceId)}
-                  className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 py-1 font-semibold text-[var(--text-secondary)] hover:bg-[var(--surface-card)] hover:text-[var(--text-primary)]"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1 self-start rounded-lg px-2.5 py-1 font-semibold text-[var(--text-secondary)] hover:bg-[var(--surface-card)] hover:text-[var(--text-primary)] sm:self-auto"
                 >
                   <X className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
                   <span>{t('aiAssistant.clearContextAction')}</span>
                 </button>
               </div>
             ) : null}
+
+            <div className="space-y-2">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
+                <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--brand-text)]" aria-hidden={true} />
+                <span>{t('aiAssistant.starterPromptsLabel')}</span>
+              </p>
+              <div
+                role="group"
+                aria-label={t('aiAssistant.starterPromptsLabel')}
+                className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+              >
+                {(
+                  [
+                    {
+                      id: 'rag',
+                      labelKey: 'aiAssistant.starterPromptRagShort',
+                      promptKey: 'aiAssistant.starterPromptRag',
+                    },
+                    {
+                      id: 'general',
+                      labelKey: 'aiAssistant.starterPromptGeneralShort',
+                      promptKey: 'aiAssistant.starterPromptGeneral',
+                    },
+                    {
+                      id: 'guardrail',
+                      labelKey: 'aiAssistant.starterPromptGuardrailShort',
+                      promptKey: 'aiAssistant.starterPromptGuardrail',
+                    },
+                  ] as const
+                ).map((chip) => (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    disabled={!isOnline || isSubmitting}
+                    onClick={() => handleSelectStarterPrompt(t(chip.promptKey))}
+                    className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {t(chip.labelKey)}
+                  </button>
+                ))}
+              </div>
+            </div>
 
             <form onSubmit={(event) => void handleSubmit(event)} className="space-y-3">
               <label
@@ -334,6 +426,7 @@ export function AiAssistantPage() {
               </label>
 
               <textarea
+                ref={questionInputRef}
                 id="ai-assistant-question-input"
                 rows={3}
                 maxLength={AI_QUESTION_MAX_LENGTH}
@@ -374,7 +467,7 @@ export function AiAssistantPage() {
             aria-live="polite"
             className="space-y-4"
           >
-            {exchanges.map((entry) => {
+            {exchanges.map((entry, idx) => {
               const { response } = entry;
               const isPatientBlocked = response.status === 'REFUSED_PATIENT_DATA';
               const isClinicalRefused = response.status === 'REFUSED_CLINICAL';
@@ -384,116 +477,126 @@ export function AiAssistantPage() {
               const isRateLimited = response.status === 'RATE_LIMITED';
 
               return (
-                <Card key={entry.id} className="space-y-4 text-start">
-                  <div className="space-y-1.5 border-b border-[var(--border-subtle)] pb-3">
-                    <p className="text-xs font-semibold text-[var(--text-muted)]">
-                      {t('aiAssistant.yourQuestionLabel')}
-                    </p>
-                    {entry.questionRedacted ? (
-                      <p className="rounded-xl border border-[var(--danger-border)] bg-[var(--danger-bg)] px-3 py-2 text-xs font-medium text-[var(--danger-text)]">
-                        {t('aiAssistant.redactedQuestionLabel')}
+                <div
+                  key={entry.id}
+                  ref={idx === exchanges.length - 1 ? latestExchangeRef : undefined}
+                >
+                  <Card className="space-y-4 text-start">
+                    <div className="space-y-1.5 border-b border-[var(--border-subtle)] pb-3">
+                      <p className="text-xs font-semibold text-[var(--text-muted)]">
+                        {t('aiAssistant.yourQuestionLabel')}
                       </p>
-                    ) : (
-                      <p className="text-sm font-medium text-[var(--text-primary)]">
-                        {entry.questionDisplay}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[var(--text-muted)]">
-                        {t('aiAssistant.assistantResponseLabel')}
-                      </span>
-
-                      {response.status === 'ANSWERED' ? (
-                        <Badge variant="brand">{t('aiAssistant.statusAnsweredBadge')}</Badge>
-                      ) : isGeneralPedagogical ? (
-                        <Badge variant="notice">
-                          {t('aiAssistant.statusGeneralPedagogicalBadge')}
-                        </Badge>
-                      ) : isClinicalRefused ? (
-                        <Badge variant="notice">
-                          {t('aiAssistant.statusRefusedClinicalBadge')}
-                        </Badge>
-                      ) : isPatientBlocked ? (
-                        <Badge variant="danger">
-                          {t('aiAssistant.statusRefusedPatientDataBadge')}
-                        </Badge>
-                      ) : isNoSource ? (
-                        <Badge variant="neutral">
-                          {t('aiAssistant.statusNoVerifiedSourceBadge')}
-                        </Badge>
+                      {entry.questionRedacted ? (
+                        <p className="rounded-xl border border-[var(--danger-border)] bg-[var(--danger-bg)] px-3 py-2 text-xs font-medium text-[var(--danger-text)]">
+                          {t('aiAssistant.redactedQuestionLabel')}
+                        </p>
                       ) : (
-                        <Badge variant="notice">{t('aiAssistant.statusRateLimitedBadge')}</Badge>
+                        <p className="break-words text-sm font-medium text-[var(--text-primary)]">
+                          {entry.questionDisplay}
+                        </p>
                       )}
                     </div>
 
-                    {response.status === 'ANSWERED' && response.answerMarkdown ? (
-                      <div className="space-y-4">
-                        <StructuredContentRenderer markdown={response.answerMarkdown} />
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[var(--text-muted)]">
+                          {t('aiAssistant.assistantResponseLabel')}
+                        </span>
 
-                        <p className="rounded-xl border border-[var(--quiet-notice-border)] bg-[var(--quiet-notice-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--quiet-notice-text)]">
-                          {t('aiAssistant.answerNonClinicalNote')}
-                        </p>
+                        {response.status === 'ANSWERED' ? (
+                          <Badge variant="brand" className="rounded-xl sm:rounded-full">
+                            {t('aiAssistant.statusAnsweredBadge')}
+                          </Badge>
+                        ) : isGeneralPedagogical ? (
+                          <Badge variant="notice" className="rounded-xl sm:rounded-full">
+                            {t('aiAssistant.statusGeneralPedagogicalBadge')}
+                          </Badge>
+                        ) : isClinicalRefused ? (
+                          <Badge variant="notice" className="rounded-xl sm:rounded-full">
+                            {t('aiAssistant.statusRefusedClinicalBadge')}
+                          </Badge>
+                        ) : isPatientBlocked ? (
+                          <Badge variant="danger" className="rounded-xl sm:rounded-full">
+                            {t('aiAssistant.statusRefusedPatientDataBadge')}
+                          </Badge>
+                        ) : isNoSource ? (
+                          <Badge variant="neutral" className="rounded-xl sm:rounded-full">
+                            {t('aiAssistant.statusNoVerifiedSourceBadge')}
+                          </Badge>
+                        ) : (
+                          <Badge variant="notice" className="rounded-xl sm:rounded-full">
+                            {t('aiAssistant.statusRateLimitedBadge')}
+                          </Badge>
+                        )}
+                      </div>
 
-                        {response.citations.length > 0 ? (
-                          <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
-                            <h2 className="text-xs font-semibold text-[var(--text-primary)]">
-                              {t('aiAssistant.citationsTitle')}
-                            </h2>
-                            <ul className="space-y-2">
-                              {response.citations.map((citation, idx) => (
-                                <li
-                                  key={`${entry.id}-${citation.resourceId}-${citation.sectionId ?? idx}`}
-                                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3"
-                                >
-                                  <div className="min-w-0 flex-1 space-y-0.5">
-                                    <p className="flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)]">
-                                      <FileText
-                                        className="h-4 w-4 shrink-0 text-[var(--brand-text)]"
+                      {response.status === 'ANSWERED' && response.answerMarkdown ? (
+                        <div className="space-y-4">
+                          <StructuredContentRenderer markdown={response.answerMarkdown} />
+
+                          <p className="rounded-xl border border-[var(--quiet-notice-border)] bg-[var(--quiet-notice-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--quiet-notice-text)]">
+                            {t('aiAssistant.answerNonClinicalNote')}
+                          </p>
+
+                          {response.citations.length > 0 ? (
+                            <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
+                              <h2 className="text-xs font-semibold text-[var(--text-primary)]">
+                                {t('aiAssistant.citationsTitle')}
+                              </h2>
+                              <ul className="space-y-2">
+                                {response.citations.map((citation, citeIdx) => (
+                                  <li
+                                    key={`${entry.id}-${citation.resourceId}-${citation.sectionId ?? citeIdx}`}
+                                    className="flex flex-col gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 sm:flex-row sm:items-center sm:justify-between"
+                                  >
+                                    <div className="min-w-0 flex-1 space-y-0.5">
+                                      <p className="flex items-start gap-1.5 text-sm font-semibold text-[var(--text-primary)]">
+                                        <FileText
+                                          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brand-text)]"
+                                          aria-hidden={true}
+                                        />
+                                        <span className="line-clamp-2 sm:truncate">
+                                          {citation.title}
+                                        </span>
+                                      </p>
+                                      <p className="text-xs tabular-nums text-[var(--text-muted)]">
+                                        {citation.sectionHeading ? `${citation.sectionHeading} · ` : ''}
+                                        {t('aiAssistant.citationVersionPrefix')}
+                                        {citation.version}
+                                      </p>
+                                    </div>
+
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        citation.sourceKind === 'SCIENTIFIC_WATCH'
+                                          ? navigate('scientific-watch')
+                                          : openResource(citation.resourceId, {
+                                              ...(citation.sectionId
+                                                ? { sectionId: citation.sectionId }
+                                                : {}),
+                                              returnTo: 'ai-assistant',
+                                            })
+                                      }
+                                      className="inline-flex min-h-11 shrink-0 items-center gap-1.5 self-start rounded-xl bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-on-primary)] sm:self-auto"
+                                    >
+                                      <span>
+                                        {citation.sourceKind === 'SCIENTIFIC_WATCH'
+                                          ? t('aiAssistant.openWatchCitationAction')
+                                          : t('aiAssistant.openCitationAction')}
+                                      </span>
+                                      <ArrowRight
+                                        className="h-3.5 w-3.5 shrink-0 rtl:rotate-180"
                                         aria-hidden={true}
                                       />
-                                      <span className="truncate">{citation.title}</span>
-                                    </p>
-                                    <p className="text-xs tabular-nums text-[var(--text-muted)]">
-                                      {citation.sectionHeading ? `${citation.sectionHeading} · ` : ''}
-                                      {t('aiAssistant.citationVersionPrefix')}
-                                      {citation.version}
-                                    </p>
-                                  </div>
-
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      citation.sourceKind === 'SCIENTIFIC_WATCH'
-                                        ? navigate('scientific-watch')
-                                        : openResource(citation.resourceId, {
-                                            ...(citation.sectionId
-                                              ? { sectionId: citation.sectionId }
-                                              : {}),
-                                            returnTo: 'ai-assistant',
-                                          })
-                                    }
-                                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-on-primary)]"
-                                  >
-                                    <span>
-                                      {citation.sourceKind === 'SCIENTIFIC_WATCH'
-                                        ? t('aiAssistant.openWatchCitationAction')
-                                        : t('aiAssistant.openCitationAction')}
-                                    </span>
-                                    <ArrowRight
-                                      className="h-3.5 w-3.5 shrink-0 rtl:rotate-180"
-                                      aria-hidden={true}
-                                    />
-                                  </button>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        ) : null}
-                      </div>
-                    ) : null}
+                                    </button>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : null}
 
                     {isGeneralPedagogical && response.answerMarkdown ? (
                       <div className="space-y-4">
@@ -577,8 +680,9 @@ export function AiAssistantPage() {
                         </p>
                       </div>
                     ) : null}
-                  </div>
-                </Card>
+                    </div>
+                  </Card>
+                </div>
               );
             })}
           </section>

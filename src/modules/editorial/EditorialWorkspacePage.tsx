@@ -201,6 +201,21 @@ export function EditorialWorkspacePage() {
   const [assessmentVersion, setAssessmentVersion] = useState('1.0.0');
 
   const hasAutoSelectedRef = useRef(false);
+  const editorPanelRef = useRef<HTMLDivElement | null>(null);
+
+  function scrollEditorIntoViewOnMobile() {
+    if (typeof window === 'undefined' || window.innerWidth >= 1024) {
+      return;
+    }
+    const target = editorPanelRef.current;
+    if (!target || typeof target.scrollIntoView !== 'function') {
+      return;
+    }
+    const prefersReduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
+  }
 
   const actor: EditorialActorContext | null = useMemo(() => {
     if (authStatus !== 'AUTHENTICATED' || !session) {
@@ -406,6 +421,7 @@ export function EditorialWorkspacePage() {
     setErrorDetails([]);
     setStatusMessage(null);
     populateDraftForm(resource);
+    scrollEditorIntoViewOnMobile();
     await loadSelectedDetails(resource);
   }
 
@@ -424,6 +440,7 @@ export function EditorialWorkspacePage() {
     setErrorDetails([]);
     setStatusMessage(null);
     populateDraftForm(null);
+    scrollEditorIntoViewOnMobile();
   }
 
   async function handleSaveDraft(event: FormEvent<HTMLFormElement>) {
@@ -1058,7 +1075,7 @@ export function EditorialWorkspacePage() {
                   </p>
                 </div>
               ) : (
-                <ul className="space-y-2 lg:max-h-[calc(100vh-24rem)] lg:overflow-y-auto lg:pe-1">
+                <ul className="max-h-[45dvh] space-y-2 overflow-y-auto pe-1 lg:max-h-[calc(100dvh-24rem)]">
                   {filteredResources.map((resource) => {
                     const isSelected = !isCreatingNew && selectedResourceId === resource.id;
                     const displayTitle =
@@ -1077,11 +1094,14 @@ export function EditorialWorkspacePage() {
                               : 'border-[var(--border-subtle)] bg-[var(--surface-subtle)] hover:border-[var(--border-strong)]'
                           }`}
                         >
-                          <div className="flex w-full items-start justify-between gap-2">
-                            <span className="line-clamp-2 text-sm font-semibold text-[var(--text-primary)]">
+                          <div className="flex w-full flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
+                            <span className="line-clamp-2 min-w-0 flex-1 text-sm font-semibold text-[var(--text-primary)]">
                               {displayTitle}
                             </span>
-                            <Badge variant={getEditorialStatusVariant(resource.status)}>
+                            <Badge
+                              variant={getEditorialStatusVariant(resource.status)}
+                              className="shrink-0 self-start"
+                            >
                               {t(`editorial.statuses.${resource.status}`)}
                             </Badge>
                           </div>
@@ -1113,7 +1133,7 @@ export function EditorialWorkspacePage() {
           </aside>
 
           {/* Detail Panel: Stepper + 4 Sub-Tabs */}
-          <div className="min-w-0 space-y-5">
+          <div ref={editorPanelRef} className="min-w-0 scroll-mt-20 space-y-5">
             <div aria-live="polite" className="space-y-3">
               {errorMessage ? (
                 <StatusAlert variant="error" message={errorMessage} details={errorDetails} />
@@ -1244,7 +1264,7 @@ export function EditorialWorkspacePage() {
                         aria-selected={isSelected}
                         aria-controls={`editorial-panel-${tab.id}`}
                         onClick={() => setActiveTab(tab.id)}
-                        className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+                        className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 sm:px-3 sm:text-xs ${
                           isSelected
                             ? 'bg-[var(--brand-soft)] text-[var(--brand-text)]'
                             : 'text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]'
@@ -2278,7 +2298,7 @@ export function EditorialWorkspacePage() {
                                   {t(`editorial.tracks.${review.track}`)} —{' '}
                                   {t(`editorial.outcomes.${review.outcome}`)}
                                 </span>
-                                <span className="tabular-nums text-[var(--text-muted)]">
+                                <span className="break-all tabular-nums text-[var(--text-muted)]">
                                   {review.reviewerId} · {review.actorType} ·{' '}
                                   <time dateTime={review.reviewedAt}>
                                     {formatLocaleDateTime(review.reviewedAt, i18n.language)}
@@ -2351,7 +2371,7 @@ export function EditorialWorkspacePage() {
                             return (
                               <li
                                 key={asset.id}
-                                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3"
+                                className="flex flex-col gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 sm:flex-row sm:items-center sm:justify-between"
                               >
                                 <div className="min-w-0 flex-1 space-y-0.5">
                                   <p className="truncate text-sm font-semibold text-[var(--text-primary)]">

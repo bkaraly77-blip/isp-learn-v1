@@ -425,7 +425,7 @@ export function ContentReaderPage() {
   return (
     <div className="space-y-6">
       {/* Sticky Reader Sub-Toolbar & 2px Passive Progress Bar */}
-      <div className="sticky top-16 z-10 -mx-4 -mt-6 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/95 backdrop-blur-sm md:-mx-8 md:-mt-8">
+      <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-10 -mx-4 -mt-6 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/95 backdrop-blur-sm md:-mx-8 md:-mt-8">
         <div className="relative flex flex-wrap items-center justify-between gap-2 px-4 py-2 md:px-8">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             {sortedSections.length > 1 ? (
@@ -454,9 +454,13 @@ export function ContentReaderPage() {
                   className="h-3.5 w-3.5 shrink-0 fill-current text-[var(--brand-text)]"
                   aria-hidden={true}
                 />
-                <span>
-                  {t('reader.readingPositionCurrent')} {readingPosition.scrollPercent}%
-                  {readingPosition.sectionId ? ` (${readingPosition.sectionId})` : ''}
+                <span aria-hidden={true} className="sm:hidden">
+                  {readingPosition.scrollPercent}%
+                </span>
+                <span className="sr-only sm:not-sr-only">
+                  {`${t('reader.readingPositionCurrent')} ${readingPosition.scrollPercent}%${
+                    readingPosition.sectionId ? ` (${readingPosition.sectionId})` : ''
+                  }`}
                 </span>
               </span>
             ) : null}
@@ -578,7 +582,7 @@ export function ContentReaderPage() {
               aria-label={isFavorite ? t('reader.removeFavorite') : t('reader.addFavorite')}
               title={isFavorite ? t('reader.removeFavorite') : t('reader.addFavorite')}
               onClick={() => void handleToggleFavorite()}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
                 isFavorite
                   ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
                   : 'border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--text-secondary)] hover:border-[var(--brand-primary)] hover:text-[var(--text-primary)]'
@@ -678,10 +682,10 @@ export function ContentReaderPage() {
                 <article
                   id={`section-${section.id}`}
                   key={section.id}
-                  className="scroll-mt-24 space-y-4 border-b border-[var(--border-subtle)] pb-8 last:border-b-0 last:pb-0"
+                  className="scroll-mt-36 space-y-4 border-b border-[var(--border-subtle)] pb-8 last:border-b-0 last:pb-0 sm:scroll-mt-32"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <h3 className="scroll-mt-20 text-lg font-bold tracking-tight text-[var(--text-primary)] sm:text-xl">
+                    <h3 className="scroll-mt-36 text-lg font-bold tracking-tight text-[var(--text-primary)] sm:scroll-mt-32 sm:text-xl">
                       {section.heading}
                     </h3>
                     <button
@@ -734,7 +738,7 @@ export function ContentReaderPage() {
             </h3>
             <ul className="list-disc space-y-1.5 ps-5 text-xs leading-relaxed text-[var(--text-muted)]">
               {resolvedContent.references.map((ref) => (
-                <li key={ref.id}>
+                <li key={ref.id} className="break-words">
                   <span>
                     {ref.citation}
                     {ref.year ? ` (${ref.year})` : ''}
@@ -837,7 +841,7 @@ export function ContentReaderPage() {
             {linkedAssessments.map((assessment) => (
               <li
                 key={assessment.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5"
+                className="flex flex-col gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <p className="text-sm font-semibold text-[var(--text-primary)]">
@@ -855,7 +859,7 @@ export function ContentReaderPage() {
                   onClick={() =>
                     openAssessment(assessment.id, { returnTo: 'content-reader' })
                   }
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-on-primary)]"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-xl bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-on-primary)] sm:self-auto"
                 >
                   <span>{t('reader.openAssessment')}</span>
                   <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden={true} />
@@ -881,7 +885,7 @@ export function ContentReaderPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="reader-notes-drawer-title"
-            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85vh] flex-col rounded-t-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] text-start shadow-[var(--shadow-elevated)] md:inset-y-0 md:end-0 md:start-auto md:max-h-none md:w-full md:max-w-md md:rounded-none md:rounded-s-2xl"
+            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] text-start shadow-[var(--shadow-elevated)] md:inset-y-0 md:end-0 md:start-auto md:max-h-none md:w-full md:max-w-md md:rounded-none md:rounded-s-2xl"
           >
             <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-5 py-4">
               <div className="flex items-center gap-2">
@@ -906,7 +910,7 @@ export function ContentReaderPage() {
               </button>
             </div>
 
-            <div className="flex-1 space-y-4 overflow-y-auto p-5">
+            <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-5">
               <p className="rounded-xl border border-[var(--quiet-notice-border)] bg-[var(--quiet-notice-bg)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--quiet-notice-text)]">
                 {t('reader.notesPrivacyWarning')}
               </p>
@@ -983,7 +987,7 @@ export function ContentReaderPage() {
                           </div>
                         ) : (
                           <div className="flex items-start justify-between gap-2.5">
-                            <p className="min-w-0 flex-1 whitespace-pre-line text-sm leading-relaxed text-[var(--text-primary)]">
+                            <p className="min-w-0 flex-1 break-words whitespace-pre-line text-sm leading-relaxed text-[var(--text-primary)]">
                               {note.body}
                             </p>
                             <div className="flex shrink-0 items-center gap-1.5">

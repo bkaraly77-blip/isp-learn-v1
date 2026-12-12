@@ -110,7 +110,7 @@ export function HospitalServiceSelector({
             return (
               <span
                 key={serviceId}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--brand-primary)] bg-[var(--brand-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--brand-text)]"
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--brand-primary)] bg-[var(--brand-soft)] py-0 ps-3 pe-0.5 text-xs font-semibold text-[var(--brand-text)]"
               >
                 <span>{displayTitle}</span>
                 {!disabled ? (
@@ -118,9 +118,9 @@ export function HospitalServiceSelector({
                     type="button"
                     onClick={() => toggleService(serviceId)}
                     aria-label={`${removeActionLabel} ${displayTitle}`}
-                    className="inline-flex h-5 w-5 items-center justify-center rounded-full hover:bg-[var(--surface-card)]"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full hover:bg-[var(--surface-card)]"
                   >
-                    <X className="h-3 w-3 shrink-0" aria-hidden={true} />
+                    <X className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
                   </button>
                 ) : null}
               </span>
