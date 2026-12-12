@@ -10,6 +10,7 @@ import {
   LogOut,
   Monitor,
   Moon,
+  Scale,
   Search,
   Shield,
   ShieldCheck,
@@ -539,6 +540,51 @@ export function MorePage() {
           ) : null}
         </Card>
       ) : null}
+
+      <Card className="space-y-4 text-start">
+        <section aria-labelledby="more-legal-ethics-title" className="space-y-3">
+          <div className="flex items-center gap-2.5">
+            <Scale className="h-5 w-5 shrink-0 text-[var(--brand-text)]" aria-hidden={true} />
+            <h2
+              id="more-legal-ethics-title"
+              className="text-base font-semibold text-[var(--text-primary)]"
+            >
+              {t('more.legalEthicsTitle')}
+            </h2>
+          </div>
+
+          <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+            {t('more.legalEthicsSubtitle')}
+          </p>
+
+          <ul className="space-y-2.5">
+            <li className="space-y-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                {t('more.legalDataProtectionTitle')}
+              </p>
+              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                {t('more.legalDataProtectionBody')}
+              </p>
+            </li>
+            <li className="space-y-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                {t('more.legalNursingFrameworkTitle')}
+              </p>
+              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                {t('more.legalNursingFrameworkBody')}
+              </p>
+            </li>
+            <li className="space-y-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                {t('more.legalHumanOversightTitle')}
+              </p>
+              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                {t('more.legalHumanOversightBody')}
+              </p>
+            </li>
+          </ul>
+        </section>
+      </Card>
 
       <NonClinicalNotice />
     </div>

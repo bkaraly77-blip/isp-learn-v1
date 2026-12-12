@@ -14,6 +14,9 @@ describe('ISP-Learn Phase 1 — Bilinguisme FR/AR (RTL) et Thème unifié', () =
 
     const mobileNav = screen.getByRole('navigation', { name: 'Navigation mobile' });
     fireEvent.click(within(mobileNav).getByRole('link', { name: 'Plus' }));
+    expect(screen.getByRole('heading', { level: 2, name: 'Cadre éthique & réglementaire' })).toBeInTheDocument();
+    expect(screen.getByText(/Loi n° 18-07/)).toBeInTheDocument();
+    expect(screen.getByText(/Loi n° 18-11/)).toBeInTheDocument();
 
     const arButton = screen.getByRole('button', { name: /العربية/i });
     await act(async () => {
@@ -24,6 +27,7 @@ describe('ISP-Learn Phase 1 — Bilinguisme FR/AR (RTL) et Thème unifié', () =
     expect(document.documentElement.dir).toBe('rtl');
     expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('ar');
     expect(screen.getByRole('heading', { level: 1, name: 'المزيد' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'الإطار الأخلاقي والتنظيمي' })).toBeInTheDocument();
 
     const frButton = screen.getByRole('button', { name: /Français/i });
     await act(async () => {

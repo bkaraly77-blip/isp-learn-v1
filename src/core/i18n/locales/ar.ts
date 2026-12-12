@@ -145,6 +145,7 @@ export const ar: TranslationDictionary = {
       'هذا المورد غير متوفر محلياً أو تم سحبه من واجهة المتعلم.',
     backToCatalog: 'العودة إلى التكوينات',
     versionLabel: 'الإصدار',
+    humanValidatedBadge: 'معتمد · مراجعة بشرية مزدوجة',
     progressSectionTitle: 'التقدم البيداغوجي',
     progressSeparateHint: 'يبقى التحقق البيداغوجي مستقلاً تماماً عن علامة موضع القراءة.',
     markStarted: 'بدء المورد',
@@ -383,6 +384,21 @@ export const ar: TranslationDictionary = {
     adminCardTitle: 'لوحة الإدارة وسجل التدقيق',
     adminCardDescription:
       'إدارة الأدوار الرسمية الستة والاطلاع للقراءة فقط على سجل التدقيق BR-16.',
+    legalEthicsTitle: 'الإطار الأخلاقي والتنظيمي',
+    legalEthicsSubtitle:
+      'الضمانات التنظيمية والأخلاقية والإشراف البشري المدمجة في منصة ISP-Learn.',
+    legalDataProtectionTitle:
+      'حماية البيانات الشخصية (القانون رقم 18-07 المعدّل والمتمّم بالقانون رقم 25-11)',
+    legalDataProtectionBody:
+      'تقليص البيانات إلى الحد الأدنى، المنع الصارم لإدخال أي بيانات تعرّف بهوية المرضى (D-18)، والتحكم المحلي عبر تطبيق الويب التقدمي (PWA).',
+    legalNursingFrameworkTitle:
+      'الإطار المهني التمريضي (القانون رقم 18-11 والمرسوم التنفيذي رقم 24-422)',
+    legalNursingFrameworkBody:
+      'دعم التكوين المستمر وتحديث المعارف المهنية دون الحلول محل التقدير السريري أو البروتوكولات المؤسسية.',
+    legalHumanOversightTitle:
+      'الإشراف البشري (Human-in-the-loop — منظمة الصحة العالمية 2021/2024)',
+    legalHumanOversightBody:
+      'تحقق مزدوج علمي وبيداغوجي إلزامي قبل النشر (BR-06 / BR-07)، ومساعد ذكي RAG مستند حصرياً إلى الرصيد المعتمد مع تتبع المصادر.',
   },
   language: {
     label: 'اختر اللغة',

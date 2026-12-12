@@ -13,6 +13,7 @@ import {
   Pencil,
   Play,
   RotateCcw,
+  ShieldCheck,
   Star,
   StickyNote,
   Trash2,
@@ -548,6 +549,12 @@ export function ContentReaderPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
             <Badge variant="brand">{t(`resourceKind.${resource.kind}`)}</Badge>
+            {resource.status === 'PUBLISHED' ? (
+              <Badge variant="success">
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
+                <span>{t('reader.humanValidatedBadge')}</span>
+              </Badge>
+            ) : null}
             <span className="tabular-nums">
               {resource.estimatedMinutes} min · {t('reader.versionLabel')} {resource.version}
             </span>

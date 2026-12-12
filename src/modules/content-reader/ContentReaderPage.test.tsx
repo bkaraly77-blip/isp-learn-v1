@@ -69,6 +69,9 @@ describe('ContentReaderPage — bascule de langue FR / AR sur ressource publiée
         }),
       ).toBeInTheDocument();
       expect(
+        screen.getByText('Validé · Double relecture humaine'),
+      ).toBeInTheDocument();
+      expect(
         screen.getByText('Contenu détaillé en français sur la prévention.'),
       ).toBeInTheDocument();
       expect(
@@ -86,6 +89,9 @@ describe('ContentReaderPage — bascule de langue FR / AR sur ressource publiée
         }),
       ).toBeInTheDocument();
       expect(
+        screen.getByText('معتمد · مراجعة بشرية مزدوجة'),
+      ).toBeInTheDocument();
+      expect(
         screen.getByText('محتوى تفصيلي باللغة العربية حول الوقاية.'),
       ).toBeInTheDocument();
       expect(
@@ -101,6 +107,9 @@ describe('ContentReaderPage — bascule de langue FR / AR sur ressource publiée
           level: 1,
           name: 'Prévention des infections nosocomiales',
         }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText('Validé · Double relecture humaine'),
       ).toBeInTheDocument();
       expect(
         screen.getByText('Contenu détaillé en français sur la prévention.'),

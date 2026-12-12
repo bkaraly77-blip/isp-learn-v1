@@ -144,6 +144,7 @@ export const fr = {
       'Cette ressource n’est pas disponible localement ou a été retirée de la vue apprenant.',
     backToCatalog: 'Retour aux formations',
     versionLabel: 'Version',
+    humanValidatedBadge: 'Validé · Double relecture humaine',
     progressSectionTitle: 'Progression pédagogique',
     progressSeparateHint:
       'La validation pédagogique reste indépendante de votre repère de lecture.',
@@ -385,6 +386,21 @@ export const fr = {
     adminCardTitle: 'Console d’administration & Audit',
     adminCardDescription:
       'Gestion des 6 rôles officiels et consultation lecture seule du journal BR-16.',
+    legalEthicsTitle: 'Cadre éthique & réglementaire',
+    legalEthicsSubtitle:
+      'Garanties réglementaires, déontologiques et supervision humaine intégrées à ISP-Learn.',
+    legalDataProtectionTitle:
+      'Protection des données (Loi n° 18-07 modifiée et complétée par la Loi n° 25-11)',
+    legalDataProtectionBody:
+      'Minimisation des données, interdiction stricte de saisie de données identifiantes de patients (D-18) et maîtrise locale via PWA.',
+    legalNursingFrameworkTitle:
+      'Cadre professionnel infirmier (Loi n° 18-11 & Décret exécutif n° 24-422)',
+    legalNursingFrameworkBody:
+      'Soutien à la formation continue et à l’actualisation des connaissances sans substitution au jugement clinique ni aux protocoles institutionnels.',
+    legalHumanOversightTitle:
+      'Supervision humaine (Human-in-the-loop — OMS 2021/2024)',
+    legalHumanOversightBody:
+      'Double validation scientifique et pédagogique obligatoire avant publication (BR-06 / BR-07), RAG ancré uniquement sur le corpus validé et traçabilité des sources.',
   },
   language: {
     label: 'Choisir la langue',
@@ -1073,6 +1089,7 @@ export type TranslationDictionary = {
     notFoundDescription: string;
     backToCatalog: string;
     versionLabel: string;
+    humanValidatedBadge: string;
     progressSectionTitle: string;
     progressSeparateHint: string;
     markStarted: string;
@@ -1295,6 +1312,14 @@ export type TranslationDictionary = {
     editorialCardDescription: string;
     adminCardTitle: string;
     adminCardDescription: string;
+    legalEthicsTitle: string;
+    legalEthicsSubtitle: string;
+    legalDataProtectionTitle: string;
+    legalDataProtectionBody: string;
+    legalNursingFrameworkTitle: string;
+    legalNursingFrameworkBody: string;
+    legalHumanOversightTitle: string;
+    legalHumanOversightBody: string;
   };
   language: {
     label: string;
