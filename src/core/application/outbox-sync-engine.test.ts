@@ -590,4 +590,95 @@ describe('OutboxSyncEngine — Idempotence, Lots Bornés, Backoff, Pause 401, Co
     const afterDiscard = await deadLetterEngine.discardDeadLetterItem('bad-item');
     expect(afterDiscard.deadLetterCount).toBe(0);
   });
+
+  it('préserve et fusionne les variantes FR et AR dans resource_contents lors du pull différentiel', async () => {
+    const db = createTestDb('pull-bilingual-merge');
+    const repos = createDexieRepositories(db);
+
+    const resource = {
+      id: 'res-bilingual-pull',
+      slug: 'constantes-vitales',
+      kind: 'LESSON' as const,
+      title: { fr: 'Surveillance des constantes vitales', ar: 'مراقبة العلامات الحيوية' },
+      summary: { fr: 'Résumé FR', ar: 'ملخص AR' },
+      learningObjectives: [],
+      domainIds: [],
+      competencyIds: [],
+      estimatedMinutes: 10,
+      status: 'PUBLISHED' as const,
+      version: '1.0.0',
+      publishedAt: NOW,
+      updatedAt: NOW,
+      nonClinicalDisclaimer: true as const,
+      containsRealPatientData: false as const,
+    };
+
+    const transport: SyncTransportPort = {
+      mode: 'REMOTE_SUPABASE',
+      async pushBatch() {
+        return { kind: 'OK', serverTime: NOW, results: [] };
+      },
+      async pullDelta() {
+        return {
+          kind: 'OK',
+          delta: {
+            nextCursor: 'cursor-bilingual',
+            serverTime: NOW,
+            resources: [resource],
+            resourceContents: [
+              {
+                resourceId: 'res-bilingual-pull',
+                version: '1.0.0',
+                locale: 'fr',
+                sections: [
+                  {
+                    id: 'res-bilingual-pull-fr-1',
+                    heading: 'Surveillance des constantes vitales',
+                    bodyMarkdown: 'Texte français',
+                    order: 0,
+                  },
+                ],
+                references: [],
+                keyTakeaways: [],
+                updatedAt: NOW,
+              },
+              {
+                resourceId: 'res-bilingual-pull',
+                version: '1.0.0',
+                locale: 'ar',
+                sections: [
+                  {
+                    id: 'res-bilingual-pull-ar-1',
+                    heading: 'مراقبة العلامات الحيوية',
+                    bodyMarkdown: 'نص عربي',
+                    order: 0,
+                  },
+                ],
+                references: [],
+                keyTakeaways: [],
+                updatedAt: NOW,
+              },
+            ],
+          },
+        };
+      },
+    };
+
+    const engine = createOutboxSyncEngine({
+      outboxRepo: repos.outbox,
+      syncStateRepo: repos.syncState,
+      transport,
+      lock: createBrowserSyncLock(repos.appMetadata, { useNavigatorLocks: false }),
+      getAuthState: () => ({ isConfigured: true, isAuthenticated: true }),
+      now: () => NOW,
+    });
+
+    await engine.syncNow();
+
+    const stored = await repos.catalog.getResourceContent('res-bilingual-pull');
+    expect(stored).not.toBeNull();
+    expect(stored?.locale).toBe('fr');
+    expect(stored?.locales?.fr?.sections[0]?.bodyMarkdown).toBe('Texte français');
+    expect(stored?.locales?.ar?.sections[0]?.bodyMarkdown).toBe('نص عربي');
+  });
 });

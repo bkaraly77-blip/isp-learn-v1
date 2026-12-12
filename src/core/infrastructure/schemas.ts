@@ -117,6 +117,12 @@ export const bibliographicReferenceSchema = z.strictObject({
   year: z.number().int().min(1900).max(2100).optional(),
 });
 
+export const localizedResourceContentVariantSchema = z.strictObject({
+  sections: z.array(resourceSectionSchema),
+  references: z.array(bibliographicReferenceSchema).optional(),
+  keyTakeaways: z.array(nonEmptyStringSchema).optional(),
+});
+
 export const resourceContentSchema = z.strictObject({
   resourceId: nonEmptyStringSchema,
   version: nonEmptyStringSchema,
@@ -124,6 +130,12 @@ export const resourceContentSchema = z.strictObject({
   sections: z.array(resourceSectionSchema),
   references: z.array(bibliographicReferenceSchema),
   keyTakeaways: z.array(nonEmptyStringSchema),
+  locales: z
+    .strictObject({
+      fr: localizedResourceContentVariantSchema.optional(),
+      ar: localizedResourceContentVariantSchema.optional(),
+    })
+    .optional(),
   updatedAt: isoDateTimeSchema,
 });
 
@@ -328,6 +340,7 @@ export const editorialResourceRecordSchema = z.strictObject({
   summaryAr: nonEmptyStringSchema.optional(),
   bodyMarkdownFr: z.string().optional(),
   bodyMarkdownAr: z.string().optional(),
+  domainIds: z.array(nonEmptyStringSchema).default([]),
   status: editorialStatusSchema,
   statusReason: nonEmptyStringSchema.optional(),
   authorUserId: nonEmptyStringSchema,

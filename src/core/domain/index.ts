@@ -1,4 +1,5 @@
 export * from './errors';
+export * from './hospital-services';
 export * from './editorial';
 export * from './editorial-media';
 export * from './entities';

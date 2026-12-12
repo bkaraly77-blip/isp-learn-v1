@@ -90,7 +90,10 @@ export const fr = {
     goToImport: 'Aller à l’import JSON',
     filterLabel: 'Filtrer les formations locales',
     filterPlaceholder: 'Rechercher par titre ou résumé…',
-    allDomains: 'Tous les domaines',
+    allDomains: 'Tous les services hospitaliers',
+    serviceFilterLabel: 'Service hospitalier',
+    clearServiceFilter: 'Réinitialiser',
+    servicesCountSuffix: 'services hospitaliers',
     noSearchHistoryNotice: 'Filtrage local instantané : aucun historique de recherche conservé.',
     noFilterResults: 'Aucun parcours ni ressource ne correspond à ce filtre.',
     pathsSectionTitle: 'Parcours de formation',
@@ -614,6 +617,8 @@ export const fr = {
     backToMoreAction: 'Retour à Plus',
     statusFilterLabel: 'Filtrer par statut éditorial',
     allStatuses: 'Tous les statuts',
+    serviceFilterLabel: 'Filtrer par service hospitalier',
+    allServices: 'Tous les services hospitaliers',
     refreshAction: 'Actualiser la file',
     newDraftAction: 'Nouveau brouillon',
     emptyResourcesTitle: 'Aucune ressource éditoriale enregistrée',
@@ -644,6 +649,13 @@ export const fr = {
     slugPlaceholder: 'ex. friction-hydro-alcoolique',
     versionLabel: 'Version sémantique',
     kindLabel: 'Type de ressource',
+    servicesLabel: 'Services hospitaliers',
+    servicesEmptyHint: 'Aucun service hospitalier assigné.',
+    servicesToggleLabel: 'Choisir les services hospitaliers',
+    servicesSearchPlaceholder: 'Rechercher un service hospitalier…',
+    servicesSelectedCount: 'sélectionné(s)',
+    servicesNoMatch: 'Aucun service hospitalier trouvé.',
+    removeServiceAction: 'Retirer',
     titleFrLabel: 'Titre (FR)',
     titleArLabel: 'Titre (AR, facultatif)',
     summaryFrLabel: 'Résumé pédagogique (FR)',
@@ -889,6 +901,9 @@ export type TranslationDictionary = {
     filterLabel: string;
     filterPlaceholder: string;
     allDomains: string;
+    serviceFilterLabel: string;
+    clearServiceFilter: string;
+    servicesCountSuffix: string;
     noSearchHistoryNotice: string;
     noFilterResults: string;
     pathsSectionTitle: string;
@@ -1351,6 +1366,8 @@ export type TranslationDictionary = {
     backToMoreAction: string;
     statusFilterLabel: string;
     allStatuses: string;
+    serviceFilterLabel: string;
+    allServices: string;
     refreshAction: string;
     newDraftAction: string;
     emptyResourcesTitle: string;
@@ -1380,6 +1397,13 @@ export type TranslationDictionary = {
     slugPlaceholder: string;
     versionLabel: string;
     kindLabel: string;
+    servicesLabel: string;
+    servicesEmptyHint: string;
+    servicesToggleLabel: string;
+    servicesSearchPlaceholder: string;
+    servicesSelectedCount: string;
+    servicesNoMatch: string;
+    removeServiceAction: string;
     titleFrLabel: string;
     titleArLabel: string;
     summaryFrLabel: string;

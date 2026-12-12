@@ -23,7 +23,10 @@ import { HonestStateCard } from '../../shared/ui/HonestStateCard';
 import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
-import { resolveLocalizedText } from '../../shared/utils/localized-text';
+import {
+  resolveLocalizedResourceContent,
+  resolveLocalizedText,
+} from '../../shared/utils/localized-text';
 import { StructuredContentRenderer } from './StructuredContentRenderer';
 
 function isSafeHttpUrl(rawUrl: string | undefined): rawUrl is string {
@@ -235,8 +238,11 @@ export function ContentReaderPage() {
     learningPath,
     linkedAssessments,
   } = data;
-  const sortedSections = content
-    ? [...content.sections].sort((a, b) => a.order - b.order)
+  const resolvedContent = content
+    ? resolveLocalizedResourceContent(content, i18n.language)
+    : null;
+  const sortedSections = resolvedContent
+    ? [...resolvedContent.sections].sort((a, b) => a.order - b.order)
     : [];
 
   function scrollToSection(sectionId: string) {
@@ -448,7 +454,7 @@ export function ContentReaderPage() {
           </nav>
         ) : null}
 
-        {!content || sortedSections.length === 0 ? (
+        {!resolvedContent || sortedSections.length === 0 ? (
           <p className="rounded-xl bg-[var(--surface-subtle)] p-4 text-sm text-[var(--text-secondary)]">
             {t('reader.contentMissingNotice')}
           </p>
@@ -485,26 +491,26 @@ export function ContentReaderPage() {
           </div>
         )}
 
-        {content && content.keyTakeaways.length > 0 ? (
+        {resolvedContent && resolvedContent.keyTakeaways.length > 0 ? (
           <div className="space-y-2 rounded-xl bg-[var(--surface-subtle)] p-4">
             <h3 className="text-sm font-semibold text-[var(--text-primary)]">
               {t('reader.keyTakeawaysTitle')}
             </h3>
             <ul className="list-disc space-y-1 ps-5 text-sm text-[var(--text-secondary)]">
-              {content.keyTakeaways.map((takeaway, idx) => (
+              {resolvedContent.keyTakeaways.map((takeaway, idx) => (
                 <li key={`takeaway-${idx}`}>{takeaway}</li>
               ))}
             </ul>
           </div>
         ) : null}
 
-        {content && content.references.length > 0 ? (
+        {resolvedContent && resolvedContent.references.length > 0 ? (
           <div className="space-y-2">
             <h3 className="text-sm font-semibold text-[var(--text-primary)]">
               {t('reader.referencesTitle')}
             </h3>
             <ul className="list-disc space-y-1.5 ps-5 text-xs text-[var(--text-muted)]">
-              {content.references.map((ref) => (
+              {resolvedContent.references.map((ref) => (
                 <li key={ref.id}>
                   <span>
                     {ref.citation}

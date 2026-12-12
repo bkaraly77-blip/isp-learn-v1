@@ -3,9 +3,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppServices } from '../../app/app-services-context';
 import { useRouter } from '../../app/router-context';
-import type { CatalogOverview } from '../../core/application';
+import {
+  mergeHospitalServiceDomains,
+  type CatalogOverview,
+  type TaxonomyNode,
+} from '../../core/application';
 import { Card } from '../../shared/ui/Card';
 import { HonestStateCard } from '../../shared/ui/HonestStateCard';
+import { HospitalServiceFilter } from '../../shared/ui/HospitalServiceFilter';
 import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
@@ -24,10 +29,8 @@ export function CatalogPage() {
   useEffect(() => {
     let active = true;
 
-        void syncPublishedCatalogToLocalDb()
-      .catch(() => 0)
-      .then(() => service.getCatalogOverview())
-
+    void service
+      .getCatalogOverview()
       .then((result) => {
         if (active) {
           setError(null);
@@ -45,6 +48,23 @@ export function CatalogPage() {
         }
       });
 
+    if (import.meta.env.MODE !== 'test') {
+      void syncPublishedCatalogToLocalDb()
+        .then((syncedCount) => {
+          if (!active || syncedCount <= 0) {
+            return null;
+          }
+          return service.getCatalogOverview();
+        })
+        .then((refreshed) => {
+          if (active && refreshed) {
+            setError(null);
+            setOverview(refreshed);
+          }
+        })
+        .catch(() => 0);
+    }
+
     return () => {
       active = false;
     };
@@ -52,12 +72,52 @@ export function CatalogPage() {
 
   const normalizedQuery = searchTerm.trim().toLowerCase();
 
+  const hospitalServices = useMemo<TaxonomyNode[]>(
+    () => mergeHospitalServiceDomains(overview?.domains ?? []),
+    [overview?.domains],
+  );
+
+  const serviceTitleById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const serviceItem of hospitalServices) {
+      map.set(serviceItem.id, resolveLocalizedText(serviceItem.title, i18n.language));
+    }
+    return map;
+  }, [hospitalServices, i18n.language]);
+
+  const countsByServiceId = useMemo(() => {
+    const counts: Record<string, number> = {};
+    if (!overview) {
+      return counts;
+    }
+    for (const { path, items } of overview.paths) {
+      const pathServiceIds = new Set<string>([
+        ...path.domainIds,
+        ...items.flatMap((entry) => entry.resource.domainIds),
+      ]);
+      for (const serviceId of pathServiceIds) {
+        counts[serviceId] = (counts[serviceId] ?? 0) + 1;
+      }
+    }
+    for (const { resource } of overview.standaloneResources) {
+      const uniqueIds = new Set(resource.domainIds);
+      for (const serviceId of uniqueIds) {
+        counts[serviceId] = (counts[serviceId] ?? 0) + 1;
+      }
+    }
+    return counts;
+  }, [overview]);
+
   const filteredPaths = useMemo(() => {
     if (!overview) {
       return [];
     }
     return overview.paths.filter(({ path, items }) => {
-      if (selectedDomainId !== 'ALL' && !path.domainIds.includes(selectedDomainId)) {
+      if (
+        selectedDomainId !== 'ALL' &&
+        !path.domainIds.includes(selectedDomainId) &&
+        !items.some((item) => item.resource.domainIds.includes(selectedDomainId))
+      ) {
         return false;
       }
       if (!normalizedQuery) {
@@ -175,40 +235,19 @@ export function CatalogPage() {
               </div>
             </div>
 
-            {overview.domains.length > 0 ? (
-              <div className="flex flex-wrap gap-2" role="group" aria-label={t('catalog.allDomains')}>
-                <button
-                  type="button"
-                  aria-pressed={selectedDomainId === 'ALL'}
-                  onClick={() => setSelectedDomainId('ALL')}
-                  className={`min-h-11 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
-                    selectedDomainId === 'ALL'
-                      ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
-                      : 'border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-secondary)]'
-                  }`}
-                >
-                  {t('catalog.allDomains')}
-                </button>
-                {overview.domains.map((domain) => {
-                  const isActive = selectedDomainId === domain.id;
-                  return (
-                    <button
-                      key={domain.id}
-                      type="button"
-                      aria-pressed={isActive}
-                      onClick={() => setSelectedDomainId(domain.id)}
-                      className={`min-h-11 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
-                        isActive
-                          ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
-                          : 'border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-secondary)]'
-                      }`}
-                    >
-                      {resolveLocalizedText(domain.title, i18n.language)}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : null}
+            <HospitalServiceFilter
+              id="catalog-service-filter"
+              label={t('catalog.serviceFilterLabel')}
+              allLabel={t('catalog.allDomains')}
+              clearLabel={t('catalog.clearServiceFilter')}
+              services={hospitalServices}
+              selectedServiceId={selectedDomainId}
+              onChange={setSelectedDomainId}
+              language={i18n.language}
+              countsByServiceId={countsByServiceId}
+              totalCount={overview.paths.length + overview.standaloneResources.length}
+              showQuickPills={true}
+            />
           </Card>
 
           {filteredPaths.length === 0 && filteredStandalone.length === 0 ? (
@@ -227,6 +266,12 @@ export function CatalogPage() {
 
               {filteredPaths.map(({ path, progress, items }) => {
                 const pathTitle = resolveLocalizedText(path.title, i18n.language);
+                const pathServiceIds = Array.from(
+                  new Set([
+                    ...path.domainIds,
+                    ...items.flatMap((entry) => entry.resource.domainIds),
+                  ]),
+                );
                 return (
                   <Card key={path.id} className="space-y-4">
                     <div className="flex flex-wrap items-start justify-between gap-3 text-start">
@@ -241,6 +286,18 @@ export function CatalogPage() {
                             </span>
                           ) : null}
                         </div>
+                        {pathServiceIds.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5 pt-0.5">
+                            {pathServiceIds.map((serviceId) => (
+                              <span
+                                key={`${path.id}-${serviceId}`}
+                                className="rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
+                              >
+                                {serviceTitleById.get(serviceId) ?? serviceId}
+                              </span>
+                            ))}
+                          </div>
+                        ) : null}
                         <p className="text-sm text-[var(--text-secondary)]">
                           {resolveLocalizedText(path.summary, i18n.language)}
                         </p>
@@ -359,6 +416,18 @@ export function CatalogPage() {
                       <p className="text-xs text-[var(--text-secondary)]">
                         {resolveLocalizedText(resource.summary, i18n.language)}
                       </p>
+                      {resource.domainIds.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5 pt-0.5">
+                          {resource.domainIds.map((serviceId) => (
+                            <span
+                              key={`${resource.id}-${serviceId}`}
+                              className="rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
+                            >
+                              {serviceTitleById.get(serviceId) ?? serviceId}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
                       <p className="text-xs text-[var(--text-muted)]">
                         {t(`resourceKind.${resource.kind}`)} · {resource.estimatedMinutes} min ·{' '}
                         {t(`progressStatus.${progress.status}`)}

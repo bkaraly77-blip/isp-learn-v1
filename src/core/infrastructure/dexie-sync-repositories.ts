@@ -19,7 +19,9 @@ import {
   resolveReadingPositionConflict,
   resolveUserPreferencesConflict,
   type IsoDateTimeString,
+  type LocalizedResourceContentVariant,
   type PersonalNoteEntry,
+  type ResourceContent,
   type SyncOutboxMetaRecord,
   type SyncOutboxStatus,
   type SyncPullDelta,
@@ -47,6 +49,67 @@ import { generateUuidV4 } from './uuid';
 const SYNC_CURSOR_KEY = 'syncCursor';
 const LAST_PULL_AT_KEY = 'lastPullAt';
 const DEVICE_ID_KEY = 'deviceId';
+
+function mergeResourceContentsByResourceId(
+  contents: readonly ResourceContent[],
+): ResourceContent[] {
+  const byResourceId = new Map<string, ResourceContent>();
+
+  for (const content of contents) {
+    const existing = byResourceId.get(content.resourceId);
+    if (!existing) {
+      const mergedLocales: Partial<Record<'fr' | 'ar', LocalizedResourceContentVariant>> = {
+        ...(content.locales ?? {}),
+      };
+      if (content.sections.length > 0 && !mergedLocales[content.locale]) {
+        mergedLocales[content.locale] = {
+          sections: content.sections,
+          ...(content.references.length > 0 ? { references: content.references } : {}),
+          ...(content.keyTakeaways.length > 0 ? { keyTakeaways: content.keyTakeaways } : {}),
+        };
+      }
+      byResourceId.set(content.resourceId, {
+        ...content,
+        ...(Object.keys(mergedLocales).length > 0 ? { locales: mergedLocales } : {}),
+      });
+      continue;
+    }
+
+    const mergedLocales: Partial<Record<'fr' | 'ar', LocalizedResourceContentVariant>> = {
+      ...(existing.locales ?? {}),
+      ...(content.locales ?? {}),
+    };
+    if (content.sections.length > 0) {
+      mergedLocales[content.locale] = {
+        sections: content.sections,
+        ...(content.references.length > 0 ? { references: content.references } : {}),
+        ...(content.keyTakeaways.length > 0 ? { keyTakeaways: content.keyTakeaways } : {}),
+      };
+    }
+
+    const frVariant = mergedLocales.fr;
+    const arVariant = mergedLocales.ar;
+    const preferFr = Boolean(frVariant && frVariant.sections.length > 0);
+    const primaryLocale = preferFr
+      ? 'fr'
+      : arVariant && arVariant.sections.length > 0
+        ? 'ar'
+        : content.locale;
+    const primaryVariant = preferFr ? frVariant : arVariant;
+
+    byResourceId.set(content.resourceId, {
+      ...existing,
+      ...content,
+      locale: primaryLocale,
+      sections: primaryVariant?.sections ?? content.sections,
+      references: primaryVariant?.references ?? content.references,
+      keyTakeaways: primaryVariant?.keyTakeaways ?? content.keyTakeaways,
+      ...(Object.keys(mergedLocales).length > 0 ? { locales: mergedLocales } : {}),
+    });
+  }
+
+  return Array.from(byResourceId.values());
+}
 
 function wrapSyncRead<T>(operation: string, action: () => Promise<T>): Promise<T> {
   return action().catch((error: unknown) => {
@@ -406,16 +469,18 @@ export class DexieSyncStateRepository implements SyncStateRepository {
           }
 
           if (delta.resourceContents && delta.resourceContents.length > 0) {
-            const validContents = delta.resourceContents
-              .map((content) =>
-                parseOrThrow(
-                  resourceContentSchema,
-                  content,
-                  'VALIDATION_ERROR',
-                  'Contenu distant invalide.',
-                ),
-              )
-              .filter((content) => !suspendedResourceIds.has(content.resourceId));
+            const validContents = mergeResourceContentsByResourceId(
+              delta.resourceContents
+                .map((content) =>
+                  parseOrThrow(
+                    resourceContentSchema,
+                    content,
+                    'VALIDATION_ERROR',
+                    'Contenu distant invalide.',
+                  ),
+                )
+                .filter((content) => !suspendedResourceIds.has(content.resourceId)),
+            );
             if (validContents.length > 0) {
               await this.db.resource_contents.bulkPut(validContents);
               upsertedCatalogCount += validContents.length;

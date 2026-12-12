@@ -12,6 +12,7 @@ import type {
 } from '../../application';
 import {
   IspLearnError,
+  normalizeEditorialDomainIds,
   type AssessmentQuestion,
   type EditorialAssessmentRecord,
   type EditorialResourceRecord,
@@ -46,6 +47,7 @@ export interface EditorialSupabaseClientLike {
     summary_ar: string | null;
     body_markdown_fr: string | null;
     body_markdown_ar: string | null;
+    domain_ids: string[];
     status: 'DRAFT';
     author_user_id: string;
     non_clinical_disclaimer: true;
@@ -63,6 +65,7 @@ export interface EditorialSupabaseClientLike {
       summary_ar: string | null;
       body_markdown_fr: string | null;
       body_markdown_ar: string | null;
+      domain_ids: string[];
     },
   ): Promise<{ row: unknown; error?: SupabaseEditorialDbError }>;
   insertReview(payload: {
@@ -144,6 +147,11 @@ function mapRawEditorialRow(raw: unknown): EditorialResourceRecord {
       ...(typeof row.body_markdown_ar === 'string'
         ? { bodyMarkdownAr: row.body_markdown_ar }
         : {}),
+      domainIds: Array.isArray(row.domain_ids)
+        ? row.domain_ids.filter(
+            (item): item is string => typeof item === 'string' && item.trim().length > 0,
+          )
+        : [],
       status: row.status,
       ...(typeof row.status_reason === 'string' && row.status_reason.trim().length > 0
         ? { statusReason: row.status_reason }
@@ -249,7 +257,7 @@ function mapDbError<T>(error: SupabaseEditorialDbError): EditorialPortResult<T> 
 
 function wrapSupabaseEditorialClient(client: SupabaseClient): EditorialSupabaseClientLike {
   const selectColumns =
-    'id, canonical_slug, version, kind, title_fr, title_ar, summary_fr, summary_ar, body_markdown_fr, body_markdown_ar, status, status_reason, author_user_id, non_clinical_disclaimer, contains_real_patient_data, published_at, created_at, updated_at';
+    'id, canonical_slug, version, kind, title_fr, title_ar, summary_fr, summary_ar, body_markdown_fr, body_markdown_ar, domain_ids, status, status_reason, author_user_id, non_clinical_disclaimer, contains_real_patient_data, published_at, created_at, updated_at';
   const selectAssessmentColumns =
     'id, resource_id, learning_path_id, format, title_fr, title_ar, instructions_fr, instructions_ar, passing_score_percent, questions, status, version, updated_at';
 
@@ -491,6 +499,7 @@ export function createSupabaseEditorialAdapter(
           summary_ar: input.summaryAr?.trim() || null,
           body_markdown_fr: input.bodyMarkdownFr?.trim() || null,
           body_markdown_ar: input.bodyMarkdownAr?.trim() || null,
+          domain_ids: normalizeEditorialDomainIds(input.domainIds),
           status: 'DRAFT',
           author_user_id: input.authorUserId,
           non_clinical_disclaimer: true,
@@ -520,6 +529,7 @@ export function createSupabaseEditorialAdapter(
           summary_ar: input.summaryAr?.trim() || null,
           body_markdown_fr: input.bodyMarkdownFr?.trim() || null,
           body_markdown_ar: input.bodyMarkdownAr?.trim() || null,
+          domain_ids: normalizeEditorialDomainIds(input.domainIds),
         });
         if (error) {
           return mapDbError(error);
@@ -596,6 +606,7 @@ export function createSupabaseEditorialAdapter(
           summary_ar: source.summaryAr ?? null,
           body_markdown_fr: source.bodyMarkdownFr ?? null,
           body_markdown_ar: source.bodyMarkdownAr ?? null,
+          domain_ids: normalizeEditorialDomainIds(source.domainIds),
           status: 'DRAFT',
           author_user_id: input.authorUserId,
           non_clinical_disclaimer: true,

@@ -340,6 +340,7 @@ export function createEditorialWorkflowService(
         summaryAr: resource.summaryAr,
         bodyMarkdownFr: resource.bodyMarkdownFr,
         bodyMarkdownAr: resource.bodyMarkdownAr,
+        ...(resource.domainIds ? { domainIds: resource.domainIds } : {}),
         nonClinicalDisclaimer: resource.nonClinicalDisclaimer,
         containsRealPatientData: resource.containsRealPatientData,
       });

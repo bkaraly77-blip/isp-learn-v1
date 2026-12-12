@@ -32,6 +32,7 @@ import {
   canSubmitValidationTrack,
   hasDualValidation,
   hasPermission,
+  mergeHospitalServiceDomains,
   suggestNextEditorialVersion,
   validateEditorialAssessmentInput,
   validateEditorialAssessmentTransition,
@@ -46,13 +47,16 @@ import {
   type ResourceKind,
   type ReviewOutcome,
   type ReviewTrack,
+  type TaxonomyNode,
   type ValidationReview,
 } from '../../core/application';
 import { useOnlineStatus } from '../../shared/hooks/useOnlineStatus';
 import { Card } from '../../shared/ui/Card';
 import { HonestStateCard } from '../../shared/ui/HonestStateCard';
+import { HospitalServiceSelector } from '../../shared/ui/HospitalServiceSelector';
 import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
+import { resolveLocalizedText } from '../../shared/utils/localized-text';
 
 const RESOURCE_KINDS: readonly ResourceKind[] = [
   'LESSON',
@@ -76,13 +80,15 @@ function formatBytes(bytes: number): string {
 export function EditorialWorkspacePage() {
   const { t, i18n } = useTranslation();
   const { navigate } = useRouter();
-  const { editorialService } = useAppServices();
+  const { editorialService, service: localService } = useAppServices();
   const { status: authStatus, session } = useAuth();
   const isOnline = useOnlineStatus();
 
   const [resources, setResources] = useState<EditorialResourceRecord[]>([]);
   const [selectedResourceId, setSelectedResourceId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<'ALL' | EditorialStatus>('ALL');
+  const [serviceFilter, setServiceFilter] = useState<'ALL' | string>('ALL');
+  const [syncedDomains, setSyncedDomains] = useState<TaxonomyNode[]>([]);
   const [reviews, setReviews] = useState<ValidationReview[]>([]);
   const [mediaAssets, setMediaAssets] = useState<EditorialMediaAsset[]>([]);
   const [linkedAssessments, setLinkedAssessments] = useState<EditorialAssessmentRecord[]>([]);
@@ -98,6 +104,7 @@ export function EditorialWorkspacePage() {
   const [slugInput, setSlugInput] = useState('');
   const [versionInput, setVersionInput] = useState('1.0.0');
   const [kindInput, setKindInput] = useState<ResourceKind>('LESSON');
+  const [domainIdsInput, setDomainIdsInput] = useState<string[]>([]);
   const [titleFrInput, setTitleFrInput] = useState('');
   const [titleArInput, setTitleArInput] = useState('');
   const [summaryFrInput, setSummaryFrInput] = useState('');
@@ -150,23 +157,42 @@ export function EditorialWorkspacePage() {
   const hasEditorialAccess = actor ? canAccessEditorialWorkspace(actor.roles) : false;
   const isUnconfigured = editorialService.mode === 'LOCAL_NOOP';
 
+  const hospitalServices = useMemo(
+    () => mergeHospitalServiceDomains(syncedDomains),
+    [syncedDomains],
+  );
+
+  const serviceTitleById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const item of hospitalServices) {
+      map.set(item.id, resolveLocalizedText(item.title, i18n.language));
+    }
+    return map;
+  }, [hospitalServices, i18n.language]);
+
   const selectedResource = useMemo(
     () => resources.find((item) => item.id === selectedResourceId) ?? null,
     [resources, selectedResourceId],
   );
 
   const filteredResources = useMemo(() => {
-    if (statusFilter === 'ALL') {
-      return resources;
-    }
-    return resources.filter((item) => item.status === statusFilter);
-  }, [resources, statusFilter]);
+    return resources.filter((item) => {
+      if (statusFilter !== 'ALL' && item.status !== statusFilter) {
+        return false;
+      }
+      if (serviceFilter !== 'ALL' && !(item.domainIds ?? []).includes(serviceFilter)) {
+        return false;
+      }
+      return true;
+    });
+  }, [resources, statusFilter, serviceFilter]);
 
   function populateDraftForm(resource: EditorialResourceRecord | null) {
     if (!resource) {
       setSlugInput('');
       setVersionInput('1.0.0');
       setKindInput('LESSON');
+      setDomainIdsInput([]);
       setTitleFrInput('');
       setTitleArInput('');
       setSummaryFrInput('');
@@ -180,6 +206,7 @@ export function EditorialWorkspacePage() {
     setSlugInput(resource.canonicalSlug);
     setVersionInput(resource.version);
     setKindInput(resource.kind);
+    setDomainIdsInput(resource.domainIds ?? []);
     setTitleFrInput(resource.titleFr);
     setTitleArInput(resource.titleAr ?? '');
     setSummaryFrInput(resource.summaryFr);
@@ -278,6 +305,22 @@ export function EditorialWorkspacePage() {
     loadSelectedDetails,
   ]);
 
+  useEffect(() => {
+    let active = true;
+    void localService
+      .getCatalogOverview()
+      .then((overview) => {
+        if (active && overview.domains.length > 0) {
+          setSyncedDomains(overview.domains);
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
+  }, [localService]);
+
   async function handleSelectResource(resource: EditorialResourceRecord) {
     hasAutoSelectedRef.current = true;
     setIsCreatingNew(false);
@@ -319,6 +362,7 @@ export function EditorialWorkspacePage() {
       canonicalSlug: slugInput,
       version: versionInput,
       kind: kindInput,
+      domainIds: domainIdsInput,
       titleFr: titleFrInput,
       ...(titleArInput.trim() ? { titleAr: titleArInput } : {}),
       summaryFr: summaryFrInput,
@@ -847,28 +891,52 @@ export function EditorialWorkspacePage() {
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor="editorial-status-filter"
-                className="block text-xs font-semibold text-[var(--text-secondary)]"
-              >
-                {t('editorial.statusFilterLabel')}
-              </label>
-              <select
-                id="editorial-status-filter"
-                value={statusFilter}
-                onChange={(event) =>
-                  setStatusFilter(event.target.value as 'ALL' | EditorialStatus)
-                }
-                className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-sm text-[var(--text-primary)] sm:max-w-xs"
-              >
-                <option value="ALL">{t('editorial.allStatuses')}</option>
-                {EDITORIAL_STATUSES.map((status) => (
-                  <option key={status} value={status}>
-                    {t(`editorial.statuses.${status}`)}
-                  </option>
-                ))}
-              </select>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="editorial-status-filter"
+                  className="block text-xs font-semibold text-[var(--text-secondary)]"
+                >
+                  {t('editorial.statusFilterLabel')}
+                </label>
+                <select
+                  id="editorial-status-filter"
+                  value={statusFilter}
+                  onChange={(event) =>
+                    setStatusFilter(event.target.value as 'ALL' | EditorialStatus)
+                  }
+                  className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                >
+                  <option value="ALL">{t('editorial.allStatuses')}</option>
+                  {EDITORIAL_STATUSES.map((status) => (
+                    <option key={status} value={status}>
+                      {t(`editorial.statuses.${status}`)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="editorial-service-filter"
+                  className="block text-xs font-semibold text-[var(--text-secondary)]"
+                >
+                  {t('editorial.serviceFilterLabel')}
+                </label>
+                <select
+                  id="editorial-service-filter"
+                  value={serviceFilter}
+                  onChange={(event) => setServiceFilter(event.target.value)}
+                  className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                >
+                  <option value="ALL">{t('editorial.allServices')}</option>
+                  {hospitalServices.map((serviceItem) => (
+                    <option key={serviceItem.id} value={serviceItem.id}>
+                      {resolveLocalizedText(serviceItem.title, i18n.language)}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             {filteredResources.length === 0 ? (
@@ -912,6 +980,18 @@ export function EditorialWorkspacePage() {
                           {resource.canonicalSlug} · v{resource.version} ·{' '}
                           {t(`resourceKind.${resource.kind}`)}
                         </span>
+                        {(resource.domainIds ?? []).length > 0 ? (
+                          <div className="flex flex-wrap gap-1 pt-0.5">
+                            {(resource.domainIds ?? []).map((serviceId) => (
+                              <span
+                                key={`${resource.id}-${serviceId}`}
+                                className="rounded-full border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
+                              >
+                                {serviceTitleById.get(serviceId) ?? serviceId}
+                              </span>
+                            ))}
+                          </div>
+                        ) : null}
                       </button>
                     </li>
                   );
@@ -1008,6 +1088,22 @@ export function EditorialWorkspacePage() {
                     </select>
                   </div>
                 </div>
+
+                <HospitalServiceSelector
+                  id="editorial-hospital-services"
+                  label={t('editorial.servicesLabel')}
+                  services={hospitalServices}
+                  selectedIds={domainIdsInput}
+                  onChange={setDomainIdsInput}
+                  language={i18n.language}
+                  disabled={!canCreateOrEditSelected || isBusy}
+                  emptyHint={t('editorial.servicesEmptyHint')}
+                  toggleLabel={t('editorial.servicesToggleLabel')}
+                  searchPlaceholder={t('editorial.servicesSearchPlaceholder')}
+                  selectedCountLabel={t('editorial.servicesSelectedCount')}
+                  noMatchLabel={t('editorial.servicesNoMatch')}
+                  removeActionLabel={t('editorial.removeServiceAction')}
+                />
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1">

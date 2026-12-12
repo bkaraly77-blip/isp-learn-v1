@@ -107,6 +107,7 @@ describe('Phase 5 Adapters — LOCAL_NOOP vs REMOTE_SUPABASE, Médias P1 hors In
         kind: 'PROCEDURE',
         title_fr: 'Hygiène des mains',
         summary_fr: 'Procédure validée.',
+        domain_ids: ['dom-hygiene-prevention'],
         status: 'IN_REVIEW',
         author_user_id: 'author-1',
         non_clinical_disclaimer: true,
@@ -271,6 +272,57 @@ describe('Phase 5 Adapters — LOCAL_NOOP vs REMOTE_SUPABASE, Médias P1 hors In
     );
     expect(signed.kind).toBe('OK');
     expect(createSignedUrlMock).toHaveBeenCalledTimes(1);
+
+    // Création / mise à jour / nouvelle version avec domain_ids (Services hospitaliers)
+    const listed = await service.listResources(authorActor);
+    expect(listed.kind).toBe('OK');
+    if (listed.kind === 'OK') {
+      expect(listed.data[0]?.domainIds).toEqual(['dom-hygiene-prevention']);
+    }
+
+    const createdWithServices = await service.createDraft(authorActor, {
+      canonicalSlug: 'triage-umc-v1',
+      version: '1.0.0',
+      kind: 'PROCEDURE',
+      titleFr: 'Triage aux urgences',
+      summaryFr: 'Repères UMC.',
+      domainIds: ['dom-urgences', 'dom-reanimation'],
+      nonClinicalDisclaimer: true,
+      containsRealPatientData: false,
+    });
+    expect(createdWithServices.kind).toBe('OK');
+    if (createdWithServices.kind === 'OK') {
+      expect(createdWithServices.data.domainIds).toEqual(['dom-urgences', 'dom-reanimation']);
+    }
+
+    const updatedWithServices = await service.updateDraft(authorActor, draftResource, {
+      canonicalSlug: draftResource.canonicalSlug,
+      version: draftResource.version,
+      kind: draftResource.kind,
+      titleFr: draftResource.titleFr,
+      summaryFr: draftResource.summaryFr,
+      domainIds: ['dom-cardiologie'],
+      nonClinicalDisclaimer: true,
+      containsRealPatientData: false,
+    });
+    expect(updatedWithServices.kind).toBe('OK');
+    if (updatedWithServices.kind === 'OK') {
+      expect(updatedWithServices.data.domainIds).toEqual(['dom-cardiologie']);
+    }
+
+    const branchedVersion = await service.createNewVersionFromPublished(
+      authorActor,
+      {
+        ...draftResource,
+        id: 'res-1',
+        status: 'PUBLISHED',
+      },
+      '1.1.0',
+    );
+    expect(branchedVersion.kind).toBe('OK');
+    if (branchedVersion.kind === 'OK') {
+      expect(branchedVersion.data.domainIds).toEqual(['dom-hygiene-prevention']);
+    }
   });
 
   it('garantit l’isolation lecture seule d’audit_logs et les privilèges ADMINISTRATEUR vs RESPONSABLE_EDITORIAL', async () => {

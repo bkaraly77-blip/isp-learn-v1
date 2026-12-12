@@ -86,6 +86,55 @@ function extractLocalizedStrings(text: LocalizedText | undefined): string[] {
   return text.ar ? [text.fr, text.ar] : [text.fr];
 }
 
+function extractResourceContentStrings(content: ResourceContent | undefined): {
+  sectionHeadings: string[];
+  sectionBodies: string[];
+  takeaways: string[];
+} {
+  if (!content) {
+    return { sectionHeadings: [], sectionBodies: [], takeaways: [] };
+  }
+
+  const headings = new Set<string>();
+  const bodies = new Set<string>();
+  const takeaways = new Set<string>();
+
+  const collect = (
+    sections: ResourceContent['sections'],
+    variantTakeaways: readonly string[] | undefined,
+  ) => {
+    for (const section of sections) {
+      if (section.heading.trim().length > 0) {
+        headings.add(section.heading);
+      }
+      if (section.bodyMarkdown.trim().length > 0) {
+        bodies.add(section.bodyMarkdown);
+      }
+    }
+    if (variantTakeaways) {
+      for (const item of variantTakeaways) {
+        if (item.trim().length > 0) {
+          takeaways.add(item);
+        }
+      }
+    }
+  };
+
+  collect(content.sections, content.keyTakeaways);
+  if (content.locales?.fr) {
+    collect(content.locales.fr.sections, content.locales.fr.keyTakeaways);
+  }
+  if (content.locales?.ar) {
+    collect(content.locales.ar.sections, content.locales.ar.keyTakeaways);
+  }
+
+  return {
+    sectionHeadings: Array.from(headings),
+    sectionBodies: Array.from(bodies),
+    takeaways: Array.from(takeaways),
+  };
+}
+
 interface SearchableField {
   field: string;
   rawValues: string[];
@@ -231,11 +280,7 @@ export function searchLocalCorpus(
       const taxonomyStrings = [...resource.domainIds, ...resource.competencyIds].flatMap((id) =>
         extractLocalizedStrings(taxonomyById.get(id)?.title),
       );
-      const sectionHeadings = content ? content.sections.map((section) => section.heading) : [];
-      const sectionBodies = content
-        ? content.sections.map((section) => section.bodyMarkdown)
-        : [];
-      const takeaways = content ? content.keyTakeaways : [];
+      const { sectionHeadings, sectionBodies, takeaways } = extractResourceContentStrings(content);
 
       const match = evaluateCandidateFields(tokens, [
         { field: 'title', rawValues: extractLocalizedStrings(resource.title), weight: 10 },

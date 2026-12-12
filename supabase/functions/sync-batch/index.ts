@@ -1426,11 +1426,9 @@ async function handlePullDelta(
     serverTime,
   };
 
-  let preferredLocale: "fr" | "ar" = "fr";
   if (prefsRes.data && isPlainRecord(prefsRes.data)) {
     const mappedPrefs = mapUserPreferencesRow(prefsRes.data);
     delta.userPreferences = mappedPrefs;
-    preferredLocale = mappedPrefs.language === "ar" ? "ar" : "fr";
   }
 
   if (Array.isArray(posRes.data) && posRes.data.length > 0) {
@@ -1589,29 +1587,56 @@ async function handlePullDelta(
         containsRealPatientData: false,
       });
 
-      const useAr =
-        preferredLocale === "ar" &&
-        typeof row.body_markdown_ar === "string" &&
-        row.body_markdown_ar.trim().length > 0;
+      const titleAr = asNonEmptyString(row.title_ar);
+      const bodyFr =
+        typeof row.body_markdown_fr === "string" && row.body_markdown_fr.trim().length > 0
+          ? row.body_markdown_fr
+          : null;
+      const bodyAr =
+        typeof row.body_markdown_ar === "string" && row.body_markdown_ar.trim().length > 0
+          ? row.body_markdown_ar
+          : null;
+
+      const frSections = bodyFr
+        ? [
+            {
+              id: `${id}-fr-1`,
+              heading: titleFr,
+              bodyMarkdown: bodyFr,
+              order: 0,
+            },
+          ]
+        : [];
+      const arSections = bodyAr
+        ? [
+            {
+              id: `${id}-ar-1`,
+              heading: titleAr ?? titleFr,
+              bodyMarkdown: bodyAr,
+              order: 0,
+            },
+          ]
+        : [];
+
+      const locales: Record<string, unknown> = {};
+      if (frSections.length > 0) {
+        locales.fr = { sections: frSections };
+      }
+      if (arSections.length > 0) {
+        locales.ar = { sections: arSections };
+      }
+
+      const defaultLocale = frSections.length > 0 ? "fr" : arSections.length > 0 ? "ar" : "fr";
+      const defaultSections = defaultLocale === "ar" ? arSections : frSections;
 
       resourceContents.push({
         resourceId: id,
         version,
-        locale: useAr ? "ar" : "fr",
-        sections: [
-          {
-            id: `${id}-${useAr ? "ar" : "fr"}-1`,
-            heading: useAr ? (asNonEmptyString(row.title_ar) ?? titleFr) : titleFr,
-            bodyMarkdown: useAr
-              ? String(row.body_markdown_ar)
-              : typeof row.body_markdown_fr === "string"
-                ? row.body_markdown_fr
-                : "",
-            order: 0,
-          },
-        ],
+        locale: defaultLocale,
+        sections: defaultSections,
         references: [],
         keyTakeaways: [],
+        ...(Object.keys(locales).length > 0 ? { locales } : {}),
         updatedAt,
       });
     }

@@ -182,6 +182,7 @@ describe('EditorialWorkspacePage (M11–M13) — 5 onglets, accès rôle, double
         titleFr: 'Asepsie générale',
         titleAr: 'التعقيم العام',
         summaryFr: 'Procédure de formation continue.',
+        domainIds: ['dom-hygiene-prevention'],
         status: 'IN_REVIEW',
         authorUserId: 'author-2',
         nonClinicalDisclaimer: true,
@@ -215,6 +216,7 @@ describe('EditorialWorkspacePage (M11–M13) — 5 onglets, accès rôle, double
           kind: input.kind,
           titleFr: input.titleFr,
           summaryFr: input.summaryFr,
+          domainIds: input.domainIds ?? [],
           status: 'DRAFT',
           authorUserId: input.authorUserId,
           nonClinicalDisclaimer: true,
@@ -290,11 +292,13 @@ describe('EditorialWorkspacePage (M11–M13) — 5 onglets, accès rôle, double
     ).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
 
-    // Création nouveau brouillon avec blocage D-18 puis correction
+    // Création nouveau brouillon avec assignation de service hospitalier, blocage D-18 puis correction
     fireEvent.click(screen.getByRole('button', { name: 'Nouveau brouillon' }));
     fireEvent.change(screen.getByLabelText('Slug canonique'), {
       target: { value: 'soins-plaies' },
     });
+    fireEvent.click(screen.getByRole('button', { name: /Choisir les services hospitaliers/i }));
+    fireEvent.click(screen.getByLabelText('Chirurgie Générale'));
     fireEvent.change(screen.getByLabelText('Titre (FR)'), {
       target: { value: 'Soins des plaies' },
     });
@@ -320,6 +324,19 @@ describe('EditorialWorkspacePage (M11–M13) — 5 onglets, accès rôle, double
     });
 
     expect(await screen.findByText('Brouillon enregistré sur le serveur.')).toBeInTheDocument();
+    expect(editorialPort.createDraft).toHaveBeenCalledWith(
+      expect.objectContaining({
+        canonicalSlug: 'soins-plaies',
+        domainIds: ['dom-chirurgie'],
+      }),
+    );
+
+    // Filtrage de la file éditoriale par service hospitalier
+    const editorialServiceFilter = screen.getByLabelText('Filtrer par service hospitalier');
+    fireEvent.change(editorialServiceFilter, { target: { value: 'dom-chirurgie' } });
+    expect(screen.getByText('Soins des plaies')).toBeInTheDocument();
+    expect(screen.queryByText('Asepsie générale')).not.toBeInTheDocument();
+    fireEvent.change(editorialServiceFilter, { target: { value: 'ALL' } });
 
     // Upload média P1
     const pdfFile = new File(['%PDF-1.4'], 'guide-plaies.pdf', { type: 'application/pdf' });

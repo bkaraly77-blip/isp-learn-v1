@@ -136,6 +136,12 @@ export interface BibliographicReference {
   year?: number;
 }
 
+export interface LocalizedResourceContentVariant {
+  sections: ResourceSection[];
+  references?: BibliographicReference[];
+  keyTakeaways?: string[];
+}
+
 export interface ResourceContent {
   resourceId: string;
   version: string;
@@ -143,6 +149,7 @@ export interface ResourceContent {
   sections: ResourceSection[];
   references: BibliographicReference[];
   keyTakeaways: string[];
+  locales?: Partial<Record<LocaleCode, LocalizedResourceContentVariant>>;
   updatedAt: IsoDateTimeString;
 }
 

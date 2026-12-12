@@ -529,6 +529,7 @@ export interface EditorialResourceRecord {
   summaryAr?: string;
   bodyMarkdownFr?: string;
   bodyMarkdownAr?: string;
+  domainIds?: string[];
   status: EditorialStatus;
   statusReason?: string;
   authorUserId: string;
@@ -549,8 +550,33 @@ export interface EditorialDraftInput {
   summaryAr?: string;
   bodyMarkdownFr?: string;
   bodyMarkdownAr?: string;
+  domainIds?: string[];
   nonClinicalDisclaimer: boolean;
   containsRealPatientData: boolean;
+}
+
+/**
+ * Normalizes editorial domain / hospital service IDs by trimming, dropping blanks,
+ * and deduplicating while preserving selection order.
+ */
+export function normalizeEditorialDomainIds(domainIds?: readonly string[]): string[] {
+  if (!Array.isArray(domainIds)) {
+    return [];
+  }
+  const seen = new Set<string>();
+  const normalized: string[] = [];
+  for (const raw of domainIds) {
+    if (typeof raw !== 'string') {
+      continue;
+    }
+    const trimmed = raw.trim();
+    if (trimmed.length === 0 || seen.has(trimmed)) {
+      continue;
+    }
+    seen.add(trimmed);
+    normalized.push(trimmed);
+  }
+  return normalized;
 }
 
 export interface EditorialDraftValidationResult {
@@ -621,6 +647,18 @@ export function validateEditorialDraftInput(
       }
       errors.push(
         `D-18 / BR-15 : Identifiant patient potentiel détecté dans ${fieldName} (${scan.findings.map((f) => f.rule).join(', ')}).`,
+      );
+    }
+  }
+
+  for (const domainId of normalizeEditorialDomainIds(input.domainIds)) {
+    const scan = detectPotentialPatientData(domainId, 'editorial.domainIds');
+    if (!scan.safe) {
+      for (const finding of scan.findings) {
+        patientDataRuleCodes.add(finding.rule);
+      }
+      errors.push(
+        `D-18 / BR-15 : Identifiant patient potentiel détecté dans domainIds (${scan.findings.map((f) => f.rule).join(', ')}).`,
       );
     }
   }
