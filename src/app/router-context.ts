@@ -17,6 +17,7 @@ export interface RouteParams {
   learningPathId?: string;
   sectionId?: string;
   assessmentId?: string;
+  serviceId?: string;
 }
 
 export interface ParsedLocation {
@@ -56,6 +57,13 @@ const HASH_ROUTE_MAP: Record<string, AppRoute> = {
   '#/plus/evaluations': 'assessments',
   '#/recherche': 'search',
 };
+
+export function buildCatalogHash(serviceId?: string): string {
+  if (!serviceId || serviceId === 'ALL') {
+    return ROUTE_HASH_MAP.catalog;
+  }
+  return `${ROUTE_HASH_MAP.catalog}?service=${encodeURIComponent(serviceId)}`;
+}
 
 export function buildReaderHash(
   resourceId: string,
@@ -144,6 +152,16 @@ export function parseLocationFromHash(hash: string): ParsedLocation {
     return { route: 'assessments', params: {} };
   }
 
+  if (normalized.startsWith('#/formations?')) {
+    const rawQuery = trimmed.slice('#/formations?'.length);
+    const searchParams = new URLSearchParams(rawQuery);
+    const serviceValue = searchParams.get('service');
+    return {
+      route: 'catalog',
+      params: serviceValue ? { serviceId: serviceValue } : {},
+    };
+  }
+
   return {
     route: HASH_ROUTE_MAP[normalized] ?? 'home',
     params: {},
@@ -176,6 +194,7 @@ export interface RouterContextValue {
   params: RouteParams;
   activeNav: PrimaryNavId;
   navigate: (route: AppRoute) => void;
+  openCatalog: (serviceId?: string) => void;
   openAiAssistant: (contextResourceId?: string) => void;
   openResource: (
     resourceId: string,

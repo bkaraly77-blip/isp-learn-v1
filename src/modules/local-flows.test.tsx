@@ -183,9 +183,12 @@ describe('ISP-Learn Phase 3 — Écrans métier locaux (UI + IndexedDB)', () => 
     ).toBeInTheDocument();
     expect(screen.queryByText('Ressource suspendue masquée')).not.toBeInTheDocument();
 
-    // Ouvrir dans le lecteur dédié
-    const openButtons = screen.getAllByRole('button', { name: 'Ouvrir dans le lecteur' });
-    fireEvent.click(openButtons[0]!);
+    // Ouvrir dans le lecteur dédié via la carte de leçon cliquable
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /Précautions standard et hygiène des mains/i,
+      }),
+    );
 
     expect(
       await screen.findByRole('heading', {

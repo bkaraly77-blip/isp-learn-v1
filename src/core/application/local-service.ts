@@ -92,6 +92,14 @@ export interface ResolvedRecommendation {
   assessment: AssessmentDefinition | null;
 }
 
+export interface HomeResumeTarget {
+  resource: CanonicalResource;
+  progress: ProgressProjection;
+  readingPosition: ReadingPosition | null;
+  learningPath: LearningPath | null;
+  learningPathProgress: ProgressProjection | null;
+}
+
 export interface HomeOverview {
   hasCatalogContent: boolean;
   totalPaths: number;
@@ -102,6 +110,9 @@ export interface HomeOverview {
   inProgressResources: number;
   overallCompletionPercent: number;
   activePaths: LearningPathWithProgress[];
+  resumeTarget: HomeResumeTarget | null;
+  domains: TaxonomyNode[];
+  serviceCounts: Record<string, number>;
   recentActivityCount: number;
   weeklyPlanSummary: WeeklyPlanSummary;
   weeklyPlanItems: WeeklyPlanItem[];
@@ -462,11 +473,20 @@ export function createLocalApplicationService(
 
   return {
     async getHomeOverview(weekIso) {
-      const [state, allAssessments, allAttempts, dismissedIds] = await Promise.all([
+      const [
+        state,
+        allAssessments,
+        allAttempts,
+        dismissedIds,
+        readingPositions,
+        domainTaxonomy,
+      ] = await Promise.all([
         loadVisibleCatalogAndProgress(),
         deps.catalog.listAssessments(),
         deps.progress.listAssessmentAttempts(),
         loadDismissedRecommendationIds(),
+        deps.progress.listReadingPositions(),
+        deps.catalog.listTaxonomy('DOMAIN'),
       ]);
 
       const totalPaths = state.pathsWithProgress.length;
@@ -494,6 +514,84 @@ export function createLocalApplicationService(
           state.pathsWithProgress.filter((entry) => entry.progress.status !== 'IN_PROGRESS'),
         )
         .slice(0, 4);
+
+      const readingPositionByResourceId = new Map<string, ReadingPosition>();
+      for (const position of readingPositions) {
+        if (!position.deletedAt) {
+          readingPositionByResourceId.set(position.resourceId, position);
+        }
+      }
+
+      const parentPathByResourceId = new Map<string, LearningPathWithProgress>();
+      for (const pathEntry of state.pathsWithProgress) {
+        for (const item of pathEntry.items) {
+          if (!parentPathByResourceId.has(item.resource.id)) {
+            parentPathByResourceId.set(item.resource.id, pathEntry);
+          }
+        }
+      }
+
+      const resumeCandidates = state.resourcesWithProgress
+        .map((entry) => {
+          const readingPosition = readingPositionByResourceId.get(entry.resource.id) ?? null;
+          const isInProgress = entry.progress.status === 'IN_PROGRESS';
+          const hasReadingMarker =
+            readingPosition !== null &&
+            readingPosition.scrollPercent > 0 &&
+            entry.progress.status !== 'COMPLETED';
+          if (!isInProgress && !hasReadingMarker) {
+            return null;
+          }
+          const activityTs = entry.progress.lastActivityAt ?? '';
+          const readingTs = readingPosition?.lastOpenedAt ?? '';
+          const latestTimestamp =
+            activityTs.localeCompare(readingTs) >= 0 ? activityTs : readingTs;
+          const parentPath = parentPathByResourceId.get(entry.resource.id) ?? null;
+          return {
+            isInProgress,
+            latestTimestamp,
+            target: {
+              resource: entry.resource,
+              progress: entry.progress,
+              readingPosition,
+              learningPath: parentPath ? parentPath.path : null,
+              learningPathProgress: parentPath ? parentPath.progress : null,
+            } satisfies HomeResumeTarget,
+          };
+        })
+        .filter((candidate): candidate is NonNullable<typeof candidate> => candidate !== null)
+        .sort((a, b) => {
+          if (a.isInProgress !== b.isInProgress) {
+            return a.isInProgress ? -1 : 1;
+          }
+          return b.latestTimestamp.localeCompare(a.latestTimestamp);
+        });
+
+      const resumeTarget = resumeCandidates[0]?.target ?? null;
+
+      const pathResourceIds = new Set<string>();
+      const serviceCounts: Record<string, number> = {};
+      for (const { path, items } of state.pathsWithProgress) {
+        for (const item of items) {
+          pathResourceIds.add(item.resource.id);
+        }
+        const pathServiceIds = new Set<string>([
+          ...path.domainIds,
+          ...items.flatMap((entry) => entry.resource.domainIds),
+        ]);
+        for (const serviceId of pathServiceIds) {
+          serviceCounts[serviceId] = (serviceCounts[serviceId] ?? 0) + 1;
+        }
+      }
+      for (const { resource } of state.resourcesWithProgress) {
+        if (pathResourceIds.has(resource.id)) {
+          continue;
+        }
+        const uniqueIds = new Set(resource.domainIds);
+        for (const serviceId of uniqueIds) {
+          serviceCounts[serviceId] = (serviceCounts[serviceId] ?? 0) + 1;
+        }
+      }
 
       const weeklyPlanItems = state.weeklyPlanItems
         .filter((item) => item.weekIso === weekIso)
@@ -551,6 +649,9 @@ export function createLocalApplicationService(
         inProgressResources,
         overallCompletionPercent,
         activePaths,
+        resumeTarget,
+        domains: domainTaxonomy.filter((node) => node.kind === 'DOMAIN'),
+        serviceCounts,
         recentActivityCount: state.events.length,
         weeklyPlanSummary,
         weeklyPlanItems,

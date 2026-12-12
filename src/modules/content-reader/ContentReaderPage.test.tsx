@@ -58,7 +58,9 @@ describe('ContentReaderPage — bascule de langue FR / AR sur ressource publiée
         await screen.findByText('Prévention des infections nosocomiales'),
       ).toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Ouvrir dans le lecteur' }));
+      fireEvent.click(
+        screen.getByRole('button', { name: /Prévention des infections nosocomiales/i }),
+      );
 
       expect(
         await screen.findByRole('heading', {

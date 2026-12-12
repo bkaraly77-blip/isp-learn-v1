@@ -130,12 +130,12 @@ describe('ISP-Learn Phase 5 — PWA prompt de mise à jour, indicateur hors-lign
     expect(screen.queryByText('Service Worker indisponible')).not.toBeInTheDocument();
   });
 
-  it('affiche un indicateur discret Hors ligne / غير متصل via navigator.onLine sans bloquer la navigation locale', async () => {
+  it('affiche un indicateur discret Hors ligne · Prêt / دون إنترنت · جاهز via navigator.onLine sans bloquer la navigation locale', async () => {
     const controlled = createControlledPwaAdapter();
     setNavigatorOnline(false);
     render(<App pwaAdapter={controlled.adapter} />);
 
-    expect(screen.getByText('Hors ligne')).toBeInTheDocument();
+    expect(screen.getByText('Hors ligne · Prêt')).toBeInTheDocument();
 
     const mobileNav = screen.getByRole('navigation', { name: 'Navigation mobile' });
     fireEvent.click(within(mobileNav).getByRole('link', { name: 'Veille scientifique' }));
@@ -147,22 +147,23 @@ describe('ISP-Learn Phase 5 — PWA prompt de mise à jour, indicateur hors-lign
     await act(async () => {
       await changeAppLanguage('ar');
     });
-    expect(screen.getByText('غير متصل')).toBeInTheDocument();
+    expect(screen.getByText('دون إنترنت · جاهز')).toBeInTheDocument();
 
     act(() => {
       setNavigatorOnline(true);
       window.dispatchEvent(new Event('online'));
     });
 
-    expect(screen.queryByText('غير متصل')).not.toBeInTheDocument();
-    expect(screen.queryByText('Hors ligne')).not.toBeInTheDocument();
+    expect(screen.queryByText('دون إنترنت · جاهز')).not.toBeInTheDocument();
+    expect(screen.queryByText('Hors ligne · Prêt')).not.toBeInTheDocument();
+    expect(screen.getByText('متصل')).toBeInTheDocument();
 
     act(() => {
       setNavigatorOnline(false);
       window.dispatchEvent(new Event('offline'));
     });
 
-    expect(screen.getByText('غير متصل')).toBeInTheDocument();
+    expect(screen.getByText('دون إنترنت · جاهز')).toBeInTheDocument();
   });
 
   it('garantit la parité complète et non vide des dictionnaires FR et AR', () => {

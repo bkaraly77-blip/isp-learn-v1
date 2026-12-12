@@ -4,6 +4,7 @@ import {
   RouterContext,
   buildAiAssistantHash,
   buildAssessmentHash,
+  buildCatalogHash,
   buildReaderHash,
   getPrimaryNavForRoute,
   parseLocationFromHash,
@@ -49,6 +50,17 @@ export function RouterProvider({ children }: RouterProviderProps) {
       window.location.hash = targetHash;
     }
     setLocationState({ route: target, params: {} });
+  }, []);
+
+  const openCatalog = useCallback((serviceId?: string) => {
+    const targetHash = buildCatalogHash(serviceId);
+    if (typeof window !== 'undefined' && window.location.hash !== targetHash) {
+      window.location.hash = targetHash;
+    }
+    setLocationState({
+      route: 'catalog',
+      params: serviceId && serviceId !== 'ALL' ? { serviceId } : {},
+    });
   }, []);
 
   const openAiAssistant = useCallback((contextResourceId?: string) => {
@@ -127,7 +139,9 @@ export function RouterProvider({ children }: RouterProviderProps) {
     const targetHash =
       fallback.route === 'assessments'
         ? buildAssessmentHash(fallback.params.assessmentId)
-        : ROUTE_HASH_MAP[fallback.route];
+        : fallback.route === 'catalog'
+          ? buildCatalogHash(fallback.params.serviceId)
+          : ROUTE_HASH_MAP[fallback.route];
     if (typeof window !== 'undefined' && window.location.hash !== targetHash) {
       window.location.hash = targetHash;
     }
@@ -166,6 +180,7 @@ export function RouterProvider({ children }: RouterProviderProps) {
       params: locationState.params,
       activeNav,
       navigate,
+      openCatalog,
       openAiAssistant,
       openResource,
       openAssessment,
@@ -177,6 +192,7 @@ export function RouterProvider({ children }: RouterProviderProps) {
       locationState,
       activeNav,
       navigate,
+      openCatalog,
       openAiAssistant,
       openResource,
       openAssessment,

@@ -13,12 +13,17 @@ export const fr = {
     backToMore: 'Retour à Plus',
     openSearch: 'Ouvrir la recherche locale',
     backToPrevious: 'Retour',
+    toggleLanguageToAr: 'Changer la langue (AR)',
+    toggleLanguageToFr: 'Changer la langue (FR)',
+    switchToLightTheme: 'Passer au thème clair',
+    switchToDarkTheme: 'Passer au thème sombre',
   },
   nav: {
     home: 'Accueil',
     catalog: 'Formations',
     library: 'Bibliothèque',
     scientificWatch: 'Veille scientifique',
+    scientificWatchShort: 'Veille',
     more: 'Plus',
   },
   status: {
@@ -80,6 +85,21 @@ export const fr = {
     openSettings: 'Langue et thème',
     openAssessments: 'Évaluations formatives',
     openSearch: 'Recherche locale',
+    openAiAssistant: 'Assistant IA',
+    resumeSectionTitle: 'Reprendre ma lecture',
+    resumeAction: 'Reprendre',
+    resumeReadingMarker: 'Repère de lecture',
+    quickStartBadge: 'Prêt à apprendre',
+    quickStartTitle: 'Reprendre ma lecture',
+    quickStartDescription:
+      'Aucune session en cours pour le moment. Choisissez un parcours ou une fiche pour démarrer à votre rythme.',
+    quickStartAction: 'Explorer les formations',
+    servicesStripTitle: 'Par service hospitalier',
+    servicesStripSubtitle:
+      'Accédez directement aux formations de votre spécialité et épinglez votre service principal.',
+    pinnedServiceBadge: 'Mon service',
+    pinServiceAction: 'Épingler ce service en premier',
+    unpinServiceAction: 'Retirer l’épingle du service',
   },
   catalog: {
     title: 'Formations',
@@ -106,6 +126,16 @@ export const fr = {
     estimatedDuration: 'min estimées',
     openInReader: 'Ouvrir dans le lecteur',
     openGlobalSearch: 'Recherche locale approfondie',
+    allServicesShort: 'Tous',
+    allServicesModalTrigger: 'Tous les services ({{count}})',
+    allServicesModalTitle: 'Tous les services hospitaliers',
+    allServicesModalSearchPlaceholder: 'Filtrer les services…',
+    closeModal: 'Fermer',
+    startPathAction: 'Commencer',
+    continuePathAction: 'Continuer',
+    reviewPathAction: 'Revoir',
+    showLessonsAction: 'Voir les leçons ({{count}})',
+    hideLessonsAction: 'Masquer les leçons',
   },
   reader: {
     exitReader: 'Quitter le lecteur',
@@ -513,7 +543,9 @@ export const fr = {
     matchedInLabel: 'Correspondance',
   },
   pwa: {
-    offlineBadge: 'Hors ligne',
+    onlineBadge: 'En ligne',
+    onlineHint: 'Connexion active : la plateforme reste également prête hors ligne.',
+    offlineBadge: 'Hors ligne · Prêt',
     offlineHint: 'Mode hors-ligne actif : vos données locales restent accessibles sur cet appareil.',
     updateAvailableTitle: 'Nouvelle version disponible',
     updateAvailableDescription:
@@ -827,12 +859,17 @@ export type TranslationDictionary = {
     backToMore: string;
     openSearch: string;
     backToPrevious: string;
+    toggleLanguageToAr: string;
+    toggleLanguageToFr: string;
+    switchToLightTheme: string;
+    switchToDarkTheme: string;
   };
   nav: {
     home: string;
     catalog: string;
     library: string;
     scientificWatch: string;
+    scientificWatchShort: string;
     more: string;
   };
   status: {
@@ -891,6 +928,19 @@ export type TranslationDictionary = {
     openSettings: string;
     openAssessments: string;
     openSearch: string;
+    openAiAssistant: string;
+    resumeSectionTitle: string;
+    resumeAction: string;
+    resumeReadingMarker: string;
+    quickStartBadge: string;
+    quickStartTitle: string;
+    quickStartDescription: string;
+    quickStartAction: string;
+    servicesStripTitle: string;
+    servicesStripSubtitle: string;
+    pinnedServiceBadge: string;
+    pinServiceAction: string;
+    unpinServiceAction: string;
   };
   catalog: {
     title: string;
@@ -916,6 +966,16 @@ export type TranslationDictionary = {
     estimatedDuration: string;
     openInReader: string;
     openGlobalSearch: string;
+    allServicesShort: string;
+    allServicesModalTrigger: string;
+    allServicesModalTitle: string;
+    allServicesModalSearchPlaceholder: string;
+    closeModal: string;
+    startPathAction: string;
+    continuePathAction: string;
+    reviewPathAction: string;
+    showLessonsAction: string;
+    hideLessonsAction: string;
   };
   reader: {
     exitReader: string;
@@ -1279,6 +1339,8 @@ export type TranslationDictionary = {
     matchedInLabel: string;
   };
   pwa: {
+    onlineBadge: string;
+    onlineHint: string;
     offlineBadge: string;
     offlineHint: string;
     updateAvailableTitle: string;

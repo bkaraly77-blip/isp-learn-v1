@@ -41,7 +41,7 @@ test.describe('ISP-Learn — Parcours critiques E2E (J2 Phase 6)', () => {
       'Accueil',
       'Formations',
       'Bibliothèque',
-      'Veille scientifique',
+      'Veille',
       'Plus',
     ]);
 
@@ -136,7 +136,7 @@ test.describe('ISP-Learn — Parcours critiques E2E (J2 Phase 6)', () => {
 
     // Coupure réseau complète côté navigateur
     await context.setOffline(true);
-    await expect(page.getByText('Hors ligne')).toBeVisible();
+    await expect(page.getByText('Hors ligne · Prêt')).toBeVisible();
 
     // 1. Import JSON local et persistance IndexedDB hors ligne
     await importSampleBundleInLibrary(page);
@@ -148,7 +148,10 @@ test.describe('ISP-Learn — Parcours critiques E2E (J2 Phase 6)', () => {
     await expect(page.getByText('Ressource suspendue masquée')).toHaveCount(0);
 
     // 3. Lecteur pédagogique dédié + favori + progression locale hors ligne
-    await page.getByRole('button', { name: 'Ouvrir dans le lecteur' }).first().click();
+    await page
+      .getByRole('button', { name: /Précautions standard et hygiène des mains/i })
+      .first()
+      .click();
     await expect(page.getByRole('button', { name: 'Quitter le lecteur' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 3, name: 'Les 5 indications' })).toBeVisible();
     await expect(

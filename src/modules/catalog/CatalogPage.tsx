@@ -1,4 +1,12 @@
-import { ArrowRight, FolderInput, GraduationCap, Search, Star } from 'lucide-react';
+import {
+  ArrowRight,
+  ChevronDown,
+  ChevronRight,
+  FolderInput,
+  GraduationCap,
+  Search,
+  Star,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppServices } from '../../app/app-services-context';
@@ -8,24 +16,45 @@ import {
   type CatalogOverview,
   type TaxonomyNode,
 } from '../../core/application';
+import { syncPublishedCatalogToLocalDb } from '../../core/infrastructure/remote/sync-published-catalog';
+import { usePinnedHospitalService } from '../../shared/hooks/usePinnedHospitalService';
+import { Badge, type BadgeVariant } from '../../shared/ui/Badge';
+import { Button } from '../../shared/ui/Button';
 import { Card } from '../../shared/ui/Card';
 import { HonestStateCard } from '../../shared/ui/HonestStateCard';
 import { HospitalServiceFilter } from '../../shared/ui/HospitalServiceFilter';
 import { LoadingSkeleton } from '../../shared/ui/LoadingSkeleton';
 import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
+import { getHospitalServiceIcon } from '../../shared/ui/hospital-service-icons';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
 import { resolveLocalizedText } from '../../shared/utils/localized-text';
-import { syncPublishedCatalogToLocalDb } from '../../core/infrastructure/remote/sync-published-catalog';
+
+function getProgressBadgeVariant(status: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED'): BadgeVariant {
+  if (status === 'COMPLETED') {
+    return 'success';
+  }
+  if (status === 'IN_PROGRESS') {
+    return 'brand';
+  }
+  return 'neutral';
+}
+
 export function CatalogPage() {
   const { t, i18n } = useTranslation();
-  const { navigate, openResource } = useRouter();
+  const { params, navigate, openResource } = useRouter();
   const { service, revision } = useAppServices();
+  const { pinnedServiceId, togglePinnedService } = usePinnedHospitalService();
   const [overview, setOverview] = useState<CatalogOverview | null>(null);
-  const [selectedDomainId, setSelectedDomainId] = useState<string>('ALL');
+  const [selectedDomainId, setSelectedDomainId] = useState<string>(params.serviceId ?? 'ALL');
   const [searchTerm, setSearchTerm] = useState('');
+  const [expandedPathIds, setExpandedPathIds] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<FormattedUiError | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    setSelectedDomainId(params.serviceId ?? 'ALL');
+  }, [params.serviceId]);
 
   useEffect(() => {
     let active = true;
@@ -155,6 +184,13 @@ export function CatalogPage() {
   const hasContent =
     overview !== null && (overview.paths.length > 0 || overview.allResources.length > 0);
 
+  function togglePathExpanded(pathId: string, currentlyExpanded: boolean) {
+    setExpandedPathIds((prev) => ({
+      ...prev,
+      [pathId]: !currentlyExpanded,
+    }));
+  }
+
   return (
     <div className="space-y-6">
       <div className="space-y-2 text-start">
@@ -234,6 +270,13 @@ export function CatalogPage() {
               id="catalog-service-filter"
               label={t('catalog.serviceFilterLabel')}
               allLabel={t('catalog.allDomains')}
+              allShortLabel={t('catalog.allServicesShort')}
+              allServicesTriggerLabel={t('catalog.allServicesModalTrigger', {
+                count: hospitalServices.length,
+              })}
+              modalTitle={t('catalog.allServicesModalTitle')}
+              modalSearchPlaceholder={t('catalog.allServicesModalSearchPlaceholder')}
+              closeLabel={t('catalog.closeModal')}
               clearLabel={t('catalog.clearServiceFilter')}
               services={hospitalServices}
               selectedServiceId={selectedDomainId}
@@ -241,7 +284,10 @@ export function CatalogPage() {
               language={i18n.language}
               countsByServiceId={countsByServiceId}
               totalCount={overview.paths.length + overview.standaloneResources.length}
-              showQuickPills={true}
+              pinnedServiceId={pinnedServiceId}
+              onTogglePin={togglePinnedService}
+              pinLabel={t('home.pinServiceAction')}
+              unpinLabel={t('home.unpinServiceAction')}
             />
           </Card>
 
@@ -259,7 +305,7 @@ export function CatalogPage() {
                 {t('catalog.pathsSectionTitle')}
               </h2>
 
-              {filteredPaths.map(({ path, progress, items }) => {
+              {filteredPaths.map(({ path, progress, items }, pathIndex) => {
                 const pathTitle = resolveLocalizedText(path.title, i18n.language);
                 const pathServiceIds = Array.from(
                   new Set([
@@ -267,35 +313,60 @@ export function CatalogPage() {
                     ...items.flatMap((entry) => entry.resource.domainIds),
                   ]),
                 );
+                const isExpanded = expandedPathIds[path.id] ?? pathIndex === 0;
+                const panelId = `catalog-path-panel-${path.id}`;
+                const nextItem =
+                  items.find(
+                    (entry) =>
+                      entry.item.requirement === 'REQUIRED' &&
+                      entry.progress.status !== 'COMPLETED',
+                  ) ??
+                  items.find((entry) => entry.progress.status !== 'COMPLETED') ??
+                  items[0];
+                const primaryCtaLabel =
+                  progress.status === 'COMPLETED'
+                    ? t('catalog.reviewPathAction')
+                    : progress.status === 'IN_PROGRESS'
+                      ? t('catalog.continuePathAction')
+                      : t('catalog.startPathAction');
+
                 return (
                   <Card key={path.id} className="space-y-4">
                     <div className="flex flex-wrap items-start justify-between gap-3 text-start">
-                      <div className="space-y-1">
+                      <div className="min-w-0 flex-1 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="text-base font-semibold text-[var(--text-primary)]">
                             {pathTitle}
                           </h3>
                           {path.status === 'UPDATE_NEEDED' ? (
-                            <span className="rounded-full border border-[var(--notice-border)] bg-[var(--notice-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--notice-text)]">
-                              {t('status.updateNeededBadge')}
-                            </span>
+                            <Badge variant="notice">{t('status.updateNeededBadge')}</Badge>
                           ) : null}
                         </div>
+
                         {pathServiceIds.length > 0 ? (
                           <div className="flex flex-wrap gap-1.5 pt-0.5">
-                            {pathServiceIds.map((serviceId) => (
-                              <span
-                                key={`${path.id}-${serviceId}`}
-                                className="rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
-                              >
-                                {serviceTitleById.get(serviceId) ?? serviceId}
-                              </span>
-                            ))}
+                            {pathServiceIds.map((serviceId) => {
+                              const ServiceIcon = getHospitalServiceIcon(serviceId);
+                              return (
+                                <span
+                                  key={`${path.id}-${serviceId}`}
+                                  className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
+                                >
+                                  <ServiceIcon
+                                    className="h-3 w-3 shrink-0 text-[var(--brand-text)]"
+                                    aria-hidden={true}
+                                  />
+                                  <span>{serviceTitleById.get(serviceId) ?? serviceId}</span>
+                                </span>
+                              );
+                            })}
                           </div>
                         ) : null}
+
                         <p className="text-sm text-[var(--text-secondary)]">
                           {resolveLocalizedText(path.summary, i18n.language)}
                         </p>
+
                         <p className="text-xs tabular-nums text-[var(--text-muted)]">
                           {path.estimatedMinutes} {t('catalog.estimatedDuration')} ·{' '}
                           {progress.completedRequiredCount}/{progress.totalRequiredCount}{' '}
@@ -304,9 +375,9 @@ export function CatalogPage() {
                         </p>
                       </div>
 
-                      <span className="rounded-full bg-[var(--brand-soft)] px-3 py-1 text-xs font-semibold tabular-nums text-[var(--brand-text)]">
+                      <Badge variant={getProgressBadgeVariant(progress.status)}>
                         {t(`progressStatus.${progress.status}`)} ({progress.completionPercent}%)
-                      </span>
+                      </Badge>
                     </div>
 
                     <div
@@ -323,68 +394,120 @@ export function CatalogPage() {
                       />
                     </div>
 
-                    {path.learningObjectives.length > 0 ? (
-                      <div className="space-y-1 rounded-xl bg-[var(--surface-subtle)] p-3 text-start">
-                        <p className="text-xs font-semibold text-[var(--text-primary)]">
-                          {t('catalog.objectivesTitle')}
-                        </p>
-                        <ul className="list-disc space-y-0.5 ps-5 text-xs text-[var(--text-secondary)]">
-                          {path.learningObjectives.map((objective, idx) => (
-                            <li key={`${path.id}-obj-${idx}`}>
-                              {resolveLocalizedText(objective, i18n.language)}
-                            </li>
-                          ))}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      {nextItem ? (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={() =>
+                            openResource(nextItem.resource.id, {
+                              learningPathId: path.id,
+                              returnTo: 'catalog',
+                            })
+                          }
+                        >
+                          <span>{primaryCtaLabel}</span>
+                          <ArrowRight
+                            className="h-3.5 w-3.5 shrink-0 rtl:rotate-180"
+                            aria-hidden={true}
+                          />
+                        </Button>
+                      ) : (
+                        <span />
+                      )}
+
+                      {items.length > 0 ? (
+                        <button
+                          type="button"
+                          aria-expanded={isExpanded}
+                          aria-controls={panelId}
+                          onClick={() => togglePathExpanded(path.id, isExpanded)}
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)]"
+                        >
+                          <span>
+                            {isExpanded
+                              ? t('catalog.hideLessonsAction')
+                              : t('catalog.showLessonsAction', { count: items.length })}
+                          </span>
+                          <ChevronDown
+                            className={`h-4 w-4 shrink-0 transition-transform ${
+                              isExpanded ? 'rotate-180' : ''
+                            }`}
+                            aria-hidden={true}
+                          />
+                        </button>
+                      ) : null}
+                    </div>
+
+                    {isExpanded ? (
+                      <div id={panelId} className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
+                        {path.learningObjectives.length > 0 ? (
+                          <div className="space-y-1 rounded-xl bg-[var(--surface-subtle)] p-3 text-start">
+                            <p className="text-xs font-semibold text-[var(--text-primary)]">
+                              {t('catalog.objectivesTitle')}
+                            </p>
+                            <ul className="list-disc space-y-0.5 ps-5 text-xs text-[var(--text-secondary)]">
+                              {path.learningObjectives.map((objective, idx) => (
+                                <li key={`${path.id}-obj-${idx}`}>
+                                  {resolveLocalizedText(objective, i18n.language)}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ) : null}
+
+                        <ul className="space-y-2">
+                          {items.map(({ item, resource, progress: itemProgress, isFavorite }) => {
+                            const resourceTitle = resolveLocalizedText(resource.title, i18n.language);
+                            return (
+                              <li key={resource.id}>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openResource(resource.id, {
+                                      learningPathId: path.id,
+                                      returnTo: 'catalog',
+                                    })
+                                  }
+                                  className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5 text-start transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--surface-hover)]"
+                                >
+                                  <div className="min-w-0 flex-1 space-y-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <span className="text-sm font-semibold text-[var(--text-primary)]">
+                                        {resourceTitle}
+                                      </span>
+                                      {isFavorite ? (
+                                        <Star
+                                          className="h-4 w-4 shrink-0 fill-current text-[var(--brand-text)]"
+                                          aria-hidden={true}
+                                        />
+                                      ) : null}
+                                    </div>
+                                    <p className="text-xs tabular-nums text-[var(--text-muted)]">
+                                      {t(`resourceKind.${resource.kind}`)} ·{' '}
+                                      {item.requirement === 'REQUIRED'
+                                        ? t('catalog.requiredLabel')
+                                        : t('catalog.optionalLabel')}{' '}
+                                      · {resource.estimatedMinutes} min
+                                    </p>
+                                  </div>
+
+                                  <div className="flex shrink-0 items-center gap-2">
+                                    <Badge variant={getProgressBadgeVariant(itemProgress.status)}>
+                                      {t(`progressStatus.${itemProgress.status}`)}
+                                    </Badge>
+                                    <ChevronRight
+                                      className="h-4 w-4 shrink-0 text-[var(--text-muted)] rtl:rotate-180"
+                                      aria-hidden={true}
+                                    />
+                                  </div>
+                                </button>
+                              </li>
+                            );
+                          })}
                         </ul>
                       </div>
                     ) : null}
-
-                    <ul className="space-y-2">
-                      {items.map(({ item, resource, progress: itemProgress, isFavorite }) => {
-                        const resourceTitle = resolveLocalizedText(resource.title, i18n.language);
-                        return (
-                          <li
-                            key={resource.id}
-                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5 text-start"
-                          >
-                            <div className="min-w-0 flex-1 space-y-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-sm font-semibold text-[var(--text-primary)]">
-                                  {resourceTitle}
-                                </span>
-                                {isFavorite ? (
-                                  <Star
-                                    className="h-4 w-4 text-[var(--brand-text)]"
-                                    aria-hidden={true}
-                                  />
-                                ) : null}
-                              </div>
-                              <p className="text-xs tabular-nums text-[var(--text-muted)]">
-                                {t(`resourceKind.${resource.kind}`)} ·{' '}
-                                {item.requirement === 'REQUIRED'
-                                  ? t('catalog.requiredLabel')
-                                  : t('catalog.optionalLabel')}{' '}
-                                · {resource.estimatedMinutes} min ·{' '}
-                                {t(`progressStatus.${itemProgress.status}`)}
-                              </p>
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() =>
-                                openResource(resource.id, {
-                                  learningPathId: path.id,
-                                  returnTo: 'catalog',
-                                })
-                              }
-                              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-on-primary)]"
-                            >
-                              <span>{t('catalog.openInReader')}</span>
-                              <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden={true} />
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
                   </Card>
                 );
               })}
@@ -397,48 +520,67 @@ export function CatalogPage() {
                 {t('catalog.standaloneSectionTitle')}
               </h2>
               <div className="grid gap-3">
-                {filteredStandalone.map(({ resource, progress, isFavorite }) => (
-                  <Card key={resource.id} className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="min-w-0 flex-1 space-y-1 text-start">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                          {resolveLocalizedText(resource.title, i18n.language)}
-                        </h3>
-                        {isFavorite ? (
-                          <Star className="h-4 w-4 text-[var(--brand-text)]" aria-hidden={true} />
-                        ) : null}
-                      </div>
-                      <p className="text-xs text-[var(--text-secondary)]">
-                        {resolveLocalizedText(resource.summary, i18n.language)}
-                      </p>
-                      {resource.domainIds.length > 0 ? (
-                        <div className="flex flex-wrap gap-1.5 pt-0.5">
-                          {resource.domainIds.map((serviceId) => (
-                            <span
-                              key={`${resource.id}-${serviceId}`}
-                              className="rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
-                            >
-                              {serviceTitleById.get(serviceId) ?? serviceId}
-                            </span>
-                          ))}
+                {filteredStandalone.map(({ resource, progress, isFavorite }) => {
+                  const resourceTitle = resolveLocalizedText(resource.title, i18n.language);
+                  return (
+                    <Card key={resource.id} padding="none">
+                      <button
+                        type="button"
+                        onClick={() => openResource(resource.id, { returnTo: 'catalog' })}
+                        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl p-5 text-start transition-colors hover:bg-[var(--surface-subtle)]"
+                      >
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                              {resourceTitle}
+                            </h3>
+                            {isFavorite ? (
+                              <Star
+                                className="h-4 w-4 shrink-0 fill-current text-[var(--brand-text)]"
+                                aria-hidden={true}
+                              />
+                            ) : null}
+                          </div>
+                          <p className="text-xs text-[var(--text-secondary)]">
+                            {resolveLocalizedText(resource.summary, i18n.language)}
+                          </p>
+                          {resource.domainIds.length > 0 ? (
+                            <div className="flex flex-wrap gap-1.5 pt-0.5">
+                              {resource.domainIds.map((serviceId) => {
+                                const ServiceIcon = getHospitalServiceIcon(serviceId);
+                                return (
+                                  <span
+                                    key={`${resource.id}-${serviceId}`}
+                                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
+                                  >
+                                    <ServiceIcon
+                                      className="h-3 w-3 shrink-0 text-[var(--brand-text)]"
+                                      aria-hidden={true}
+                                    />
+                                    <span>{serviceTitleById.get(serviceId) ?? serviceId}</span>
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          ) : null}
+                          <p className="text-xs tabular-nums text-[var(--text-muted)]">
+                            {t(`resourceKind.${resource.kind}`)} · {resource.estimatedMinutes} min
+                          </p>
                         </div>
-                      ) : null}
-                      <p className="text-xs tabular-nums text-[var(--text-muted)]">
-                        {t(`resourceKind.${resource.kind}`)} · {resource.estimatedMinutes} min ·{' '}
-                        {t(`progressStatus.${progress.status}`)}
-                      </p>
-                    </div>
 
-                    <button
-                      type="button"
-                      onClick={() => openResource(resource.id, { returnTo: 'catalog' })}
-                      className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-on-primary)]"
-                    >
-                      <span>{t('catalog.openInReader')}</span>
-                      <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden={true} />
-                    </button>
-                  </Card>
-                ))}
+                        <div className="flex shrink-0 items-center gap-2">
+                          <Badge variant={getProgressBadgeVariant(progress.status)}>
+                            {t(`progressStatus.${progress.status}`)}
+                          </Badge>
+                          <ChevronRight
+                            className="h-4 w-4 shrink-0 text-[var(--text-muted)] rtl:rotate-180"
+                            aria-hidden={true}
+                          />
+                        </div>
+                      </button>
+                    </Card>
+                  );
+                })}
               </div>
             </section>
           ) : null}

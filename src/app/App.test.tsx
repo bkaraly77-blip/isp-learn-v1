@@ -6,11 +6,18 @@ describe('ISP-Learn Phase 1 — Navigation, accessibilité et états honnêtes J
   it('affiche exactement les 5 destinations officielles sur mobile et desktop sans 6e onglet', () => {
     render(<App />);
 
-    const expectedLabels = [
+    const expectedSidebarLabels = [
       'Accueil',
       'Formations',
       'Bibliothèque',
       'Veille scientifique',
+      'Plus',
+    ];
+    const expectedMobileLabels = [
+      'Accueil',
+      'Formations',
+      'Bibliothèque',
+      'Veille',
       'Plus',
     ];
 
@@ -23,9 +30,32 @@ describe('ISP-Learn Phase 1 — Navigation, accessibilité et états honnêtes J
     expect(sidebarLinks).toHaveLength(5);
     expect(mobileLinks).toHaveLength(5);
 
-    expect(sidebarLinks.map((link) => link.textContent)).toEqual(expectedLabels);
-    expect(mobileLinks.map((link) => link.textContent)).toEqual(expectedLabels);
+    expect(sidebarLinks.map((link) => link.textContent)).toEqual(expectedSidebarLabels);
+    expect(mobileLinks.map((link) => link.textContent)).toEqual(expectedMobileLabels);
+    expect(mobileLinks[3]).toHaveAttribute('aria-label', 'Veille scientifique');
     expect(within(mobileNav).queryByText(/Assistant IA/i)).not.toBeInTheDocument();
+  });
+
+  it('supprime le badge Jalon 1 et permet de basculer langue et thème en 1 clic depuis l’en-tête', () => {
+    render(<App />);
+
+    expect(screen.queryByText(/Mode hors ligne/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Jalon 1/i)).not.toBeInTheDocument();
+    expect(screen.getByText('En ligne')).toBeInTheDocument();
+
+    const langToggle = screen.getByRole('button', { name: 'Changer la langue (AR)' });
+    expect(langToggle).toHaveTextContent('FR');
+    fireEvent.click(langToggle);
+
+    expect(document.documentElement.lang).toBe('ar');
+    expect(document.documentElement.dir).toBe('rtl');
+    expect(screen.getByText('متصل')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'تغيير اللغة (FR)' })).toHaveTextContent('AR');
+
+    const themeToggle = screen.getByRole('button', { name: 'التبديل إلى المظهر الداكن' });
+    fireEvent.click(themeToggle);
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(screen.getByRole('button', { name: 'التبديل إلى المظهر الفاتح' })).toBeInTheDocument();
   });
 
   it('fournit un lien d’évitement, un seul h1 par écran et un menu latéral réductible', () => {

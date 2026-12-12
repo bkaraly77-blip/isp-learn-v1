@@ -1,18 +1,18 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App } from '../../app/App';
-import {
-  HOSPITAL_SERVICES,
-  createLocalApplicationService,
-} from '../../core/application';
+import { createLocalApplicationService } from '../../core/application';
 import type { LocalDataExportBundle } from '../../core/domain';
 import { IspLearnDatabase, createDexieRepositories } from '../../core/infrastructure';
 
 const catalogSources = import.meta.glob<string>(
   [
     './CatalogPage.tsx',
+    '../home/HomePage.tsx',
+    '../../shared/ui/AppShell.tsx',
     '../../shared/ui/HospitalServiceFilter.tsx',
     '../../shared/ui/HospitalServiceSelector.tsx',
+    '../../shared/ui/hospital-service-icons.ts',
   ],
   {
     query: '?raw',
@@ -147,9 +147,9 @@ afterEach(async () => {
 });
 
 describe('CatalogPage — Filtrage par Services hospitaliers (FR/AR RTL)', () => {
-  it('n’utilise aucune classe directionnelle Tailwind physique dans CatalogPage et les sélecteurs', () => {
+  it('n’utilise aucune classe directionnelle Tailwind physique dans CatalogPage, HomePage, AppShell et les sélecteurs', () => {
     const sources = Object.values(catalogSources);
-    expect(sources).toHaveLength(3);
+    expect(sources).toHaveLength(6);
     const physicalDirectionalRegex =
       /\b(?:ml|mr|pl|pr|left|right|text-left|text-right|border-l|border-r)-/;
     for (const source of sources) {
@@ -157,31 +157,54 @@ describe('CatalogPage — Filtrage par Services hospitaliers (FR/AR RTL)', () =>
     }
   });
 
-  it('liste les 16 services hospitaliers et filtre proprement en FR puis en AR RTL', async () => {
+  it('liste les 16 services hospitaliers via la barre unifiée + modale et filtre proprement en FR puis en AR RTL', async () => {
     const service = await seedCatalogBundle();
     window.location.hash = '#/formations';
     render(<App service={service} />);
 
-    const serviceSelect = await screen.findByLabelText('Service hospitalier');
-    const options = within(serviceSelect).getAllByRole('option');
-    expect(options).toHaveLength(1 + HOSPITAL_SERVICES.length);
-    expect(options[1]).toHaveTextContent('Urgences Médico-Chirurgicales (UMC)');
-    expect(options[16]).toHaveTextContent('Soins de Santé Primaires (EPSP)');
+    const serviceGroup = await screen.findByRole('group', { name: 'Service hospitalier' });
+    expect(
+      within(serviceGroup).getByRole('button', { name: /Urgences Médico-Chirurgicales/i }),
+    ).toBeInTheDocument();
+    expect(
+      within(serviceGroup).getByRole('button', { name: /Cardiologie/i }),
+    ).toBeInTheDocument();
 
     expect(screen.getByText('Parcours Triage aux Urgences')).toBeInTheDocument();
     expect(screen.getByText('Lecture systématique ECG')).toBeInTheDocument();
 
-    fireEvent.change(serviceSelect, { target: { value: 'dom-cardiologie' } });
+    // Filtrage via pilule horizontale
+    fireEvent.click(within(serviceGroup).getByRole('button', { name: /Cardiologie/i }));
     expect(screen.queryByText('Parcours Triage aux Urgences')).not.toBeInTheDocument();
     expect(screen.getByText('Lecture systématique ECG')).toBeInTheDocument();
 
-    fireEvent.change(serviceSelect, { target: { value: 'dom-pediatrie' } });
+    // Ouverture de la modale "Tous les services (16)"
+    fireEvent.click(within(serviceGroup).getByRole('button', { name: 'Tous les services (16)' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Tous les services hospitaliers' });
+    expect(
+      within(dialog).getByRole('button', { name: /^Urgences Médico-Chirurgicales/i }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('button', { name: /^Soins de Santé Primaires/i }),
+    ).toBeInTheDocument();
+
+    // Sélection d'un service vide depuis la modale
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Pédiatrie & Néonatologie/i }));
     expect(
       screen.getByText('Aucun parcours ni ressource ne correspond à ce filtre.'),
     ).toBeInTheDocument();
 
-    fireEvent.change(serviceSelect, { target: { value: 'ALL' } });
+    // Réinitialisation via "Tous"
+    fireEvent.click(within(serviceGroup).getByRole('button', { name: /^Tous\d*$/i }));
     expect(screen.getByText('Parcours Triage aux Urgences')).toBeInTheDocument();
+
+    // Accordéon sur la carte parcours
+    const toggleLessonsBtn = screen.getByRole('button', { name: 'Masquer les leçons' });
+    expect(toggleLessonsBtn).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(toggleLessonsBtn);
+    expect(screen.queryByText('Protocole de triage UMC')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Voir les leçons (1)' }));
+    expect(screen.getByText('Protocole de triage UMC')).toBeInTheDocument();
 
     // Bascule en arabe (RTL)
     const mobileNav = screen.getByRole('navigation', { name: 'Navigation mobile' });
@@ -192,13 +215,17 @@ describe('CatalogPage — Filtrage par Services hospitaliers (FR/AR RTL)', () =>
     expect(document.documentElement.dir).toBe('rtl');
 
     fireEvent.click(within(mobileNav).getByRole('link', { name: 'التكوينات' }));
-    const arSelect = await screen.findByLabelText('المصلحة الاستشفائية');
-    const arOptions = within(arSelect).getAllByRole('option');
-    expect(arOptions).toHaveLength(1 + HOSPITAL_SERVICES.length);
-    expect(arOptions[1]).toHaveTextContent('الاستعجالات الطبية الجراحية');
-    expect(arOptions[8]).toHaveTextContent('أمراض القلب');
+    const arGroup = await screen.findByRole('group', { name: 'المصلحة الاستشفائية' });
+    fireEvent.click(within(arGroup).getByRole('button', { name: 'كل المصالح (16)' }));
+    const arDialog = await screen.findByRole('dialog', { name: 'كل المصالح الاستشفائية' });
+    expect(
+      within(arDialog).getByRole('button', { name: /^الاستعجالات الطبية الجراحية/i }),
+    ).toBeInTheDocument();
+    expect(within(arDialog).getByRole('button', { name: /^أمراض القلب/i })).toBeInTheDocument();
 
-    fireEvent.change(arSelect, { target: { value: 'dom-urgences' } });
+    fireEvent.click(
+      within(arDialog).getByRole('button', { name: /^الاستعجالات الطبية الجراحية/i }),
+    );
     expect(await screen.findByText('مسار الفرز في الاستعجالات')).toBeInTheDocument();
     expect(screen.queryByText('القراءة المنهجية لتخطيط القلب')).not.toBeInTheDocument();
   });
