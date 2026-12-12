@@ -2,6 +2,7 @@ import { ArrowRight, EyeOff, Info, RotateCcw, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ResolvedRecommendation } from '../../core/application';
 import { Card } from '../../shared/ui/Card';
+import { formatColonLabel } from '../../shared/utils/locale-format';
 import { resolveLocalizedText } from '../../shared/utils/localized-text';
 
 interface RecommendationsPanelProps {
@@ -111,7 +112,7 @@ export function RecommendationsPanel({
                   {resolveLocalizedText(recommendation.explanation, i18n.language)}
                 </p>
                 <p className="text-[var(--text-muted)]">
-                  <strong>{t('recommendations.evidenceLabel')} :</strong>{' '}
+                  <strong>{formatColonLabel(t('recommendations.evidenceLabel'), i18n.language)}</strong>{' '}
                   {resolveLocalizedText(recommendation.evidence, i18n.language)}
                 </p>
               </div>

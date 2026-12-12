@@ -24,6 +24,7 @@ import { HonestStateCard } from '../../shared/ui/HonestStateCard';
 import { LoadingSkeleton } from '../../shared/ui/LoadingSkeleton';
 import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
+import { useToast } from '../../shared/ui/toast-context';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
 import { readFileAsText, triggerJsonDownload } from '../../shared/utils/file-io';
 import { resolveLocalizedText } from '../../shared/utils/localized-text';
@@ -34,6 +35,7 @@ export function LibraryPage() {
   const { t, i18n } = useTranslation();
   const { navigate, openResource } = useRouter();
   const { service, revision, notifyDataChanged } = useAppServices();
+  const { showToast } = useToast();
 
   const [overview, setOverview] = useState<LibraryOverview | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -171,7 +173,7 @@ export function LibraryPage() {
     }
   }
 
-  async function handleConfirmDelete(entryId: string) {
+  async function handleConfirmDelete(entryId: string, kind: 'favorite' | 'note') {
     setError(null);
     setStatusMessage(null);
     try {
@@ -181,6 +183,10 @@ export function LibraryPage() {
         setEditingNoteId(null);
         setEditingNoteBody('');
       }
+      showToast({
+        message: kind === 'favorite' ? t('toast.favoriteRemoved') : t('toast.noteDeleted'),
+        variant: 'info',
+      });
       notifyDataChanged();
     } catch (err: unknown) {
       setError(formatUiError(err, t('errors.genericWrite')));
@@ -198,7 +204,7 @@ export function LibraryPage() {
       });
       setEditingNoteId(null);
       setEditingNoteBody('');
-      setStatusMessage(t('library.noteUpdatedStatus'));
+      showToast({ message: t('library.noteUpdatedStatus'), variant: 'success' });
       notifyDataChanged();
     } catch (err: unknown) {
       setError(formatUiError(err, t('errors.genericWrite')));
@@ -436,7 +442,7 @@ export function LibraryPage() {
                                     </span>
                                     <button
                                       type="button"
-                                      onClick={() => void handleConfirmDelete(entry.id)}
+                                      onClick={() => void handleConfirmDelete(entry.id, 'favorite')}
                                       className="inline-flex min-h-11 items-center rounded-lg bg-[var(--danger-border)] px-3 py-1.5 text-xs font-semibold text-white"
                                     >
                                       {t('library.confirmDeleteAction')}
@@ -590,7 +596,7 @@ export function LibraryPage() {
                                       </span>
                                       <button
                                         type="button"
-                                        onClick={() => void handleConfirmDelete(entry.id)}
+                                        onClick={() => void handleConfirmDelete(entry.id, 'note')}
                                         className="inline-flex min-h-11 items-center rounded-lg bg-[var(--danger-border)] px-3 py-1.5 text-xs font-semibold text-white"
                                       >
                                         {t('library.confirmDeleteAction')}

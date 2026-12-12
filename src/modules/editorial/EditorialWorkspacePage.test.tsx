@@ -334,11 +334,12 @@ describe('EditorialWorkspacePage (M11–M13) — 5 onglets, accès rôle, double
     // Filtrage de la file éditoriale par service hospitalier
     const editorialServiceFilter = screen.getByLabelText('Filtrer par service hospitalier');
     fireEvent.change(editorialServiceFilter, { target: { value: 'dom-chirurgie' } });
-    expect(screen.getByText('Soins des plaies')).toBeInTheDocument();
+    expect(screen.getAllByText('Soins des plaies').length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText('Asepsie générale')).not.toBeInTheDocument();
     fireEvent.change(editorialServiceFilter, { target: { value: 'ALL' } });
 
-    // Upload média P1
+    // Upload média P1 (dans l'onglet Médias & Gouvernance)
+    fireEvent.click(screen.getByRole('tab', { name: /Médias & Gouvernance/i }));
     const pdfFile = new File(['%PDF-1.4'], 'guide-plaies.pdf', { type: 'application/pdf' });
     fireEvent.change(screen.getByLabelText('Fichier PDF ou schéma HD'), {
       target: { files: [pdfFile] },
@@ -356,7 +357,7 @@ describe('EditorialWorkspacePage (M11–M13) — 5 onglets, accès rôle, double
     expect(await screen.findByText('Média P1 téléversé et journalisé (BR-16).')).toBeInTheDocument();
     expect(screen.getByText('Guide PDF plaies')).toBeInTheDocument();
 
-    // Bascule en arabe (RTL) depuis Plus puis retour sur l'espace éditorial
+    // Bascule en arabe (RTL) depuis Plus puis retour sur l'espace éditorial (vérifie formatLocalizedBytes en AR)
     fireEvent.click(within(mobileNav).getByRole('link', { name: 'Plus' }));
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /العربية/i }));
@@ -366,6 +367,9 @@ describe('EditorialWorkspacePage (M11–M13) — 5 onglets, accès rôle, double
     expect(
       await screen.findByRole('heading', { level: 1, name: 'الفضاء التحريري (M11–M13)' }),
     ).toBeInTheDocument();
+
+    // Retour en FR pour les assertions suivantes
+    fireEvent.click(screen.getByRole('button', { name: /Français|FR|تغيير اللغة/i }));
   });
 
   it('affiche la section Évaluation QCM liée (aperçu FR/AR), soumet en relecture (AUTEUR) puis publie et suspend (RESPONSABLE_EDITORIAL)', async () => {
@@ -449,7 +453,31 @@ describe('EditorialWorkspacePage (M11–M13) — 5 onglets, accès rôle, double
     const editorialPort: EditorialWorkflowPort = {
       mode: 'REMOTE_SUPABASE',
       listResources: vi.fn(async () => ({ kind: 'OK' as const, data: [resource] })),
-      listReviews: vi.fn(async () => ({ kind: 'OK' as const, data: [] })),
+      listReviews: vi.fn(async () => ({
+        kind: 'OK' as const,
+        data: [
+          {
+            id: 'rev-sci-1',
+            resourceId: 'res-ready-1',
+            version: '1.0.0',
+            track: 'SCIENTIFIC' as const,
+            outcome: 'APPROVED' as const,
+            reviewerId: 'sci-1',
+            actorType: 'HUMAN_REVIEWER' as const,
+            reviewedAt: NOW,
+          },
+          {
+            id: 'rev-ped-1',
+            resourceId: 'res-ready-1',
+            version: '1.0.0',
+            track: 'PEDAGOGICAL' as const,
+            outcome: 'APPROVED' as const,
+            reviewerId: 'ped-1',
+            actorType: 'HUMAN_REVIEWER' as const,
+            reviewedAt: NOW,
+          },
+        ],
+      })),
       createDraft: vi.fn(),
       updateDraft: vi.fn(),
       submitReview: vi.fn(),
@@ -497,6 +525,10 @@ describe('EditorialWorkspacePage (M11–M13) — 5 onglets, accès rôle, double
       <App authAdapter={createMockAuth(authorSession)} editorialService={editorialService} />,
     );
 
+    const qcmTab = await screen.findByRole('tab', { name: /QCM liés/i });
+    await waitFor(() => expect(qcmTab).toBeEnabled());
+    fireEvent.click(qcmTab);
+
     expect(
       await screen.findByRole('heading', { level: 2, name: 'Évaluation QCM liée' }),
     ).toBeInTheDocument();
@@ -537,6 +569,9 @@ describe('EditorialWorkspacePage (M11–M13) — 5 onglets, accès rôle, double
       <App authAdapter={createMockAuth(leadSession)} editorialService={editorialService} />,
     );
 
+    const leadQcmTab = await screen.findByRole('tab', { name: /QCM liés/i });
+    await waitFor(() => expect(leadQcmTab).toBeEnabled());
+    fireEvent.click(leadQcmTab);
     const publishButton = await screen.findByRole('button', {
       name: 'Publier le QCM (PUBLISHED)',
     });
@@ -548,6 +583,7 @@ describe('EditorialWorkspacePage (M11–M13) — 5 onglets, accès rôle, double
       assessmentId: 'assess-noso-1',
       toStatus: 'PUBLISHED',
     });
+    expect(await screen.findByText('QCM publié dans le catalogue.')).toBeInTheDocument();
 
     const suspendButton = await screen.findByRole('button', {
       name: 'Suspendre le QCM (SUSPENDED)',
@@ -560,5 +596,150 @@ describe('EditorialWorkspacePage (M11–M13) — 5 onglets, accès rôle, double
       assessmentId: 'assess-noso-1',
       toStatus: 'SUSPENDED',
     });
+  });
+
+  it('affiche le stepper de cycle de vie, dir/lang explicites, Aperçu lecteur FR/AR et unités localisées', async () => {
+    const leadSession: AuthSession = {
+      user: {
+        id: 'lead-1',
+        displayName: 'Karim Responsable',
+        preferredLocale: 'fr',
+        roles: ['RESPONSABLE_EDITORIAL'],
+        isActive: true,
+      },
+      authenticatedAt: NOW,
+    };
+
+    const resource: EditorialResourceRecord = {
+      id: 'res-ready-1',
+      canonicalSlug: 'surveillance-perfusion',
+      version: '1.0.0',
+      kind: 'PROCEDURE',
+      titleFr: 'Surveillance de perfusion',
+      titleAr: 'مراقبة التسريب الوريدي',
+      summaryFr: 'Synthèse documentaire.',
+      summaryAr: 'ملخص وثائقي.',
+      bodyMarkdownFr: '> À retenir : contrôler le débit.',
+      bodyMarkdownAr: '> للتذكر: مراقبة التدفق.',
+      status: 'READY_FOR_PUBLICATION',
+      authorUserId: 'author-1',
+      nonClinicalDisclaimer: true,
+      containsRealPatientData: false,
+      createdAt: NOW,
+      updatedAt: NOW,
+    };
+
+    const editorialPort: EditorialWorkflowPort = {
+      mode: 'REMOTE_SUPABASE',
+      listResources: vi.fn(async () => ({ kind: 'OK' as const, data: [resource] })),
+      listReviews: vi.fn(async () => ({
+        kind: 'OK' as const,
+        data: [
+          {
+            id: 'rev-sci-1',
+            resourceId: 'res-ready-1',
+            version: '1.0.0',
+            track: 'SCIENTIFIC' as const,
+            outcome: 'APPROVED' as const,
+            reviewerId: 'sci-1',
+            actorType: 'HUMAN_REVIEWER' as const,
+            reviewedAt: NOW,
+          },
+          {
+            id: 'rev-ped-1',
+            resourceId: 'res-ready-1',
+            version: '1.0.0',
+            track: 'PEDAGOGICAL' as const,
+            outcome: 'APPROVED' as const,
+            reviewerId: 'ped-1',
+            actorType: 'HUMAN_REVIEWER' as const,
+            reviewedAt: NOW,
+          },
+        ],
+      })),
+      createDraft: vi.fn(),
+      updateDraft: vi.fn(),
+      submitReview: vi.fn(),
+      transitionStatus: vi.fn(async (input) => ({
+        kind: 'OK' as const,
+        data: { ...resource, status: input.toStatus },
+      })),
+      createNewVersionFromPublished: vi.fn(),
+      listAssessmentsForResource: vi.fn(async () => ({ kind: 'OK' as const, data: [] })),
+      updateAssessment: vi.fn(),
+      transitionAssessmentStatus: vi.fn(),
+    };
+
+    const mediaPort: MediaStoragePort = {
+      mode: 'REMOTE_SUPABASE',
+      listAssets: vi.fn(async () => ({
+        kind: 'OK' as const,
+        data: [
+          {
+            id: 'asset-ar-1',
+            resourceId: 'res-ready-1',
+            resourceVersion: '1.0.0',
+            storageBucket: 'editorial-media-p1' as const,
+            storagePath: 'resources/res-ready-1/v1.0.0/schema.png',
+            fileName: 'schema.png',
+            mimeType: 'image/png' as const,
+            sizeBytes: 2048,
+            titleFr: 'Schéma perfusion',
+            titleAr: 'مخطط التسريب',
+            containsRealPatientData: false as const,
+            uploadedBy: 'author-1',
+            createdAt: NOW,
+          },
+        ],
+      })),
+      uploadAsset: vi.fn(),
+      deleteAsset: vi.fn(),
+      getSignedDownloadUrl: vi.fn(),
+    };
+
+    const editorialService = createEditorialWorkflowService({
+      editorialPort,
+      mediaPort,
+      isOnline: () => true,
+      now: () => NOW,
+    });
+
+    window.location.hash = '#/plus/editorial';
+    render(
+      <App authAdapter={createMockAuth(leadSession)} editorialService={editorialService} />,
+    );
+
+    const stepper = await screen.findByRole('navigation', { name: 'Cycle de vie éditorial' });
+    expect(within(stepper).getByText('Brouillon')).toBeInTheDocument();
+    expect(within(stepper).getByText('En revue')).toBeInTheDocument();
+    expect(within(stepper).getByText('Prêt')).toBeInTheDocument();
+    expect(within(stepper).getByText('Publié')).toBeInTheDocument();
+
+    // Attributs dir / lang explicites sur les champs bilingues
+    expect(screen.getByLabelText('Slug canonique')).toHaveAttribute('dir', 'ltr');
+    expect(screen.getByLabelText('Titre (FR)')).toHaveAttribute('lang', 'fr');
+    expect(screen.getByLabelText('Titre (AR, facultatif)')).toHaveAttribute('dir', 'rtl');
+    expect(screen.getByLabelText('Titre (AR, facultatif)')).toHaveAttribute('lang', 'ar');
+
+    // Aperçu lecteur en direct (FR puis AR)
+    fireEvent.click(screen.getByRole('button', { name: 'Aperçu lecteur' }));
+    expect(screen.getByText(/contrôler le débit/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Aperçu AR' }));
+    expect(screen.getByText(/مراقبة التدفق/i)).toBeInTheDocument();
+
+    // Publication depuis Médias & Gouvernance -> Toast de confirmation
+    fireEvent.click(screen.getByRole('tab', { name: /Médias & Gouvernance/i }));
+    expect(screen.getByText(/2 Ko/)).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Publier (PUBLISHED)' }));
+    });
+    expect(await screen.findByText('Ressource publiée dans le catalogue.')).toBeInTheDocument();
+
+    // Bascule AR -> taille formatée en arabe (ك.ب)
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Changer la langue \(AR\)/i }));
+    });
+    expect(await screen.findByText(/2 ك\.ب/)).toBeInTheDocument();
   });
 });

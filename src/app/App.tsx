@@ -23,6 +23,7 @@ import { MorePage } from '../modules/profile-settings/MorePage';
 import { ScientificWatchPage } from '../modules/scientific-watch/ScientificWatchPage';
 import { AppShell } from '../shared/ui/AppShell';
 import { LoadingSkeleton } from '../shared/ui/LoadingSkeleton';
+import { ToastProvider } from '../shared/ui/ToastProvider';
 import { AppServicesProvider } from './AppServicesProvider';
 import { AuthProvider } from './AuthProvider';
 import { PwaProvider } from './PwaProvider';
@@ -159,11 +160,13 @@ export function App({
           <ThemeProvider>
             <PwaProvider adapter={pwaAdapter}>
               <RouterProvider>
-                <AppShell>
-                  <Suspense fallback={<RouteLoadingFallback />}>
-                    <ActiveRouteView />
-                  </Suspense>
-                </AppShell>
+                <ToastProvider>
+                  <AppShell>
+                    <Suspense fallback={<RouteLoadingFallback />}>
+                      <ActiveRouteView />
+                    </Suspense>
+                  </AppShell>
+                </ToastProvider>
               </RouterProvider>
             </PwaProvider>
           </ThemeProvider>

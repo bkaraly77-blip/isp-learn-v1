@@ -832,6 +832,27 @@ export const fr = {
     assessmentVersionLabel: 'Version du QCM',
     assessmentStatusUpdated: 'Statut de l’évaluation QCM mis à jour.',
     assessmentUpdatedStatus: 'Évaluation QCM enregistrée sur le serveur.',
+    tabsLabel: 'Onglets de l’éditeur',
+    tabDrafting: 'Rédaction (FR / AR)',
+    tabAssessments: 'QCM liés',
+    tabValidation: 'Validation',
+    tabMediaGovernance: 'Médias & Gouvernance',
+    searchFilterLabel: 'Rechercher une ressource',
+    searchFilterPlaceholder: 'Filtrer par titre ou slug…',
+    lifecycleStepperLabel: 'Cycle de vie éditorial',
+    stepperDraft: 'Brouillon',
+    stepperInReview: 'En revue',
+    stepperReady: 'Prêt',
+    stepperPublished: 'Publié',
+    editorModeGroupLabel: 'Mode d’édition Markdown',
+    editorModeEdit: 'Éditer',
+    editorModePreview: 'Aperçu lecteur',
+    previewLangFr: 'Aperçu FR',
+    previewLangAr: 'Aperçu AR',
+    previewEmptyHint: 'Aucun contenu Markdown saisi pour cette langue.',
+    saveFirstHint:
+      'Enregistrez d’abord le brouillon pour accéder aux QCM, validations et médias.',
+    resourcesCountLabel: 'ressource(s)',
     genericError: 'Une erreur est survenue dans l’espace éditorial.',
   },
   admin: {
@@ -893,6 +914,17 @@ export const fr = {
       MEDIA_ASSET_REMOVED: 'Média P1 retiré',
     },
     genericError: 'Impossible d’exécuter l’opération d’administration.',
+  },
+  toast: {
+    dismiss: 'Fermer la notification',
+    syncCompleted: 'Synchronisation terminée.',
+    resourcePublished: 'Ressource publiée dans le catalogue.',
+    assessmentPublished: 'QCM publié dans le catalogue.',
+    favoriteAdded: 'Ajouté aux favoris.',
+    favoriteRemoved: 'Retiré des favoris.',
+    noteDeleted: 'Note supprimée.',
+    servicePinned: 'Service épinglé : {{service}}',
+    serviceUnpinned: 'Service désépinglé : {{service}}',
   },
 } as const;
 
@@ -1654,6 +1686,26 @@ export type TranslationDictionary = {
     assessmentVersionLabel: string;
     assessmentStatusUpdated: string;
     assessmentUpdatedStatus: string;
+    tabsLabel: string;
+    tabDrafting: string;
+    tabAssessments: string;
+    tabValidation: string;
+    tabMediaGovernance: string;
+    searchFilterLabel: string;
+    searchFilterPlaceholder: string;
+    lifecycleStepperLabel: string;
+    stepperDraft: string;
+    stepperInReview: string;
+    stepperReady: string;
+    stepperPublished: string;
+    editorModeGroupLabel: string;
+    editorModeEdit: string;
+    editorModePreview: string;
+    previewLangFr: string;
+    previewLangAr: string;
+    previewEmptyHint: string;
+    saveFirstHint: string;
+    resourcesCountLabel: string;
     genericError: string;
   };
   admin: {
@@ -1709,5 +1761,16 @@ export type TranslationDictionary = {
       MEDIA_ASSET_REMOVED: string;
     };
     genericError: string;
+  };
+  toast: {
+    dismiss: string;
+    syncCompleted: string;
+    resourcePublished: string;
+    assessmentPublished: string;
+    favoriteAdded: string;
+    favoriteRemoved: string;
+    noteDeleted: string;
+    servicePinned: string;
+    serviceUnpinned: string;
   };
 };

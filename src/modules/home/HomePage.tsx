@@ -28,6 +28,7 @@ import { HonestStateCard } from '../../shared/ui/HonestStateCard';
 import { LoadingSkeleton } from '../../shared/ui/LoadingSkeleton';
 import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
+import { useToast } from '../../shared/ui/toast-context';
 import { getHospitalServiceIcon } from '../../shared/ui/hospital-service-icons';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
 import { getCurrentIsoWeek } from '../../shared/utils/iso-week';
@@ -46,6 +47,7 @@ export function HomePage() {
   const { navigate, openCatalog, openResource, openAssessment, openAiAssistant } = useRouter();
   const { service, revision, notifyDataChanged } = useAppServices();
   const { pinnedServiceId, togglePinnedService } = usePinnedHospitalService();
+  const { showToast } = useToast();
   const [overview, setOverview] = useState<HomeOverview | null>(null);
   const [error, setError] = useState<FormattedUiError | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -366,7 +368,15 @@ export function HomePage() {
                     aria-pressed={isPinned}
                     aria-label={`${pinLabel} — ${title}`}
                     title={pinLabel}
-                    onClick={() => togglePinnedService(serviceItem.id)}
+                    onClick={() => {
+                      togglePinnedService(serviceItem.id);
+                      showToast({
+                        message: isPinned
+                          ? t('toast.serviceUnpinned', { service: title })
+                          : t('toast.servicePinned', { service: title }),
+                        variant: 'info',
+                      });
+                    }}
                     className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg transition-colors ${
                       isPinned
                         ? 'text-[var(--brand-text)] hover:bg-[var(--surface-card)]'

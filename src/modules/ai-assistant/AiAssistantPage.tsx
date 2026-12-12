@@ -21,6 +21,7 @@ import {
   type AiExchangeEntry,
 } from '../../core/application';
 import { useOnlineStatus } from '../../shared/hooks/useOnlineStatus';
+import { Badge } from '../../shared/ui/Badge';
 import { Card } from '../../shared/ui/Card';
 import { HonestStateCard } from '../../shared/ui/HonestStateCard';
 import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
@@ -288,10 +289,10 @@ export function AiAssistantPage() {
 
           <Card className="space-y-4 text-start">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-2 rounded-full bg-[var(--brand-soft)] px-3 py-1 text-xs font-semibold text-[var(--brand-text)]">
+              <Badge variant="brand">
                 <Bot className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
                 <span>{t('aiAssistant.connectedBadge')}</span>
-              </span>
+              </Badge>
 
               {exchanges.length > 0 ? (
                 <button
@@ -404,25 +405,21 @@ export function AiAssistantPage() {
                       </span>
 
                       {response.status === 'ANSWERED' ? (
-                        <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--brand-text)]">
-                          {t('aiAssistant.statusAnsweredBadge')}
-                        </span>
+                        <Badge variant="brand">{t('aiAssistant.statusAnsweredBadge')}</Badge>
                       ) : isClinicalRefused ? (
-                        <span className="rounded-full border border-[var(--notice-border)] bg-[var(--notice-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--notice-text)]">
+                        <Badge variant="notice">
                           {t('aiAssistant.statusRefusedClinicalBadge')}
-                        </span>
+                        </Badge>
                       ) : isPatientBlocked ? (
-                        <span className="rounded-full border border-[var(--danger-border)] bg-[var(--danger-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--danger-text)]">
+                        <Badge variant="danger">
                           {t('aiAssistant.statusRefusedPatientDataBadge')}
-                        </span>
+                        </Badge>
                       ) : isNoSource ? (
-                        <span className="rounded-full border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--text-secondary)]">
+                        <Badge variant="neutral">
                           {t('aiAssistant.statusNoVerifiedSourceBadge')}
-                        </span>
+                        </Badge>
                       ) : (
-                        <span className="rounded-full border border-[var(--notice-border)] bg-[var(--notice-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--notice-text)]">
-                          {t('aiAssistant.statusRateLimitedBadge')}
-                        </span>
+                        <Badge variant="notice">{t('aiAssistant.statusRateLimitedBadge')}</Badge>
                       )}
                     </div>
 
@@ -430,7 +427,7 @@ export function AiAssistantPage() {
                       <div className="space-y-4">
                         <StructuredContentRenderer markdown={response.answerMarkdown} />
 
-                        <p className="rounded-xl border border-[var(--notice-border)] bg-[var(--notice-bg)] px-3 py-2 text-xs font-medium text-[var(--notice-text)]">
+                        <p className="rounded-xl border border-[var(--quiet-notice-border)] bg-[var(--quiet-notice-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--quiet-notice-text)]">
                           {t('aiAssistant.answerNonClinicalNote')}
                         </p>
 
@@ -453,7 +450,7 @@ export function AiAssistantPage() {
                                       />
                                       <span className="truncate">{citation.title}</span>
                                     </p>
-                                    <p className="text-xs text-[var(--text-muted)]">
+                                    <p className="text-xs tabular-nums text-[var(--text-muted)]">
                                       {citation.sectionHeading ? `${citation.sectionHeading} · ` : ''}
                                       {t('aiAssistant.citationVersionPrefix')}
                                       {citation.version}

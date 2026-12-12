@@ -28,6 +28,7 @@ import { Card } from '../../shared/ui/Card';
 import { HonestStateCard } from '../../shared/ui/HonestStateCard';
 import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
+import { useToast } from '../../shared/ui/toast-context';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
 import {
   resolveLocalizedResourceContent,
@@ -68,6 +69,7 @@ export function ContentReaderPage() {
   const { t, i18n } = useTranslation();
   const { params, navigate, openAssessment, openAiAssistant } = useRouter();
   const { service, revision, notifyDataChanged } = useAppServices();
+  const { showToast } = useToast();
 
   const [data, setData] = useState<ResourceReaderData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -252,7 +254,11 @@ export function ContentReaderPage() {
     setError(null);
     setStatusMessage(null);
     try {
-      await service.toggleFavorite(data.resource.id);
+      const result = await service.toggleFavorite(data.resource.id);
+      showToast({
+        message: result.isFavorite ? t('toast.favoriteAdded') : t('toast.favoriteRemoved'),
+        variant: result.isFavorite ? 'success' : 'info',
+      });
       notifyDataChanged();
     } catch (err: unknown) {
       setError(formatUiError(err, t('errors.genericWrite')));
@@ -293,7 +299,7 @@ export function ContentReaderPage() {
         body: noteBody,
       });
       setNoteBody('');
-      setStatusMessage(t('reader.noteSavedStatus'));
+      showToast({ message: t('reader.noteSavedStatus'), variant: 'success' });
       notifyDataChanged();
     } catch (err: unknown) {
       setError(formatUiError(err, t('errors.genericWrite')));
@@ -314,7 +320,7 @@ export function ContentReaderPage() {
       });
       setEditingNoteId(null);
       setEditingNoteBody('');
-      setStatusMessage(t('reader.noteUpdatedStatus'));
+      showToast({ message: t('reader.noteUpdatedStatus'), variant: 'success' });
       notifyDataChanged();
     } catch (err: unknown) {
       setError(formatUiError(err, t('errors.genericWrite')));
@@ -330,6 +336,7 @@ export function ContentReaderPage() {
         setEditingNoteId(null);
         setEditingNoteBody('');
       }
+      showToast({ message: t('toast.noteDeleted'), variant: 'info' });
       notifyDataChanged();
     } catch (err: unknown) {
       setError(formatUiError(err, t('errors.genericWrite')));

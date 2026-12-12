@@ -17,41 +17,19 @@ import {
   type WatchOverview,
 } from '../../core/application';
 import { useOnlineStatus } from '../../shared/hooks/useOnlineStatus';
+import { Badge } from '../../shared/ui/Badge';
 import { Card } from '../../shared/ui/Card';
 import { HonestStateCard } from '../../shared/ui/HonestStateCard';
+import { LoadingSkeleton } from '../../shared/ui/LoadingSkeleton';
 import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
+import {
+  formatColonLabel,
+  formatLocaleDate,
+  formatLocaleDateTime,
+} from '../../shared/utils/locale-format';
 import { resolveLocalizedText } from '../../shared/utils/localized-text';
-
-function formatWatchDate(isoDate: string, language: string): string {
-  const parsed = Date.parse(isoDate);
-  if (!Number.isFinite(parsed)) {
-    return isoDate;
-  }
-  try {
-    return new Intl.DateTimeFormat(language === 'ar' ? 'ar-DZ' : 'fr-FR', {
-      dateStyle: 'medium',
-    }).format(new Date(parsed));
-  } catch {
-    return isoDate.slice(0, 10);
-  }
-}
-
-function formatWatchDateTime(isoDate: string, language: string): string {
-  const parsed = Date.parse(isoDate);
-  if (!Number.isFinite(parsed)) {
-    return isoDate;
-  }
-  try {
-    return new Intl.DateTimeFormat(language === 'ar' ? 'ar-DZ' : 'fr-FR', {
-      dateStyle: 'short',
-      timeStyle: 'short',
-    }).format(new Date(parsed));
-  } catch {
-    return isoDate;
-  }
-}
 
 export function ScientificWatchPage() {
   const { t, i18n } = useTranslation();
@@ -118,9 +96,9 @@ export function ScientificWatchPage() {
     try {
       const result = await watchService.refreshFromRemote();
       await loadOverview();
-      notifyDataChanged();
 
       if (result.status === 'SYNCED') {
+        notifyDataChanged();
         if (result.upsertedCount === 0 && result.removedCount === 0) {
           setStatusMessage(t('scientificWatch.refreshUpToDate'));
         } else {
@@ -205,13 +183,7 @@ export function ScientificWatchPage() {
 
       {statusMessage ? <StatusAlert variant="success" message={statusMessage} /> : null}
 
-      {isLoading && !overview ? (
-        <Card>
-          <p role="status" className="text-sm text-[var(--text-secondary)]">
-            {t('status.loading')}
-          </p>
-        </Card>
-      ) : null}
+      {isLoading && !overview ? <LoadingSkeleton label={t('status.loading')} /> : null}
 
       {overview && !hasCachedItems ? (
         <HonestStateCard
@@ -249,27 +221,30 @@ export function ScientificWatchPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 {!isOnline ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--notice-border)] bg-[var(--notice-bg)] px-3 py-1 text-xs font-semibold text-[var(--notice-text)]">
+                  <Badge variant="notice">
                     <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
                     <span>{t('scientificWatch.offlineCacheBadge')}</span>
-                  </span>
+                  </Badge>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-soft)] px-3 py-1 text-xs font-semibold text-[var(--brand-text)]">
+                  <Badge variant="brand">
                     <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
                     <span>
                       {isRemoteConfigured
                         ? t('scientificWatch.connectedReadyBadge')
                         : t('status.localActiveBadge')}
                     </span>
-                  </span>
+                  </Badge>
                 )}
               </div>
 
-              <p className="text-xs text-[var(--text-muted)]">
+              <p className="text-xs tabular-nums text-[var(--text-muted)]">
                 {t('scientificWatch.lastUpdatedLabel')}{' '}
                 <span className="font-medium text-[var(--text-secondary)]">
                   {overview.lastSyncedAt
-                    ? formatWatchDateTime(overview.lastSyncedAt, i18n.language)
+                    ? formatLocaleDateTime(overview.lastSyncedAt, i18n.language, {
+                        dateStyle: 'short',
+                        timeStyle: 'short',
+                      })
                     : t('scientificWatch.neverSynced')}
                 </span>
               </p>
@@ -377,7 +352,7 @@ export function ScientificWatchPage() {
               </div>
             ) : null}
 
-            <p aria-live="polite" className="text-start text-xs font-medium text-[var(--text-muted)]">
+            <p aria-live="polite" className="text-start text-xs font-medium tabular-nums text-[var(--text-muted)]">
               {filteredItems.length} {t('scientificWatch.resultsCount')}
             </p>
           </Card>
@@ -418,15 +393,15 @@ export function ScientificWatchPage() {
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--text-muted)]">
                         <span>
                           <strong className="font-semibold text-[var(--text-secondary)]">
-                            {t('scientificWatch.sourceLabel')} :
+                            {formatColonLabel(t('scientificWatch.sourceLabel'), i18n.language)}
                           </strong>{' '}
                           {item.sourceName}
                         </span>
-                        <span className="inline-flex items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1.5 tabular-nums">
                           <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
                           <span>{t('scientificWatch.publishedOnLabel')}</span>
                           <time dateTime={item.publishedAt}>
-                            {formatWatchDate(item.publishedAt, i18n.language)}
+                            {formatLocaleDate(item.publishedAt, i18n.language)}
                           </time>
                         </span>
                       </div>
@@ -434,12 +409,9 @@ export function ScientificWatchPage() {
                       {item.domainIds.length > 0 ? (
                         <div className="flex flex-wrap gap-2">
                           {item.domainIds.map((domainId) => (
-                            <span
-                              key={domainId}
-                              className="rounded-full bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)]"
-                            >
+                            <Badge key={domainId} variant="neutral">
                               {domainMap.get(domainId) ?? domainId}
-                            </span>
+                            </Badge>
                           ))}
                         </div>
                       ) : null}

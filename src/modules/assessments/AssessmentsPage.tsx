@@ -24,23 +24,9 @@ import { LoadingSkeleton } from '../../shared/ui/LoadingSkeleton';
 import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
+import { formatColonLabel, formatLocaleDateTime } from '../../shared/utils/locale-format';
 import { resolveLocalizedText } from '../../shared/utils/localized-text';
 import { AssessmentRunner } from './AssessmentRunner';
-
-function formatAttemptDate(iso: string, language: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return iso.slice(0, 16).replace('T', ' ');
-  }
-  try {
-    return new Intl.DateTimeFormat(language === 'ar' ? 'ar-DZ' : 'fr-FR', {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }).format(date);
-  } catch {
-    return iso.slice(0, 16).replace('T', ' ');
-  }
-}
 
 export function AssessmentsPage() {
   const { t, i18n } = useTranslation();
@@ -197,7 +183,8 @@ export function AssessmentsPage() {
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold tabular-nums text-[var(--text-primary)]">
-                        {t('assessments.scoreLabel')} : {attempt.scorePercent}%
+                        {formatColonLabel(t('assessments.scoreLabel'), i18n.language)}{' '}
+                        {attempt.scorePercent}%
                       </span>
                       <Badge variant={attempt.passedFormativeThreshold ? 'success' : 'notice'}>
                         {attempt.passedFormativeThreshold ? (
@@ -216,7 +203,7 @@ export function AssessmentsPage() {
                       dateTime={attempt.completedAt}
                       className="text-[var(--text-muted)] tabular-nums"
                     >
-                      {formatAttemptDate(attempt.completedAt, i18n.language)}
+                      {formatLocaleDateTime(attempt.completedAt, i18n.language)}
                     </time>
                   </li>
                 ))}
@@ -296,7 +283,7 @@ export function AssessmentsPage() {
                         : ''}
                       {attempts.length} {t('assessments.attemptsCountLabel')}
                       {latestAttempt
-                        ? ` · ${t('assessments.lastScoreLabel')} : ${latestAttempt.scorePercent}%`
+                        ? ` · ${formatColonLabel(t('assessments.lastScoreLabel'), i18n.language)} ${latestAttempt.scorePercent}%`
                         : ''}
                     </p>
                   </div>

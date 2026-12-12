@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, FolderInput, Search, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, FolderInput, Search, ShieldCheck, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppServices } from '../../app/app-services-context';
@@ -8,8 +8,10 @@ import type {
   LocalSearchItemKind,
   LocaleCode,
 } from '../../core/application';
+import { Badge } from '../../shared/ui/Badge';
 import { Card } from '../../shared/ui/Card';
 import { HonestStateCard } from '../../shared/ui/HonestStateCard';
+import { LoadingSkeleton } from '../../shared/ui/LoadingSkeleton';
 import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
@@ -101,21 +103,19 @@ export function SearchPage() {
         </p>
       </div>
 
-      <Card className="border-[var(--notice-border)] bg-[var(--notice-bg)] text-start text-[var(--notice-text)]">
-        <p className="text-xs font-medium">{t('search.privacyBanner')}</p>
-      </Card>
+      <div className="flex items-start gap-2.5 rounded-xl border border-[var(--quiet-notice-border)] bg-[var(--quiet-notice-bg)] px-4 py-3 text-start text-xs text-[var(--quiet-notice-text)]">
+        <ShieldCheck
+          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--quiet-notice-icon)]"
+          aria-hidden={true}
+        />
+        <p className="font-medium leading-relaxed">{t('search.privacyBanner')}</p>
+      </div>
 
       {error ? (
         <StatusAlert variant="error" message={error.message} details={error.details} />
       ) : null}
 
-      {isLoading && !corpus ? (
-        <Card>
-          <p role="status" className="text-sm text-[var(--text-secondary)]">
-            {t('status.loading')}
-          </p>
-        </Card>
-      ) : null}
+      {isLoading && !corpus ? <LoadingSkeleton label={t('status.loading')} /> : null}
 
       {corpus && !hasCorpusContent ? (
         <HonestStateCard
@@ -215,7 +215,7 @@ export function SearchPage() {
               <p
                 role="status"
                 aria-live="polite"
-                className="text-start text-xs font-semibold text-[var(--text-secondary)]"
+                className="text-start text-xs font-semibold tabular-nums text-[var(--text-secondary)]"
               >
                 {results.length} {t('search.resultsCount')}
               </p>
@@ -236,9 +236,9 @@ export function SearchPage() {
                       <Card className="flex flex-wrap items-center justify-between gap-3 text-start">
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-center gap-2 text-xs">
-                            <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 font-semibold text-[var(--brand-text)]">
+                            <Badge variant="brand">
                               {t(`search.filters.${result.kind}`)}
-                            </span>
+                            </Badge>
                             {result.resourceKind ? (
                               <span className="text-[var(--text-muted)]">
                                 {t(`resourceKind.${result.resourceKind}`)}

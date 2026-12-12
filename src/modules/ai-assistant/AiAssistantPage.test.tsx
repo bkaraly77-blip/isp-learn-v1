@@ -226,7 +226,11 @@ describe('AiAssistantPage (M07) — Garde-fous D-02/D-18, Citations M04, Hors-li
     // 1. Accès contextuel discret depuis le lecteur M04 -> M07
     const mobileNav = screen.getByRole('navigation', { name: 'Navigation mobile' });
     fireEvent.click(within(mobileNav).getByRole('link', { name: 'Formations' }));
-    fireEvent.click(await screen.findByRole('button', { name: /Ouvrir dans le lecteur/i }));
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: /Hygiène des mains par friction hydro-alcoolique/i,
+      }),
+    );
     expect(
       await screen.findByRole('heading', {
         level: 1,
@@ -234,9 +238,7 @@ describe('AiAssistantPage (M07) — Garde-fous D-02/D-18, Citations M04, Hors-li
       }),
     ).toBeInTheDocument();
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Poser une question documentaire (Assistant IA)' }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Assistant IA' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Assistant IA' })).toBeInTheDocument();
     expect(screen.getByText(/Contexte de lecture actif/i)).toBeInTheDocument();
 

@@ -22,6 +22,7 @@ import { Badge } from '../../shared/ui/Badge';
 import { Card } from '../../shared/ui/Card';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
+import { formatColonLabel } from '../../shared/utils/locale-format';
 import { resolveLocalizedText } from '../../shared/utils/localized-text';
 
 interface AssessmentRunnerProps {
@@ -261,8 +262,8 @@ export function AssessmentRunner({
               </div>
 
               <p className="text-sm font-semibold tabular-nums text-[var(--text-primary)]">
-                {t('assessments.scoreLabel')} : {score}% ({result.correctCount}/
-                {result.totalQuestions})
+                {formatColonLabel(t('assessments.scoreLabel'), i18n.language)} {score}% (
+                {result.correctCount}/{result.totalQuestions})
               </p>
 
               <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
@@ -326,13 +327,13 @@ export function AssessmentRunner({
                 <div className="space-y-1 text-sm text-[var(--text-secondary)]">
                   <p>
                     <strong className="text-[var(--text-primary)]">
-                      {t('assessments.yourAnswerLabel')} :
+                      {formatColonLabel(t('assessments.yourAnswerLabel'), i18n.language)}
                     </strong>{' '}
                     {selectedLabels}
                   </p>
                   <p>
                     <strong className="text-[var(--text-primary)]">
-                      {t('assessments.correctAnswerLabel')} :
+                      {formatColonLabel(t('assessments.correctAnswerLabel'), i18n.language)}
                     </strong>{' '}
                     {expectedLabels}
                   </p>
@@ -344,7 +345,9 @@ export function AssessmentRunner({
                     aria-hidden={true}
                   />
                   <div>
-                    <strong className="font-semibold">{t('assessments.rationaleLabel')} :</strong>{' '}
+                    <strong className="font-semibold">
+                      {formatColonLabel(t('assessments.rationaleLabel'), i18n.language)}
+                    </strong>{' '}
                     {resolveLocalizedText(qResult.rationale, i18n.language)}
                   </div>
                 </div>
@@ -390,8 +393,8 @@ export function AssessmentRunner({
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <Badge variant="brand">{t(`assessments.formats.${assessment.format}`)}</Badge>
           <span className="tabular-nums text-[var(--text-muted)]">
-            {t('assessments.passingThresholdLabel')} : {assessment.passingScorePercent}% ·{' '}
-            {questions.length}{' '}
+            {formatColonLabel(t('assessments.passingThresholdLabel'), i18n.language)}{' '}
+            {assessment.passingScorePercent}% · {questions.length}{' '}
             {questions.length > 1
               ? t('assessments.questionsWord')
               : t('assessments.questionWord')}
@@ -531,7 +534,7 @@ export function AssessmentRunner({
                   <div className="space-y-2 rounded-xl border border-[var(--brand-soft-border)] bg-[var(--surface-card)] p-4 text-start text-sm leading-relaxed text-[var(--text-primary)]">
                     <p>
                       <strong className="text-[var(--brand-text)]">
-                        {t('assessments.correctAnswerLabel')} :
+                        {formatColonLabel(t('assessments.correctAnswerLabel'), i18n.language)}
                       </strong>{' '}
                       {currentQuestion.correctOptionIds
                         .map((id) => {
@@ -541,7 +544,9 @@ export function AssessmentRunner({
                         .join(', ')}
                     </p>
                     <p>
-                      <strong>{t('assessments.rationaleLabel')} :</strong>{' '}
+                      <strong>
+                        {formatColonLabel(t('assessments.rationaleLabel'), i18n.language)}
+                      </strong>{' '}
                       {resolveLocalizedText(currentQuestion.rationale, i18n.language)}
                     </p>
                   </div>

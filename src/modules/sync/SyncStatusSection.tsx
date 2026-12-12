@@ -11,42 +11,29 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSync } from '../../app/sync-context';
 import type { SyncUiMode } from '../../core/application';
+import { Badge } from '../../shared/ui/Badge';
 import { Card } from '../../shared/ui/Card';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
+import { useToast } from '../../shared/ui/toast-context';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
+import { formatLocaleDateTime } from '../../shared/utils/locale-format';
 
-function formatSyncTime(iso: string | null, locale: string, neverLabel: string): string {
-  if (!iso) {
-    return neverLabel;
-  }
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return iso;
-  }
-  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-DZ' : 'fr-FR', {
-    hour: '2-digit',
-    minute: '2-digit',
-    day: '2-digit',
-    month: '2-digit',
-  }).format(date);
-}
-
-function getBadgeStyle(mode: SyncUiMode): string {
+function getBadgeVariant(mode: SyncUiMode): 'success' | 'danger' | 'notice' | 'brand' | 'neutral' {
   switch (mode) {
     case 'UP_TO_DATE':
-      return 'border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success-text)]';
+      return 'success';
     case 'AUTH_REQUIRED':
     case 'ACTION_REQUIRED':
     case 'ERROR':
-      return 'border-[var(--danger-border)] bg-[var(--danger-bg)] text-[var(--danger-text)]';
+      return 'danger';
     case 'OFFLINE':
     case 'PENDING':
-      return 'border-[var(--notice-border)] bg-[var(--notice-bg)] text-[var(--notice-text)]';
+      return 'notice';
     case 'SYNCING':
-      return 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-text)]';
+      return 'brand';
     case 'LOCAL_ONLY':
     default:
-      return 'border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-secondary)]';
+      return 'neutral';
   }
 }
 
@@ -54,6 +41,7 @@ export function SyncStatusSection() {
   const { t, i18n } = useTranslation();
   const { snapshot, deadLetterItems, syncNow, retryDeadLetterItem, discardDeadLetterItem } =
     useSync();
+  const { showToast } = useToast();
   const [actionError, setActionError] = useState<FormattedUiError | null>(null);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
 
@@ -68,6 +56,7 @@ export function SyncStatusSection() {
     setActionError(null);
     try {
       await syncNow();
+      showToast({ message: t('toast.syncCompleted'), variant: 'success' });
     } catch (err: unknown) {
       setActionError(formatUiError(err, t('sync.genericSyncError')));
     }
@@ -118,13 +107,11 @@ export function SyncStatusSection() {
           </h2>
         </div>
 
-        <span
-          role="status"
-          aria-live="polite"
-          className={`inline-flex min-h-7 items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${getBadgeStyle(snapshot.mode)}`}
-        >
-          {t(`sync.badges.${snapshot.mode}`)}
-        </span>
+        <Badge variant={getBadgeVariant(snapshot.mode)} className="min-h-7">
+          <span role="status" aria-live="polite">
+            {t(`sync.badges.${snapshot.mode}`)}
+          </span>
+        </Badge>
       </div>
 
       <p className="text-start text-sm leading-relaxed text-[var(--text-secondary)]">
@@ -176,13 +163,20 @@ export function SyncStatusSection() {
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span className="text-[var(--text-secondary)]">
               {t('sync.lastSyncedLabel')}{' '}
-              <strong className="font-semibold text-[var(--text-primary)]">
-                {formatSyncTime(snapshot.lastSyncedAt, i18n.language, t('sync.neverSynced'))}
+              <strong className="font-semibold tabular-nums text-[var(--text-primary)]">
+                {snapshot.lastSyncedAt
+                  ? formatLocaleDateTime(snapshot.lastSyncedAt, i18n.language, {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      day: '2-digit',
+                      month: '2-digit',
+                    })
+                  : t('sync.neverSynced')}
               </strong>
             </span>
 
             {totalPending > 0 ? (
-              <span className="text-xs font-medium text-[var(--notice-text)]">
+              <span className="text-xs font-medium tabular-nums text-[var(--notice-text)]">
                 {snapshot.pendingCount > 0
                   ? `${snapshot.pendingCount} ${t('sync.pendingSummary')}`
                   : `${snapshot.retryableCount} ${t('sync.retryableSummary')}`}

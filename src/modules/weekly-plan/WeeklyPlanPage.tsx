@@ -1,11 +1,13 @@
-import { ArrowLeft, ArrowRight, CalendarClock, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarClock, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppServices } from '../../app/app-services-context';
 import { useRouter } from '../../app/router-context';
 import type { WeeklyPlanOverview, WeeklyPlanStatus } from '../../core/application';
+import { Badge } from '../../shared/ui/Badge';
 import { Card } from '../../shared/ui/Card';
 import { HonestStateCard } from '../../shared/ui/HonestStateCard';
+import { LoadingSkeleton } from '../../shared/ui/LoadingSkeleton';
 import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
@@ -120,9 +122,10 @@ export function WeeklyPlanPage() {
         </p>
       </div>
 
-      <Card className="border-[var(--brand-primary)] bg-[var(--brand-soft)] text-start text-[var(--brand-text)]">
-        <p className="text-sm font-medium">{t('weeklyPlan.flexibleRuleNotice')}</p>
-      </Card>
+      <div className="flex items-start gap-2.5 rounded-xl border border-[var(--brand-soft-border)] bg-[var(--brand-soft)] px-4 py-3 text-start text-sm text-[var(--brand-text)]">
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden={true} />
+        <p className="font-medium">{t('weeklyPlan.flexibleRuleNotice')}</p>
+      </div>
 
       {error ? (
         <StatusAlert variant="error" message={error.message} details={error.details} />
@@ -134,7 +137,9 @@ export function WeeklyPlanPage() {
             <span className="block text-xs text-[var(--text-muted)]">
               {t('weeklyPlan.weekLabel')}
             </span>
-            <span className="text-lg font-bold text-[var(--text-primary)]">{weekIso}</span>
+            <span className="text-lg font-bold tabular-nums text-[var(--text-primary)]">
+              {weekIso}
+            </span>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -168,7 +173,7 @@ export function WeeklyPlanPage() {
               <span className="block text-xs text-[var(--text-muted)]">
                 {t('weeklyPlan.summaryPlanned')}
               </span>
-              <span className="text-base font-bold text-[var(--text-primary)]">
+              <span className="text-base font-bold tabular-nums text-[var(--text-primary)]">
                 {overview.summary.plannedCount}
               </span>
             </div>
@@ -176,7 +181,7 @@ export function WeeklyPlanPage() {
               <span className="block text-xs text-[var(--text-muted)]">
                 {t('weeklyPlan.summaryDone')}
               </span>
-              <span className="text-base font-bold text-[var(--text-primary)]">
+              <span className="text-base font-bold tabular-nums text-[var(--text-primary)]">
                 {overview.summary.doneCount}
               </span>
             </div>
@@ -184,7 +189,7 @@ export function WeeklyPlanPage() {
               <span className="block text-xs text-[var(--text-muted)]">
                 {t('weeklyPlan.summarySkipped')}
               </span>
-              <span className="text-base font-bold text-[var(--text-primary)]">
+              <span className="text-base font-bold tabular-nums text-[var(--text-primary)]">
                 {overview.summary.skippedCount}
               </span>
             </div>
@@ -192,15 +197,15 @@ export function WeeklyPlanPage() {
               <span className="block text-xs text-[var(--text-muted)]">
                 {t('weeklyPlan.summaryMinutes')}
               </span>
-              <span className="text-base font-bold text-[var(--text-primary)]">
+              <span className="text-base font-bold tabular-nums text-[var(--text-primary)]">
                 {overview.summary.completedMinutes} / {overview.summary.totalPlannedMinutes}
               </span>
             </div>
             <div className="rounded-xl bg-[var(--surface-subtle)] p-3 text-start">
               <span className="block text-xs text-[var(--text-muted)]">BR-05</span>
-              <span className="text-sm font-bold text-[var(--brand-text)]">
-                {t('weeklyPlan.summaryPenalty')}
-              </span>
+              <div className="mt-0.5">
+                <Badge variant="brand">{t('weeklyPlan.summaryPenalty')}</Badge>
+              </div>
             </div>
           </div>
         ) : null}
@@ -280,13 +285,7 @@ export function WeeklyPlanPage() {
         </form>
       </Card>
 
-      {isLoading && !overview ? (
-        <Card>
-          <p role="status" className="text-sm text-[var(--text-secondary)]">
-            {t('status.loading')}
-          </p>
-        </Card>
-      ) : null}
+      {isLoading && !overview ? <LoadingSkeleton label={t('status.loading')} /> : null}
 
       {overview && overview.items.length === 0 ? (
         <HonestStateCard
@@ -313,7 +312,7 @@ export function WeeklyPlanPage() {
                       <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                         {item.label}
                       </h3>
-                      <p className="text-xs text-[var(--text-muted)]">
+                      <p className="text-xs tabular-nums text-[var(--text-muted)]">
                         {item.plannedMinutes} min
                         {linkedResource
                           ? ` · ${resolveLocalizedText(linkedResource.title, i18n.language)}`

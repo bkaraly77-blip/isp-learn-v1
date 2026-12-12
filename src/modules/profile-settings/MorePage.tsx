@@ -28,6 +28,7 @@ import {
 } from '../../core/application';
 import { changeAppLanguage, type SupportedLanguage } from '../../core/i18n';
 import { useOnlineStatus } from '../../shared/hooks/useOnlineStatus';
+import { Badge } from '../../shared/ui/Badge';
 import { Card } from '../../shared/ui/Card';
 import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
@@ -316,9 +317,7 @@ export function MorePage() {
           </span>
 
           <span className="flex shrink-0 items-center gap-2">
-            <span className="rounded-full border border-[var(--border-strong)] bg-[var(--surface-card)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
-              {t('status.connectedOnlyBadge')}
-            </span>
+            <Badge variant="neutral">{t('status.connectedOnlyBadge')}</Badge>
             <ArrowRight
               className="h-4 w-4 text-[var(--text-muted)] rtl:rotate-180"
               aria-hidden={true}
@@ -339,13 +338,13 @@ export function MorePage() {
             </h2>
           </div>
 
-          <span className="inline-flex min-h-7 items-center rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
+          <Badge variant={authStatus === 'AUTHENTICATED' ? 'success' : 'neutral'} className="min-h-7">
             {authStatus === 'AUTHENTICATED'
               ? t('auth.connectedBadge')
               : authStatus === 'UNCONFIGURED'
                 ? t('auth.unconfiguredBadge')
                 : t('auth.localWithoutAccountBadge')}
-          </span>
+          </Badge>
         </div>
 
         <p className="text-start text-sm leading-relaxed text-[var(--text-secondary)]">
@@ -453,11 +452,10 @@ export function MorePage() {
               <p className="text-xs font-medium text-[var(--text-muted)]">{t('auth.rolesLabel')}</p>
               <ul className="flex flex-wrap gap-2">
                 {session.user.roles.map((role) => (
-                  <li
-                    key={role}
-                    className="inline-flex min-h-7 items-center rounded-full bg-[var(--brand-soft)] px-3 py-0.5 text-xs font-semibold text-[var(--brand-text)]"
-                  >
-                    {t(`auth.roles.${role}`)}
+                  <li key={role}>
+                    <Badge variant="brand" className="min-h-7">
+                      {t(`auth.roles.${role}`)}
+                    </Badge>
                   </li>
                 ))}
               </ul>

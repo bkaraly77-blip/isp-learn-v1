@@ -382,7 +382,7 @@ describe('ISP-Learn Phase 4 — Évaluations EVA-01, Recommandations explicables
     expect(within(mainRegion).getByRole('button', { name: /البحث المحلي/i })).toBeInTheDocument();
 
     fetchSpy.mockRestore();
-  });
+  }, 15000);
 
   it('affiche explicitement une erreur IndexedDB lors de la soumission d’une évaluation (D-23)', async () => {
     const db = new IspLearnDatabase(

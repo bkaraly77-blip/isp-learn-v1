@@ -1,14 +1,17 @@
-import { ArrowLeft, ArrowRight, BarChart3, Bookmark, FolderInput } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BarChart3, Bookmark, FolderInput, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppServices } from '../../app/app-services-context';
 import { useRouter } from '../../app/router-context';
 import type { ProgressOverview } from '../../core/application';
+import { Badge } from '../../shared/ui/Badge';
 import { Card } from '../../shared/ui/Card';
 import { HonestStateCard } from '../../shared/ui/HonestStateCard';
+import { LoadingSkeleton } from '../../shared/ui/LoadingSkeleton';
 import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
+import { formatLocaleDateTime } from '../../shared/utils/locale-format';
 import { resolveLocalizedText } from '../../shared/utils/localized-text';
 
 export function ProgressPage() {
@@ -69,21 +72,19 @@ export function ProgressPage() {
         </p>
       </div>
 
-      <Card className="border-[var(--notice-border)] bg-[var(--notice-bg)] text-start text-[var(--notice-text)]">
-        <p className="text-sm font-medium">{t('progress.nonCertifyingNotice')}</p>
-      </Card>
+      <div className="flex items-start gap-2.5 rounded-xl border border-[var(--quiet-notice-border)] bg-[var(--quiet-notice-bg)] px-4 py-3 text-start text-sm text-[var(--quiet-notice-text)]">
+        <ShieldCheck
+          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--quiet-notice-icon)]"
+          aria-hidden={true}
+        />
+        <p className="font-medium">{t('progress.nonCertifyingNotice')}</p>
+      </div>
 
       {error ? (
         <StatusAlert variant="error" message={error.message} details={error.details} />
       ) : null}
 
-      {isLoading && !overview ? (
-        <Card>
-          <p role="status" className="text-sm text-[var(--text-secondary)]">
-            {t('status.loading')}
-          </p>
-        </Card>
-      ) : null}
+      {isLoading && !overview ? <LoadingSkeleton label={t('status.loading')} /> : null}
 
       {overview && !overview.hasCatalogContent ? (
         <HonestStateCard
@@ -111,7 +112,7 @@ export function ProgressPage() {
               <span className="block text-xs text-[var(--text-muted)]">
                 {t('progress.summaryPaths')}
               </span>
-              <span className="mt-1 block text-xl font-bold text-[var(--text-primary)]">
+              <span className="mt-1 block text-xl font-bold tabular-nums text-[var(--text-primary)]">
                 {overview.completedPaths} / {overview.paths.length}
               </span>
             </Card>
@@ -119,7 +120,7 @@ export function ProgressPage() {
               <span className="block text-xs text-[var(--text-muted)]">
                 {t('progress.summaryResources')}
               </span>
-              <span className="mt-1 block text-xl font-bold text-[var(--text-primary)]">
+              <span className="mt-1 block text-xl font-bold tabular-nums text-[var(--text-primary)]">
                 {overview.completedResources} / {overview.resources.length}
               </span>
             </Card>
@@ -127,7 +128,7 @@ export function ProgressPage() {
               <span className="block text-xs text-[var(--text-muted)]">
                 {t('progress.summaryEvents')}
               </span>
-              <span className="mt-1 block text-xl font-bold text-[var(--text-primary)]">
+              <span className="mt-1 block text-xl font-bold tabular-nums text-[var(--text-primary)]">
                 {overview.totalEvents}
               </span>
             </Card>
@@ -150,11 +151,25 @@ export function ProgressPage() {
                         <span className="text-sm font-semibold text-[var(--text-primary)]">
                           {title}
                         </span>
-                        <span className="text-xs font-semibold text-[var(--brand-text)]">
+                        <Badge
+                          variant={
+                            progress.status === 'COMPLETED'
+                              ? 'success'
+                              : progress.status === 'IN_PROGRESS'
+                                ? 'brand'
+                                : 'neutral'
+                          }
+                        >
                           {t(`progressStatus.${progress.status}`)} ({progress.completionPercent}%)
-                        </span>
+                        </Badge>
                       </div>
-                      <p className="text-xs text-[var(--text-muted)]">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-card)]">
+                        <div
+                          className="h-full rounded-full bg-[var(--brand-primary)] transition-[width]"
+                          style={{ width: `${progress.completionPercent}%` }}
+                        />
+                      </div>
+                      <p className="text-xs tabular-nums text-[var(--text-muted)]">
                         {progress.completedRequiredCount}/{progress.totalRequiredCount}{' '}
                         {t('catalog.requiredProgress')} · {progress.completedOptionalCount}/
                         {progress.totalOptionalCount} {t('catalog.optionalProgress')}
@@ -177,13 +192,21 @@ export function ProgressPage() {
                     key={resource.id}
                     className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3"
                   >
-                    <div className="space-y-0.5">
+                    <div className="space-y-1">
                       <p className="text-sm font-medium text-[var(--text-primary)]">
                         {resolveLocalizedText(resource.title, i18n.language)}
                       </p>
-                      <p className="text-xs text-[var(--text-muted)]">
+                      <Badge
+                        variant={
+                          progress.status === 'COMPLETED'
+                            ? 'success'
+                            : progress.status === 'IN_PROGRESS'
+                              ? 'brand'
+                              : 'neutral'
+                        }
+                      >
                         {t(`progressStatus.${progress.status}`)} ({progress.completionPercent}%)
-                      </p>
+                      </Badge>
                     </div>
                     <button
                       type="button"
@@ -224,7 +247,7 @@ export function ProgressPage() {
                         ? resolveLocalizedText(resource.title, i18n.language)
                         : position.resourceId}
                     </span>
-                    <span className="text-xs font-semibold text-[var(--text-secondary)]">
+                    <span className="text-xs font-semibold tabular-nums text-[var(--text-secondary)]">
                       {position.scrollPercent}%
                       {position.sectionId ? ` · ${position.sectionId}` : ''}
                     </span>
@@ -250,7 +273,12 @@ export function ProgressPage() {
                     <span>
                       {t(`progress.eventTypes.${event.type}`)} · {event.resourceId}
                     </span>
-                    <span>{event.occurredAt.slice(0, 16).replace('T', ' ')}</span>
+                    <time
+                      dateTime={event.occurredAt}
+                      className="tabular-nums text-[var(--text-muted)]"
+                    >
+                      {formatLocaleDateTime(event.occurredAt, i18n.language)}
+                    </time>
                   </li>
                 ))}
               </ul>
