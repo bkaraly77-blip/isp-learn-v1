@@ -8,7 +8,11 @@ import {
   type AiAssistantPort,
   type AiPortQueryResult,
 } from '../../core/application';
-import { IspLearnDatabase, createDexieRepositories } from '../../core/infrastructure';
+import {
+  IspLearnDatabase,
+  createDexieRepositories,
+  createLocalNoopAiAdapter,
+} from '../../core/infrastructure';
 
 const aiPageSources = import.meta.glob<string>('./AiAssistantPage.tsx', {
   query: '?raw',
@@ -133,7 +137,7 @@ describe('AiAssistantPage (M07) — Garde-fous D-02/D-18, Citations M04, Hors-li
   });
 
   it('conserve exactement 5 onglets, affiche NonClinicalNotice et fournit le repli M15/M05 en mode local', async () => {
-    render(<App />);
+    render(<App aiPort={createLocalNoopAiAdapter()} />);
 
     const mobileNav = screen.getByRole('navigation', { name: 'Navigation mobile' });
     expect(within(mobileNav).getAllByRole('link')).toHaveLength(5);
@@ -388,5 +392,61 @@ describe('AiAssistantPage (M07) — Garde-fous D-02/D-18, Citations M04, Hors-li
     });
     expect(screen.getByText('حماية صارمة للبيانات (D-18 / BR-15)')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'استعلام الرصيد المعتمد' })).toBeInTheDocument();
+
+    // 10. Réponse pédagogique générale (ANSWERED_GENERAL_PEDAGOGICAL) en AR puis redirection vers Veille (SCIENTIFIC_WATCH)
+    nextPortResult = {
+      kind: 'RESPONSE',
+      response: {
+        status: 'ANSWERED_GENERAL_PEDAGOGICAL',
+        answerMarkdown: 'أداة **SBAR** تنظم التواصل المهني بين الفرق التمريضية والطبية.',
+        citations: [],
+        nonClinicalDisclaimer: true,
+        generatedAt: NOW,
+      },
+    };
+    fireEvent.change(screen.getByLabelText('سؤالك الوثائقي أو البيداغوجي (مجهول الهوية)'), {
+      target: { value: 'ما هو مبدأ أداة SBAR في التكوين المستمر؟' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'استعلام الرصيد المعتمد' }));
+    });
+    expect(
+      await screen.findByText('مرجع بيداغوجي عام (خارج الرصيد المعتمد)'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('شرح بيداغوجي عام (غير مستمد من بطاقة معتمدة في ISP-Learn)'),
+    ).toBeInTheDocument();
+
+    nextPortResult = {
+      kind: 'RESPONSE',
+      response: {
+        status: 'ANSWERED',
+        answerMarkdown: 'توصية **OMS** تؤكد أهمية الفرك الكحولي لمدة 20 إلى 30 ثانية.',
+        citations: [
+          {
+            resourceId: 'watch-oms-1',
+            title: 'تحديث توصيات منظمة الصحة العالمية حول نظافة اليدين',
+            sectionId: 'watch-oms-1',
+            sectionHeading: 'OMS (WHO)',
+            version: '1.0.0',
+            editorialStatus: 'PUBLISHED',
+            sourceKind: 'SCIENTIFIC_WATCH',
+          },
+        ],
+        nonClinicalDisclaimer: true,
+        generatedAt: NOW,
+      },
+    };
+    fireEvent.change(screen.getByLabelText('سؤالك الوثائقي أو البيداغوجي (مجهول الهوية)'), {
+      target: { value: 'ما هي توصيات منظمة الصحة العالمية لنظافة اليدين؟' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'استعلام الرصيد المعتمد' }));
+    });
+    const watchCitationBtn = await screen.findByRole('button', { name: 'عرض في اليقظة العلمية' });
+    fireEvent.click(watchCitationBtn);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'اليقظة العلمية' }),
+    ).toBeInTheDocument();
   });
 });

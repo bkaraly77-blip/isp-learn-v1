@@ -4,6 +4,7 @@ import { resolveLocalizedResourceContent } from '../../../shared/utils/localized
 import { IspLearnDatabase } from '../database';
 import { resourceContentSchema } from '../schemas';
 import {
+  applyPublishedCatalogSnapshotToLocalDb,
   buildLocalizedResourceContent,
   mapPublishedEditorialResource,
   type PublishedEditorialRow,
@@ -128,5 +129,97 @@ describe('sync-published-catalog — préservation bilingue FR/AR', () => {
     expect(resource.status).toBe('UPDATE_NEEDED');
     expect(resource.title).toEqual({ fr: 'Prévention des infections nosocomiales' });
     expect(resource.summary).toEqual({ fr: 'Guide complet en français.' });
+  });
+
+  it('purge les ressources et évaluations archivées du cache IndexedDB lors de la synchro sans toucher aux données apprenant', async () => {
+    const db = new IspLearnDatabase(
+      `isp-learn-sync-prune-${Math.random().toString(36).slice(2, 10)}`,
+    );
+    activeDbs.push(db);
+
+    const archivedTestRow = makeRow({
+      id: '1e5a52cd-fc29-4be0-bbe6-cdc68357fcc6',
+      canonical_slug: 'test-hygiene-mains',
+      title_fr: 'Hygiène des mains (Test)',
+      title_ar: 'نظافة اليدين (تجريبي)',
+      body_markdown_fr: null,
+      body_markdown_ar: null,
+    });
+    const publishedRow = makeRow();
+
+    await db.resources_catalog.bulkPut([
+      mapPublishedEditorialResource(archivedTestRow, NOW),
+      mapPublishedEditorialResource(publishedRow, NOW),
+    ]);
+    await db.resource_contents.bulkPut([
+      buildLocalizedResourceContent(archivedTestRow, NOW),
+      buildLocalizedResourceContent(publishedRow, NOW),
+    ]);
+    await db.assessments_catalog.bulkPut([
+      {
+        id: 'assess-hygiene-mains-1',
+        resourceId: archivedTestRow.id,
+        format: 'MCQ',
+        title: { fr: 'Auto-évaluation : Hygiène des mains' },
+        instructions: { fr: 'Choisissez la bonne réponse.' },
+        passingScorePercent: 70,
+        isCertifying: false,
+        questions: [],
+        status: 'PUBLISHED',
+        version: '1.0.0',
+        updatedAt: NOW,
+      },
+      {
+        id: 'assess-prevention-infections-nosocomiales-1',
+        resourceId: publishedRow.id,
+        format: 'MCQ',
+        title: { fr: 'Évaluation : Prévention des infections nosocomiales' },
+        instructions: { fr: 'Choisissez la bonne réponse.' },
+        passingScorePercent: 70,
+        isCertifying: false,
+        questions: [],
+        status: 'PUBLISHED',
+        version: '1.0.0',
+        updatedAt: NOW,
+      },
+    ]);
+    await db.favorites_and_plans.put({
+      id: 'fav-1',
+      entryType: 'FAVORITE',
+      resourceId: publishedRow.id,
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+
+    await applyPublishedCatalogSnapshotToLocalDb(db, {
+      taxonomyNodes: null,
+      learningPaths: null,
+      resources: [mapPublishedEditorialResource(publishedRow, NOW)],
+      contents: [buildLocalizedResourceContent(publishedRow, NOW)],
+      assessments: [
+        {
+          id: 'assess-prevention-infections-nosocomiales-1',
+          resourceId: publishedRow.id,
+          format: 'MCQ',
+          title: { fr: 'Évaluation : Prévention des infections nosocomiales' },
+          instructions: { fr: 'Choisissez la bonne réponse.' },
+          passingScorePercent: 70,
+          isCertifying: false,
+          questions: [],
+          status: 'PUBLISHED',
+          version: '1.0.0',
+          updatedAt: NOW,
+        },
+      ],
+    });
+
+    await expect(db.resources_catalog.get(archivedTestRow.id)).resolves.toBeUndefined();
+    await expect(db.resource_contents.get(archivedTestRow.id)).resolves.toBeUndefined();
+    await expect(db.assessments_catalog.get('assess-hygiene-mains-1')).resolves.toBeUndefined();
+    await expect(db.resources_catalog.get(publishedRow.id)).resolves.toBeDefined();
+    await expect(
+      db.assessments_catalog.get('assess-prevention-infections-nosocomiales-1'),
+    ).resolves.toBeDefined();
+    await expect(db.favorites_and_plans.get('fav-1')).resolves.toBeDefined();
   });
 });

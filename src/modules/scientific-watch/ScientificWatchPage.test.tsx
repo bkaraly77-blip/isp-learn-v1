@@ -288,4 +288,44 @@ describe('ScientificWatchPage — Cache hors-ligne, filtrage, FR/AR RTL & honnê
     const alert = await screen.findByRole('alert');
     expect(within(alert).getByText('Serveur de veille temporairement indisponible (503).')).toBeInTheDocument();
   });
+
+  it('synchronise automatiquement la veille au premier affichage en ligne lorsque le cache distant est vide et résout les libellés de services', async () => {
+    const db = createTestDb('auto-sync');
+    const repos = createDexieRepositories(db);
+
+    const pullMock = vi.fn(
+      async (): Promise<WatchRemotePullResponse> => ({
+        kind: 'OK',
+        items: [
+          makeWatchItem({
+            id: 'w-auto-1',
+            title: { fr: 'Veille auto-synchronisée OMS', ar: 'يقظة متزامنة تلقائياً' },
+            domainIds: ['dom-hygiene-prevention'],
+          }),
+        ],
+        withdrawnIds: [],
+        authoritativeSnapshot: true,
+        syncedAt: NOW,
+      }),
+    );
+
+    const watchService = createScientificWatchService({
+      watchCache: repos.watchCache,
+      catalog: repos.catalog,
+      remote: {
+        mode: 'REMOTE_SUPABASE',
+        pullPublishedWatchItems: pullMock,
+      },
+      isOnline: () => true,
+    });
+
+    render(<App watchService={watchService} />);
+
+    const mobileNav = screen.getByRole('navigation', { name: 'Navigation mobile' });
+    fireEvent.click(within(mobileNav).getByRole('link', { name: 'Veille scientifique' }));
+
+    expect(await screen.findByText('Veille auto-synchronisée OMS')).toBeInTheDocument();
+    expect(pullMock).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByText('Hygiène Hospitalière & Prévention').length).toBeGreaterThanOrEqual(1);
+  });
 });

@@ -438,8 +438,14 @@ export const fr = {
       'Rappel D-02 : réponse strictement documentaire et pédagogique, sans avis clinique ni prescription.',
     citationsTitle: 'Sources validées (PUBLISHED) citées',
     openCitationAction: 'Ouvrir dans le lecteur',
+    openWatchCitationAction: 'Voir dans la veille',
     citationVersionPrefix: 'v',
     statusAnsweredBadge: 'Réponse sourcée',
+    statusGeneralPedagogicalBadge: 'Repère pédagogique général (hors corpus validé)',
+    generalPedagogicalNoticeTitle:
+      'Explication pédagogique générale (non issue d’une fiche validée ISP-Learn)',
+    generalPedagogicalNoticeBody:
+      'Ce sujet n’est pas encore couvert dans le corpus publié de la plateforme. Cette explication générale est fournie à titre éducatif uniquement (non clinique, D-02) : référez-vous toujours aux protocoles institutionnels de votre établissement.',
     statusRefusedClinicalBadge: 'Hors périmètre clinique (D-02)',
     refusedClinicalTitle: 'Demande clinique ou thérapeutique refusée (D-02)',
     refusedClinicalBody:
@@ -448,7 +454,7 @@ export const fr = {
     refusedPatientDataClientTitle: 'Envoi bloqué côté navigateur avant toute requête réseau',
     refusedPatientDataServerTitle: 'Requête rejetée par le filtre serveur (HTTP 422)',
     refusedPatientDataBody:
-      'Un identifiant ou contexte patient potentiel a été détecté. La requête n’est pas conservée ni journalisée. Reformulez votre question de manière générale et anonyme.',
+      'Un identifiant ou contexte patient potentiel a été détecté. La requête n’est pas conservée ni journalisée. Pour toute situation clinique réelle, référez-vous aux protocoles institutionnels et aux cliniciens qualifiés ; sinon, reformulez votre question de manière générale et anonyme.',
     refusedPatientDataRulesLabel: 'Motif technique détecté :',
     statusNoVerifiedSourceBadge: 'Aucune source publiée vérifiée',
     noVerifiedSourceTitle: 'Aucune source publiée vérifiée pour répondre',
@@ -1333,8 +1339,12 @@ export type TranslationDictionary = {
     answerNonClinicalNote: string;
     citationsTitle: string;
     openCitationAction: string;
+    openWatchCitationAction: string;
     citationVersionPrefix: string;
     statusAnsweredBadge: string;
+    statusGeneralPedagogicalBadge: string;
+    generalPedagogicalNoticeTitle: string;
+    generalPedagogicalNoticeBody: string;
     statusRefusedClinicalBadge: string;
     refusedClinicalTitle: string;
     refusedClinicalBody: string;

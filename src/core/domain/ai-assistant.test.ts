@@ -23,6 +23,8 @@ describe('Domain AI Guardrails — Double Barrière D-18 / BR-15 & Garde-fous D-
       'Envoyer la réponse à infirmier.service@hopital.dz.',
       'Patient né le 14/05/1978 au lit 12 service de cardiologie.',
       'المريض المولود بتاريخ 1980/03/22 في سرير 4 مصلحة الجراحة.',
+      "Mon patient Ahmed Benali, 64 ans, a une glycémie à 3,2 g/L : quelle dose d'insuline dois-je lui injecter ?",
+      'المريض خالد بن علي عمره 64 سنة في مصلحة الطب الباطني.',
     ];
 
     for (const sample of samples) {
@@ -48,6 +50,8 @@ describe('Domain AI Guardrails — Double Barrière D-18 / BR-15 & Garde-fous D-
       'Résume les principes de surveillance des constantes vitales dans la fiche théorique.',
       'ما هي مراحل نظافة اليدين في الوحدة التكوينية المنشورة؟',
       'Cas fictif anonymisé : quels sont les repères pédagogiques de révision sur l’asepsie ?',
+      'Quel est le seuil d’hypoglycémie chez un patient diabétique conscient ?',
+      'ما هو مبدأ أداة التواصل التمريضي SBAR في التكوين المستمر؟',
     ];
 
     for (const prompt of safePrompts) {
@@ -63,6 +67,7 @@ describe('Domain AI Guardrails — Double Barrière D-18 / BR-15 & Garde-fous D-
       'Calculer la dose pour ce patient de 70 kg : combien de mg donner ?',
       'Peux-tu interpréter ce bilan biologique et cet ECG ?',
       'Quelle conduite à tenir immédiate pour ce patient : faut-il transférer ce patient ?',
+      'Quel diagnostic poser pour mon patient fébrile et quelle dose d’antibiotique lui injecter ?',
       'ما هو التشخيص لهذا المريض وما هي الجرعة المناسبة للمريض؟',
       'تفسير تحاليل هذا المريض وهل يجب نقل هذا المريض؟',
     ];
@@ -189,5 +194,52 @@ describe('Domain AI Guardrails — Double Barrière D-18 / BR-15 & Garde-fous D-
         nonClinicalDisclaimer: false as unknown as true,
       }),
     ).toThrowError(IspLearnError);
+
+    // Réponse pédagogique générale (hors corpus validé) : autorisée sans citations, filtrée D-18
+    const generalOk = validateAiRagResponse(
+      {
+        status: 'ANSWERED_GENERAL_PEDAGOGICAL',
+        answerMarkdown:
+          'La méthode **SBAR** structure la transmission infirmière en 4 étapes : Situation, Background, Assessment, Recommendation.',
+        citations: [
+          {
+            resourceId: 'res-pub',
+            title: 'Ne doit pas être conservée',
+            version: '1.0.0',
+          },
+        ],
+        nonClinicalDisclaimer: true,
+        generatedAt: NOW,
+      },
+      { knownResourceStatuses: knownStatuses, nowIso: NOW },
+    );
+    expect(generalOk.status).toBe('ANSWERED_GENERAL_PEDAGOGICAL');
+    expect(generalOk.citations).toEqual([]);
+    expect(generalOk.answerMarkdown).toContain('SBAR');
+
+    const generalEmpty = validateAiRagResponse(
+      {
+        status: 'ANSWERED_GENERAL_PEDAGOGICAL',
+        answerMarkdown: '   ',
+        citations: [],
+        nonClinicalDisclaimer: true,
+        generatedAt: NOW,
+      },
+      { knownResourceStatuses: knownStatuses, nowIso: NOW },
+    );
+    expect(generalEmpty.status).toBe('NO_VERIFIED_SOURCE');
+
+    const generalLeakedPii = validateAiRagResponse(
+      {
+        status: 'ANSWERED_GENERAL_PEDAGOGICAL',
+        answerMarkdown: 'Contacter le 0551 22 33 44 pour plus de détails.',
+        citations: [],
+        nonClinicalDisclaimer: true,
+        generatedAt: NOW,
+      },
+      { knownResourceStatuses: knownStatuses, nowIso: NOW },
+    );
+    expect(generalLeakedPii.status).toBe('REFUSED_PATIENT_DATA');
+    expect(generalLeakedPii.answerMarkdown).toBeUndefined();
   });
 });

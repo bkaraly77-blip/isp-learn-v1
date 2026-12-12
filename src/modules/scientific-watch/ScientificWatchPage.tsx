@@ -8,12 +8,13 @@ import {
   Search,
   WifiOff,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppServices } from '../../app/app-services-context';
 import {
   filterWatchItems,
   isVerifiableWatchSourceUrl,
+  mergeHospitalServiceDomains,
   type WatchOverview,
 } from '../../core/application';
 import { useOnlineStatus } from '../../shared/hooks/useOnlineStatus';
@@ -44,6 +45,7 @@ export function ScientificWatchPage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<FormattedUiError | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const initialAutoSyncTriggeredRef = useRef(false);
 
   const loadOverview = useCallback(async () => {
     try {
@@ -62,11 +64,53 @@ export function ScientificWatchPage() {
 
     void watchService
       .getOverview()
-      .then((nextOverview) => {
-        if (active) {
-          setOverview(nextOverview);
-          setError(null);
+      .then(async (nextOverview) => {
+        if (!active) {
+          return;
         }
+        if (
+          !initialAutoSyncTriggeredRef.current &&
+          nextOverview.remoteMode === 'REMOTE_SUPABASE' &&
+          isOnline &&
+          nextOverview.items.length === 0 &&
+          nextOverview.lastSyncedAt === null
+        ) {
+          initialAutoSyncTriggeredRef.current = true;
+          setIsRefreshing(true);
+          try {
+            const refreshResult = await watchService.refreshFromRemote();
+            if (!active) {
+              return;
+            }
+            const refreshedOverview = await watchService.getOverview();
+            if (active) {
+              setOverview(refreshedOverview);
+              if (refreshResult.status === 'ERROR') {
+                setError({
+                  message:
+                    refreshResult.errorMessage ?? t('scientificWatch.genericRefreshError'),
+                  code: refreshResult.errorCode,
+                  details: [],
+                });
+              } else {
+                setError(null);
+              }
+            }
+          } catch (err: unknown) {
+            if (active) {
+              setOverview(nextOverview);
+              setError(formatUiError(err, t('scientificWatch.genericRefreshError')));
+            }
+          } finally {
+            if (active) {
+              setIsRefreshing(false);
+            }
+          }
+          return;
+        }
+
+        setOverview(nextOverview);
+        setError(null);
       })
       .catch((err: unknown) => {
         if (active) {
@@ -82,7 +126,7 @@ export function ScientificWatchPage() {
     return () => {
       active = false;
     };
-  }, [watchService, revision, t]);
+  }, [watchService, revision, isOnline, t]);
 
   const handleRefresh = useCallback(async () => {
     if (isRefreshing) {
@@ -120,16 +164,31 @@ export function ScientificWatchPage() {
     }
   }, [isRefreshing, watchService, loadOverview, notifyDataChanged, t]);
 
+  const mergedDomains = useMemo(
+    () => mergeHospitalServiceDomains(overview?.domains ?? []),
+    [overview?.domains],
+  );
+
   const domainMap = useMemo(() => {
     const map = new Map<string, string>();
-    if (!overview) {
-      return map;
-    }
-    for (const domain of overview.domains) {
+    for (const domain of mergedDomains) {
       map.set(domain.id, resolveLocalizedText(domain.title, i18n.language));
     }
     return map;
-  }, [overview, i18n.language]);
+  }, [mergedDomains, i18n.language]);
+
+  const filterDomains = useMemo(() => {
+    if (!overview || overview.items.length === 0) {
+      return [];
+    }
+    const activeIds = new Set<string>();
+    for (const item of overview.items) {
+      for (const domainId of item.domainIds) {
+        activeIds.add(domainId);
+      }
+    }
+    return mergedDomains.filter((domain) => activeIds.has(domain.id));
+  }, [overview, mergedDomains]);
 
   const filteredItems = useMemo(() => {
     if (!overview) {
@@ -284,7 +343,7 @@ export function ScientificWatchPage() {
               </p>
             </div>
 
-            {overview.domains.length > 0 ? (
+            {filterDomains.length > 0 ? (
               <div className="space-y-2 text-start">
                 <p className="text-xs font-semibold text-[var(--text-secondary)]">
                   {t('scientificWatch.domainFilterLabel')}
@@ -306,7 +365,7 @@ export function ScientificWatchPage() {
                   >
                     {t('scientificWatch.allDomains')}
                   </button>
-                  {overview.domains.map((domain) => {
+                  {filterDomains.map((domain) => {
                     const isActive = selectedDomainId === domain.id;
                     return (
                       <button

@@ -436,8 +436,14 @@ export const ar: TranslationDictionary = {
       'تذكير D-02: إجابة وثائقية وبيداغوجية حصرياً، دون أي رأي سريري أو وصفة طبية.',
     citationsTitle: 'المصادر المعتمدة (PUBLISHED) المستشهد بها',
     openCitationAction: 'فتح في القارئ',
+    openWatchCitationAction: 'عرض في اليقظة العلمية',
     citationVersionPrefix: 'إصدار ',
     statusAnsweredBadge: 'إجابة موثقة بالمصادر',
+    statusGeneralPedagogicalBadge: 'مرجع بيداغوجي عام (خارج الرصيد المعتمد)',
+    generalPedagogicalNoticeTitle:
+      'شرح بيداغوجي عام (غير مستمد من بطاقة معتمدة في ISP-Learn)',
+    generalPedagogicalNoticeBody:
+      'هذا الموضوع غير مغطى بعد في الرصيد المنشور للمنصة. يُقدَّم هذا الشرح العام لأغراض تعليمية فقط (غير سريري، D-02): يُرجى دائماً الرجوع إلى البروتوكولات المؤسسية لمؤسستك الصحية.',
     statusRefusedClinicalBadge: 'خارج النطاق السريري (D-02)',
     refusedClinicalTitle: 'رفض الطلب السريري أو العلاجي (D-02)',
     refusedClinicalBody:
@@ -446,7 +452,7 @@ export const ar: TranslationDictionary = {
     refusedPatientDataClientTitle: 'تم الحظر على المتصفح قبل أي طلب شبكي',
     refusedPatientDataServerTitle: 'تم رفض الطلب من مرشح الخادم (HTTP 422)',
     refusedPatientDataBody:
-      'تم رصد معرف أو سياق محتمل لمريض. لم يتم حفظ الطلب أو تسجيله. أعد صياغة سؤالك بشكل عام ومجهول الهوية.',
+      'تم رصد معرف أو سياق محتمل لمريض. لم يتم حفظ الطلب أو تسجيله. لأي حالة سريرية حقيقية، يُرجى الرجوع إلى البروتوكولات المؤسسية والأطباء المؤهلين؛ وإلا فأعد صياغة سؤالك بشكل عام ومجهول الهوية.',
     refusedPatientDataRulesLabel: 'السبب التقني المرصود:',
     statusNoVerifiedSourceBadge: 'لا يوجد مصدر منشور موثق',
     noVerifiedSourceTitle: 'لا يوجد مصدر منشور موثق للإجابة',

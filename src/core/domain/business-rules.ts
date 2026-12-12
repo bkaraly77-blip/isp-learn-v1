@@ -256,8 +256,27 @@ const PATIENT_DATA_PATTERNS: readonly { rule: string; regex: RegExp }[] = [
       /\b(?:nom\s+du\s+patient|patient\s*:|dossier\s+patient|n[°o]\s*dossier|ipp\s*[:#-]?\s*[a-z0-9-]+)\b/gi,
   },
   {
+    rule: 'EXPLICIT_PATIENT_IDENTITY_MARKER_FR',
+    regex:
+      /\b(?:[Mm]on|[Mm]a|[Ll]e|[Ll]a|[Cc]e|[Cc]ette|[Uu]n|[Uu]ne)\s+[Pp]atient(?:e)?\s+(?:(?:M\.|Mme|Mr\.?)\s+)?[A-ZÀ-Ý][a-zà-ÿ'-]{1,}(?:\s+[A-ZÀ-Ý][a-zà-ÿ'-]{1,})?/g,
+  },
+  {
+    rule: 'EXPLICIT_PATIENT_IDENTITY_MARKER_FR',
+    regex:
+      /\b(?:M\.|Mme|Monsieur|Madame)\s+[A-ZÀ-Ý][a-zà-ÿ'-]{1,}(?:\s+[A-ZÀ-Ý][a-zà-ÿ'-]{1,})?(?=[^.!?\n]{0,80}(?:\b\d{1,3}\s*ans\b|patient|glyc[ée]mie|insuline|tension|fi[èe]vre|dose|posologie|diagnostic|service|lit|chambre|bilan|perfusion|douleur))/g,
+  },
+  {
+    rule: 'EXPLICIT_PATIENT_IDENTITY_MARKER_FR',
+    regex: /\bpatient(?:e)?\s+(?:nomm[ée]e?|appel[ée]e?)\s+[A-Za-zÀ-ÿ'-]{2,}/gi,
+  },
+  {
     rule: 'EXPLICIT_PATIENT_IDENTITY_MARKER_AR',
     regex: /(?:اسم\s+المريض|رقم\s+ملف\s+المريض|رقم\s+الضمان\s+الاجتماعي)/g,
+  },
+  {
+    rule: 'EXPLICIT_PATIENT_IDENTITY_MARKER_AR',
+    regex:
+      /(?:المريض(?:ة)?|السيد(?:ة)?)\s+(?:المدعو(?:ة)?\s+)?[\u0600-\u06FF]{2,}(?:\s+[\u0600-\u06FF]{2,})?(?=[^\n]{0,40}\d{1,3}\s*(?:سنة|عام|عاماً|عاما))/g,
   },
   {
     rule: 'PHONE_NUMBER',

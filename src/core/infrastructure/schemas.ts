@@ -318,6 +318,7 @@ export const aiCitationSchema = z.object({
   sectionHeading: nonEmptyStringSchema.optional(),
   version: nonEmptyStringSchema,
   editorialStatus: editorialStatusSchema.optional(),
+  sourceKind: z.enum(['EDITORIAL_RESOURCE', 'SCIENTIFIC_WATCH']).optional(),
 });
 
 export const aiQueryResponseSchema = z.object({

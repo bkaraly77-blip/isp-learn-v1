@@ -379,6 +379,8 @@ export function AiAssistantPage() {
               const isPatientBlocked = response.status === 'REFUSED_PATIENT_DATA';
               const isClinicalRefused = response.status === 'REFUSED_CLINICAL';
               const isNoSource = response.status === 'NO_VERIFIED_SOURCE';
+              const isGeneralPedagogical =
+                response.status === 'ANSWERED_GENERAL_PEDAGOGICAL';
               const isRateLimited = response.status === 'RATE_LIMITED';
 
               return (
@@ -406,6 +408,10 @@ export function AiAssistantPage() {
 
                       {response.status === 'ANSWERED' ? (
                         <Badge variant="brand">{t('aiAssistant.statusAnsweredBadge')}</Badge>
+                      ) : isGeneralPedagogical ? (
+                        <Badge variant="notice">
+                          {t('aiAssistant.statusGeneralPedagogicalBadge')}
+                        </Badge>
                       ) : isClinicalRefused ? (
                         <Badge variant="notice">
                           {t('aiAssistant.statusRefusedClinicalBadge')}
@@ -460,16 +466,22 @@ export function AiAssistantPage() {
                                   <button
                                     type="button"
                                     onClick={() =>
-                                      openResource(citation.resourceId, {
-                                        ...(citation.sectionId
-                                          ? { sectionId: citation.sectionId }
-                                          : {}),
-                                        returnTo: 'ai-assistant',
-                                      })
+                                      citation.sourceKind === 'SCIENTIFIC_WATCH'
+                                        ? navigate('scientific-watch')
+                                        : openResource(citation.resourceId, {
+                                            ...(citation.sectionId
+                                              ? { sectionId: citation.sectionId }
+                                              : {}),
+                                            returnTo: 'ai-assistant',
+                                          })
                                     }
                                     className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-on-primary)]"
                                   >
-                                    <span>{t('aiAssistant.openCitationAction')}</span>
+                                    <span>
+                                      {citation.sourceKind === 'SCIENTIFIC_WATCH'
+                                        ? t('aiAssistant.openWatchCitationAction')
+                                        : t('aiAssistant.openCitationAction')}
+                                    </span>
                                     <ArrowRight
                                       className="h-3.5 w-3.5 shrink-0 rtl:rotate-180"
                                       aria-hidden={true}
@@ -480,6 +492,27 @@ export function AiAssistantPage() {
                             </ul>
                           </div>
                         ) : null}
+                      </div>
+                    ) : null}
+
+                    {isGeneralPedagogical && response.answerMarkdown ? (
+                      <div className="space-y-4">
+                        <div className="space-y-1 rounded-xl border border-[var(--notice-border)] bg-[var(--notice-bg)] p-3.5 text-[var(--notice-text)]">
+                          <p className="text-xs font-semibold">
+                            {t('aiAssistant.generalPedagogicalNoticeTitle')}
+                          </p>
+                          <p className="text-xs leading-relaxed">
+                            {t('aiAssistant.generalPedagogicalNoticeBody')}
+                          </p>
+                        </div>
+
+                        <StructuredContentRenderer markdown={response.answerMarkdown} />
+
+                        <p className="rounded-xl border border-[var(--quiet-notice-border)] bg-[var(--quiet-notice-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--quiet-notice-text)]">
+                          {t('aiAssistant.answerNonClinicalNote')}
+                        </p>
+
+                        {fallbackActions}
                       </div>
                     ) : null}
 

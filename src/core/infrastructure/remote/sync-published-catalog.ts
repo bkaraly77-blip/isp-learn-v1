@@ -174,6 +174,75 @@ export function buildLocalizedResourceContent(
   };
 }
 
+export interface PublishedCatalogSnapshot {
+  taxonomyNodes: TaxonomyNode[] | null;
+  learningPaths: LearningPath[] | null;
+  resources: CanonicalResource[] | null;
+  contents: ResourceContent[] | null;
+  assessments: AssessmentDefinition[] | null;
+}
+
+async function pruneStaleKeys<T extends { id: string }>(
+  table: { toCollection: () => { primaryKeys: () => Promise<string[]> }; bulkDelete: (keys: string[]) => Promise<void> },
+  incomingItems: readonly T[],
+): Promise<void> {
+  const incomingIds = new Set(incomingItems.map((item) => item.id));
+  const existingKeys = await table.toCollection().primaryKeys();
+  const staleKeys = existingKeys.filter((key) => !incomingIds.has(key));
+  if (staleKeys.length > 0) {
+    await table.bulkDelete(staleKeys);
+  }
+}
+
+export async function applyPublishedCatalogSnapshotToLocalDb(
+  db: IspLearnDatabase,
+  snapshot: PublishedCatalogSnapshot,
+): Promise<number> {
+  const { taxonomyNodes, learningPaths, resources, contents, assessments } = snapshot;
+
+  await db.transaction(
+    'rw',
+    [
+      db.taxonomy_catalog,
+      db.learning_paths,
+      db.resources_catalog,
+      db.resource_contents,
+      db.assessments_catalog,
+    ],
+    async () => {
+      if (taxonomyNodes && taxonomyNodes.length > 0) {
+        await db.taxonomy_catalog.bulkPut(taxonomyNodes);
+      }
+      if (learningPaths && learningPaths.length > 0) {
+        await db.learning_paths.bulkPut(learningPaths);
+        await pruneStaleKeys(db.learning_paths, learningPaths);
+      }
+      if (resources && resources.length > 0) {
+        await db.resources_catalog.bulkPut(resources);
+        await pruneStaleKeys(db.resources_catalog, resources);
+
+        if (contents) {
+          await db.resource_contents.bulkPut(contents);
+          const activeResourceIds = new Set(resources.map((item) => item.id));
+          const existingContentKeys = await db.resource_contents.toCollection().primaryKeys();
+          const staleContentKeys = existingContentKeys.filter(
+            (key) => !activeResourceIds.has(key),
+          );
+          if (staleContentKeys.length > 0) {
+            await db.resource_contents.bulkDelete(staleContentKeys);
+          }
+        }
+      }
+      if (assessments && assessments.length > 0) {
+        await db.assessments_catalog.bulkPut(assessments);
+        await pruneStaleKeys(db.assessments_catalog, assessments);
+      }
+    },
+  );
+
+  return (resources?.length ?? 0) + (learningPaths?.length ?? 0);
+}
+
 export async function syncPublishedCatalogToLocalDb(targetDb?: IspLearnDatabase): Promise<number> {
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
   const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -201,88 +270,72 @@ export async function syncPublishedCatalogToLocalDb(targetDb?: IspLearnDatabase)
       .in('status', ['PUBLISHED', 'UPDATE_NEEDED']),
   ]);
 
-  const taxonomyNodes: TaxonomyNode[] = ((taxonomyRes.data ?? []) as TaxonomyRow[]).map((row) => ({
-    id: row.id,
-    kind: row.kind,
-    code: row.code,
-    title: toLocalizedText(row.title_fr, row.title_ar, row.code),
-    ...(row.description_fr
-      ? {
-          description: toLocalizedText(row.description_fr, row.description_ar, row.description_fr),
-        }
-      : {}),
-    ...(row.parent_id ? { parentId: row.parent_id } : {}),
-    order: row.sort_order ?? 0,
-    updatedAt: row.updated_at ?? nowIso,
-  }));
+  const taxonomyNodes: TaxonomyNode[] | null = taxonomyRes.error
+    ? null
+    : ((taxonomyRes.data ?? []) as TaxonomyRow[]).map((row) => ({
+        id: row.id,
+        kind: row.kind,
+        code: row.code,
+        title: toLocalizedText(row.title_fr, row.title_ar, row.code),
+        ...(row.description_fr
+          ? {
+              description: toLocalizedText(row.description_fr, row.description_ar, row.description_fr),
+            }
+          : {}),
+        ...(row.parent_id ? { parentId: row.parent_id } : {}),
+        order: row.sort_order ?? 0,
+        updatedAt: row.updated_at ?? nowIso,
+      }));
 
-  const learningPaths: LearningPath[] = ((pathsRes.data ?? []) as LearningPathRow[]).map((row) => ({
-    id: row.id,
-    slug: row.slug,
-    title: toLocalizedText(row.title_fr, row.title_ar, row.slug),
-    summary: toLocalizedText(row.summary_fr, row.summary_ar, row.slug),
-    learningObjectives: Array.isArray(row.learning_objectives) ? row.learning_objectives : [],
-    completionCriteria: row.completion_criteria ?? { minRequiredResourceRatio: 1 },
-    domainIds: Array.isArray(row.domain_ids) ? row.domain_ids : [],
-    competencyIds: Array.isArray(row.competency_ids) ? row.competency_ids : [],
-    items: Array.isArray(row.items) ? row.items : [],
-    estimatedMinutes: row.estimated_minutes ?? 30,
-    status: row.status,
-    version: row.version || '1.0.0',
-    updatedAt: row.updated_at ?? nowIso,
-  }));
+  const learningPaths: LearningPath[] | null = pathsRes.error
+    ? null
+    : ((pathsRes.data ?? []) as LearningPathRow[]).map((row) => ({
+        id: row.id,
+        slug: row.slug,
+        title: toLocalizedText(row.title_fr, row.title_ar, row.slug),
+        summary: toLocalizedText(row.summary_fr, row.summary_ar, row.slug),
+        learningObjectives: Array.isArray(row.learning_objectives) ? row.learning_objectives : [],
+        completionCriteria: row.completion_criteria ?? { minRequiredResourceRatio: 1 },
+        domainIds: Array.isArray(row.domain_ids) ? row.domain_ids : [],
+        competencyIds: Array.isArray(row.competency_ids) ? row.competency_ids : [],
+        items: Array.isArray(row.items) ? row.items : [],
+        estimatedMinutes: row.estimated_minutes ?? 30,
+        status: row.status,
+        version: row.version || '1.0.0',
+        updatedAt: row.updated_at ?? nowIso,
+      }));
 
-  const resourceRows = (resourcesRes.data ?? []) as PublishedEditorialRow[];
-  const resources: CanonicalResource[] = resourceRows.map((row) =>
-    mapPublishedEditorialResource(row, nowIso),
-  );
-  const contents: ResourceContent[] = resourceRows.map((row) =>
-    buildLocalizedResourceContent(row, nowIso),
-  );
+  const resourceRows = resourcesRes.error ? null : ((resourcesRes.data ?? []) as PublishedEditorialRow[]);
+  const resources: CanonicalResource[] | null = resourceRows
+    ? resourceRows.map((row) => mapPublishedEditorialResource(row, nowIso))
+    : null;
+  const contents: ResourceContent[] | null = resourceRows
+    ? resourceRows.map((row) => buildLocalizedResourceContent(row, nowIso))
+    : null;
 
-  const assessments: AssessmentDefinition[] = ((assessmentsRes.data ?? []) as AssessmentRow[]).map(
-    (row) => ({
-      id: row.id,
-      ...(row.resource_id ? { resourceId: row.resource_id } : {}),
-      ...(row.learning_path_id ? { learningPathId: row.learning_path_id } : {}),
-      format: row.format,
-      title: toLocalizedText(row.title_fr, row.title_ar, row.id),
-      instructions: toLocalizedText(row.instructions_fr, row.instructions_ar, row.title_fr),
-      passingScorePercent: row.passing_score_percent ?? 70,
-      isCertifying: false,
-      questions: Array.isArray(row.questions) ? row.questions : [],
-      status: row.status,
-      version: row.version || '1.0.0',
-      updatedAt: row.updated_at ?? nowIso,
-    }),
-  );
+  const assessments: AssessmentDefinition[] | null = assessmentsRes.error
+    ? null
+    : ((assessmentsRes.data ?? []) as AssessmentRow[]).map((row) => ({
+        id: row.id,
+        ...(row.resource_id ? { resourceId: row.resource_id } : {}),
+        ...(row.learning_path_id ? { learningPathId: row.learning_path_id } : {}),
+        format: row.format,
+        title: toLocalizedText(row.title_fr, row.title_ar, row.id),
+        instructions: toLocalizedText(row.instructions_fr, row.instructions_ar, row.title_fr),
+        passingScorePercent: row.passing_score_percent ?? 70,
+        isCertifying: false,
+        questions: Array.isArray(row.questions) ? row.questions : [],
+        status: row.status,
+        version: row.version || '1.0.0',
+        updatedAt: row.updated_at ?? nowIso,
+      }));
 
   const db = targetDb ?? getDefaultIspLearnDatabase();
-  await db.transaction(
-    'rw',
-    [
-      db.taxonomy_catalog,
-      db.learning_paths,
-      db.resources_catalog,
-      db.resource_contents,
-      db.assessments_catalog,
-    ],
-    async () => {
-      if (taxonomyNodes.length > 0) {
-        await db.taxonomy_catalog.bulkPut(taxonomyNodes);
-      }
-      if (learningPaths.length > 0) {
-        await db.learning_paths.bulkPut(learningPaths);
-      }
-      if (resources.length > 0) {
-        await db.resources_catalog.bulkPut(resources);
-        await db.resource_contents.bulkPut(contents);
-      }
-      if (assessments.length > 0) {
-        await db.assessments_catalog.bulkPut(assessments);
-      }
-    },
-  );
-
-  return resources.length + learningPaths.length;
+  return applyPublishedCatalogSnapshotToLocalDb(db, {
+    taxonomyNodes,
+    learningPaths,
+    resources,
+    contents,
+    assessments,
+  });
 }
