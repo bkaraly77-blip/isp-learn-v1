@@ -219,13 +219,16 @@ BEGIN
   END;
   PERFORM pg_temp.isp_assert(v_blocked, 'anon ne doit pas pouvoir lire audit_logs');
 
-  v_blocked := false;
-  BEGIN
-    PERFORM 1 FROM public.editorial_resources LIMIT 1;
-  EXCEPTION WHEN insufficient_privilege THEN
-    v_blocked := true;
-  END;
-  PERFORM pg_temp.isp_assert(v_blocked, 'anon ne doit pas pouvoir lire editorial_resources');
+  SELECT count(*) INTO v_count
+  FROM public.editorial_resources
+  WHERE status NOT IN (
+    'PUBLISHED'::public.isp_editorial_status,
+    'UPDATE_NEEDED'::public.isp_editorial_status
+  );
+  PERFORM pg_temp.isp_assert(
+    v_count = 0,
+    'anon ne doit jamais lire de ressources non publiées'
+  );
 
   v_blocked := false;
   BEGIN

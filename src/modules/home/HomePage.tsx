@@ -1,14 +1,13 @@
 import {
   ArrowRight,
-  BarChart3,
   BookOpen,
-  Bot,
   CalendarClock,
   CheckCircle2,
   ChevronRight,
   ClipboardCheck,
   Clock,
   GraduationCap,
+  HelpCircle,
   Layers,
   Pin,
   Play,
@@ -34,6 +33,7 @@ import { getHospitalServiceIcon } from '../../shared/ui/hospital-service-icons';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
 import { getCurrentIsoWeek } from '../../shared/utils/iso-week';
 import { resolveLocalizedText } from '../../shared/utils/localized-text';
+import { useUserGuide } from '../help-onboarding/guide-context';
 import { RecommendationsPanel } from '../recommendations/RecommendationsPanel';
 
 function computeRatioPercent(completed: number, total: number): number {
@@ -45,9 +45,10 @@ function computeRatioPercent(completed: number, total: number): number {
 
 export function HomePage() {
   const { t, i18n } = useTranslation();
-  const { navigate, openCatalog, openResource, openAssessment, openAiAssistant } = useRouter();
+  const { navigate, openCatalog, openResource, openAssessment } = useRouter();
   const { service, revision, notifyDataChanged } = useAppServices();
   const { pinnedServiceId, togglePinnedService } = usePinnedHospitalService();
+  const { openGuide } = useUserGuide();
   const isOnline = useOnlineStatus();
   const { showToast } = useToast();
   const [overview, setOverview] = useState<HomeOverview | null>(null);
@@ -71,7 +72,7 @@ export function HomePage() {
         setOverview(result);
 
         if (
-          !result.hasCatalogContent &&
+          (!result.hasCatalogContent || result.totalResources === 0) &&
           !hasAutoSyncedRef.current &&
           import.meta.env.MODE !== 'test' &&
           isOnline &&
@@ -337,6 +338,79 @@ export function HomePage() {
         )
       ) : null}
 
+      <Card className="space-y-3">
+        <h2 className="text-start text-base font-semibold text-[var(--text-primary)]">
+          {t('home.quickLinksTitle')}
+        </h2>
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={() => navigate('library')}
+            className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 text-start text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] sm:text-sm"
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <BookOpen className="h-4 w-4 shrink-0 text-[var(--brand-text)]" aria-hidden={true} />
+              <span className="line-clamp-2">{t('nav.library')}</span>
+            </span>
+            <ArrowRight
+              className="hidden h-4 w-4 shrink-0 text-[var(--text-muted)] sm:block rtl:rotate-180"
+              aria-hidden={true}
+            />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('assessments')}
+            className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 text-start text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] sm:text-sm"
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <ClipboardCheck
+                className="h-4 w-4 shrink-0 text-[var(--brand-text)]"
+                aria-hidden={true}
+              />
+              <span className="line-clamp-2">{t('home.openAssessments')}</span>
+            </span>
+            <ArrowRight
+              className="hidden h-4 w-4 shrink-0 text-[var(--text-muted)] sm:block rtl:rotate-180"
+              aria-hidden={true}
+            />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('weekly-plan')}
+            className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 text-start text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] sm:text-sm"
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <CalendarClock
+                className="h-4 w-4 shrink-0 text-[var(--brand-text)]"
+                aria-hidden={true}
+              />
+              <span className="line-clamp-2">{t('home.openWeeklyPlan')}</span>
+            </span>
+            <ArrowRight
+              className="hidden h-4 w-4 shrink-0 text-[var(--text-muted)] sm:block rtl:rotate-180"
+              aria-hidden={true}
+            />
+          </button>
+
+          <button
+            type="button"
+            onClick={openGuide}
+            className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 text-start text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] sm:text-sm"
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <HelpCircle className="h-4 w-4 shrink-0 text-[var(--brand-text)]" aria-hidden={true} />
+              <span className="line-clamp-2">{t('home.openGuide')}</span>
+            </span>
+            <ArrowRight
+              className="hidden h-4 w-4 shrink-0 text-[var(--text-muted)] sm:block rtl:rotate-180"
+              aria-hidden={true}
+            />
+          </button>
+        </div>
+      </Card>
+
       {overview ? (
         <Card className="space-y-3">
           <div className="space-y-1 text-start">
@@ -576,6 +650,7 @@ export function HomePage() {
       {overview ? (
         <RecommendationsPanel
           hasCatalogContent={overview.hasCatalogContent}
+          totalResources={overview.totalResources}
           recommendations={overview.recommendations}
           dismissedRecommendations={overview.dismissedRecommendations}
           onOpenResource={(resourceId, learningPathId) =>
@@ -691,61 +766,6 @@ export function HomePage() {
           </p>
         </Card>
       ) : null}
-
-      <Card className="space-y-4">
-        <h2 className="text-start text-base font-semibold text-[var(--text-primary)]">
-          {t('home.quickLinksTitle')}
-        </h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <button
-            type="button"
-            onClick={() => navigate('assessments')}
-            className="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3 text-start text-sm font-medium text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
-          >
-            <span className="flex items-center gap-2.5">
-              <ClipboardCheck className="h-4 w-4 shrink-0 text-[var(--brand-text)]" aria-hidden={true} />
-              <span>{t('home.openAssessments')}</span>
-            </span>
-            <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] rtl:rotate-180" aria-hidden={true} />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate('weekly-plan')}
-            className="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3 text-start text-sm font-medium text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
-          >
-            <span className="flex items-center gap-2.5">
-              <CalendarClock className="h-4 w-4 shrink-0 text-[var(--brand-text)]" aria-hidden={true} />
-              <span>{t('home.openWeeklyPlan')}</span>
-            </span>
-            <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] rtl:rotate-180" aria-hidden={true} />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate('progress')}
-            className="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3 text-start text-sm font-medium text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
-          >
-            <span className="flex items-center gap-2.5">
-              <BarChart3 className="h-4 w-4 shrink-0 text-[var(--brand-text)]" aria-hidden={true} />
-              <span>{t('home.openProgress')}</span>
-            </span>
-            <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] rtl:rotate-180" aria-hidden={true} />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => openAiAssistant()}
-            className="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3 text-start text-sm font-medium text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
-          >
-            <span className="flex items-center gap-2.5">
-              <Bot className="h-4 w-4 shrink-0 text-[var(--brand-text)]" aria-hidden={true} />
-              <span>{t('home.openAiAssistant')}</span>
-            </span>
-            <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] rtl:rotate-180" aria-hidden={true} />
-          </button>
-        </div>
-      </Card>
 
       <NonClinicalNotice compact={true} />
     </div>

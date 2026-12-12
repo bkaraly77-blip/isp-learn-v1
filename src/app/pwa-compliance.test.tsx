@@ -179,4 +179,55 @@ describe('ISP-Learn Phase 5 — PWA prompt de mise à jour, indicateur hors-lign
       expect(flatAr[key].trim().length, `AR key empty: ${key}`).toBeGreaterThan(0);
     }
   });
+
+  it('affiche le bouton d’installation PWA sur beforeinstallprompt et le masque en mode standalone', async () => {
+    const controlled = createControlledPwaAdapter();
+    const originalMatchMedia = window.matchMedia;
+
+    try {
+      window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }));
+
+      render(<App pwaAdapter={controlled.adapter} />);
+
+      const mobileNav = screen.getByRole('navigation', { name: 'Navigation mobile' });
+      fireEvent.click(within(mobileNav).getByRole('link', { name: 'Plus' }));
+
+      const main = screen.getByRole('main');
+      expect(within(main).getByRole('button', { name: /Guide d’utilisation/i })).toBeInTheDocument();
+      expect(within(main).getByRole('button', { name: /Bibliothèque/i })).toBeInTheDocument();
+      expect(within(main).queryByRole('button', { name: 'Installer ISP-Learn' })).not.toBeInTheDocument();
+
+      const promptMock = vi.fn(async () => {});
+      const promptEvent = new Event('beforeinstallprompt', { cancelable: true }) as Event & {
+        prompt: () => Promise<void>;
+        userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+      };
+      promptEvent.prompt = promptMock;
+      promptEvent.userChoice = Promise.resolve({ outcome: 'accepted', platform: 'web' });
+
+      act(() => {
+        window.dispatchEvent(promptEvent);
+      });
+
+      const installBtn = await screen.findByRole('button', { name: 'Installer ISP-Learn' });
+      await act(async () => {
+        fireEvent.click(installBtn);
+      });
+
+      expect(promptMock).toHaveBeenCalledTimes(1);
+      expect(await screen.findByText('ISP-Learn a été installé sur votre appareil.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Installer ISP-Learn' })).not.toBeInTheDocument();
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
+  });
 });

@@ -7,6 +7,7 @@ import { resolveLocalizedText } from '../../shared/utils/localized-text';
 
 interface RecommendationsPanelProps {
   hasCatalogContent: boolean;
+  totalResources: number;
   recommendations: readonly ResolvedRecommendation[];
   dismissedRecommendations: readonly ResolvedRecommendation[];
   onOpenResource: (resourceId: string, learningPathId?: string) => void;
@@ -18,6 +19,7 @@ interface RecommendationsPanelProps {
 
 export function RecommendationsPanel({
   hasCatalogContent,
+  totalResources,
   recommendations,
   dismissedRecommendations,
   onOpenResource,
@@ -28,7 +30,7 @@ export function RecommendationsPanel({
 }: RecommendationsPanelProps) {
   const { t, i18n } = useTranslation();
 
-  if (!hasCatalogContent) {
+  if (!hasCatalogContent || totalResources === 0) {
     return null;
   }
 

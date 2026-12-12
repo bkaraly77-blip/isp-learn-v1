@@ -22,6 +22,8 @@ export const fr = {
     home: 'Accueil',
     catalog: 'Formations',
     library: 'Bibliothèque',
+    aiAssistant: 'Assistant IA',
+    aiAssistantShort: 'Assistant',
     scientificWatch: 'Veille scientifique',
     scientificWatchShort: 'Veille',
     more: 'Plus',
@@ -87,6 +89,7 @@ export const fr = {
     openAssessments: 'Évaluations formatives',
     openSearch: 'Recherche locale',
     openAiAssistant: 'Assistant IA',
+    openGuide: 'Guide d’utilisation',
     resumeSectionTitle: 'Reprendre ma lecture',
     resumeAction: 'Reprendre',
     resumeReadingMarker: 'Repère de lecture',
@@ -201,6 +204,8 @@ export const fr = {
     openAssessment: 'Lancer l’évaluation formative',
     externalReferenceLabel: 'Consulter la référence',
     askAiAboutResource: 'Poser une question documentaire (Assistant IA)',
+    askAiContextAction: 'Poser une question à l’IA sur cette leçon',
+    aiShortLabel: 'IA',
   },
   library: {
     title: 'Bibliothèque',
@@ -370,6 +375,11 @@ export const fr = {
     languageSection: 'Langue de l’interface',
     themeSection: 'Apparence',
     localTrackingSection: 'Suivi local',
+    libraryCardTitle: 'Bibliothèque',
+    libraryCardDescription: 'Favoris locaux, notes personnelles et sauvegarde JSON.',
+    quickUtilitiesSection: 'Aide & installation',
+    guideCardTitle: 'Guide d’utilisation',
+    guideCardDescription: 'Prendre en main les formations, le mode hors-ligne et l’Assistant IA.',
     progressCardTitle: 'Progression locale',
     progressCardDescription: 'Parcours, ressources terminées et positions de lecture.',
     weeklyPlanCardTitle: 'Plan hebdomadaire',
@@ -441,6 +451,12 @@ export const fr = {
       'Confidentialité : l’historique des échanges reste strictement volatile en mémoire pour cette session et n’est jamais enregistré localement par défaut.',
     clearHistoryButton: 'Effacer l’échange',
     historyClearedStatus: 'Historique de session effacé de la mémoire.',
+    copyAnswerButton: 'Copier',
+    copiedAnswerButton: 'Copié',
+    copyAnswerAriaLabel: 'Copier la réponse de l’assistant',
+    copySuccessToast: 'Réponse copiée dans le presse-papiers.',
+    copyErrorToast: 'Impossible de copier la réponse automatiquement.',
+    backToLesson: 'Retour à la leçon',
     connectedBadge: 'Assistant documentaire RAG connecté',
     offlineBadge: 'Hors ligne — Assistant IA indisponible',
     offlineTitle: 'Assistant IA indisponible hors ligne',
@@ -649,6 +665,32 @@ export const fr = {
     registrationErrorTitle: 'Service Worker indisponible',
     registrationErrorDescription:
       'L’enregistrement du mode hors-ligne a échoué. Vos données locales restent toutefois accessibles.',
+    installTitle: 'Installer l’application',
+    installAndroidDescription:
+      'Ajoutez ISP-Learn sur votre écran d’accueil pour un accès rapide, même hors ligne.',
+    installAction: 'Installer ISP-Learn',
+    installSuccessToast: 'ISP-Learn a été installé sur votre appareil.',
+    installIosDescription: 'Sur iPhone ou iPad (Safari), installez l’application en 2 étapes :',
+    installIosStep1: 'Appuyez sur le bouton Partager en bas de Safari.',
+    installIosStep2: 'Choisissez « Sur l’écran d’accueil », puis validez.',
+  },
+  guide: {
+    modalTitle: 'Guide d’utilisation',
+    modalSubtitle: 'Prise en main rapide d’ISP-Learn sur mobile et ordinateur.',
+    closeButton: 'Fermer le guide',
+    openGuideSidebarLabel: 'Guide d’utilisation',
+    formationsTitle: '1. Formations, mode hors-ligne & installation PWA',
+    formationsBody:
+      'Parcourez les parcours et fiches validées dans Formations. Les contenus synchronisés restent lisibles hors connexion. Sur Android/Chrome, installez l’application depuis Plus ; sur iPhone/iPad (Safari), utilisez Partager → Sur l’écran d’accueil.',
+    assessmentsTitle: '2. Auto-évaluations formatives (sans pénalité)',
+    assessmentsBody:
+      'Entraînez-vous avec les QCM, vignettes de cas fictifs, flashcards et scénarios cliniques. Chaque tentative est enregistrée localement sur votre appareil à titre purement formatif, sans note certificative.',
+    watchTitle: '3. Veille scientifique validée',
+    watchBody:
+      'Retrouvez les synthèses de recommandations (OMS, revues et sociétés savantes) soumises à une double relecture humaine scientifique et pédagogique avant publication.',
+    aiLegalTitle: '4. Assistant IA & cadre légal (Loi n° 18-07 / 25-11)',
+    aiLegalBody:
+      'L’Assistant IA répond uniquement à partir des fiches publiées et vérifiées, à but éducatif et non clinique. Ne saisissez jamais de données patient réelles (nom, NIN, CNAS, téléphone ou lit).',
   },
   auth: {
     sectionTitle: 'Compte connecté (optionnel)',
@@ -989,6 +1031,8 @@ export type TranslationDictionary = {
     home: string;
     catalog: string;
     library: string;
+    aiAssistant: string;
+    aiAssistantShort: string;
     scientificWatch: string;
     scientificWatchShort: string;
     more: string;
@@ -1051,6 +1095,7 @@ export type TranslationDictionary = {
     openAssessments: string;
     openSearch: string;
     openAiAssistant: string;
+    openGuide: string;
     resumeSectionTitle: string;
     resumeAction: string;
     resumeReadingMarker: string;
@@ -1158,6 +1203,8 @@ export type TranslationDictionary = {
     openAssessment: string;
     externalReferenceLabel: string;
     askAiAboutResource: string;
+    askAiContextAction: string;
+    aiShortLabel: string;
   };
   library: {
     title: string;
@@ -1313,6 +1360,11 @@ export type TranslationDictionary = {
     languageSection: string;
     themeSection: string;
     localTrackingSection: string;
+    libraryCardTitle: string;
+    libraryCardDescription: string;
+    quickUtilitiesSection: string;
+    guideCardTitle: string;
+    guideCardDescription: string;
     progressCardTitle: string;
     progressCardDescription: string;
     weeklyPlanCardTitle: string;
@@ -1369,6 +1421,12 @@ export type TranslationDictionary = {
     volatileHistoryNotice: string;
     clearHistoryButton: string;
     historyClearedStatus: string;
+    copyAnswerButton: string;
+    copiedAnswerButton: string;
+    copyAnswerAriaLabel: string;
+    copySuccessToast: string;
+    copyErrorToast: string;
+    backToLesson: string;
     connectedBadge: string;
     offlineBadge: string;
     offlineTitle: string;
@@ -1551,6 +1609,27 @@ export type TranslationDictionary = {
     dismissNotification: string;
     registrationErrorTitle: string;
     registrationErrorDescription: string;
+    installTitle: string;
+    installAndroidDescription: string;
+    installAction: string;
+    installSuccessToast: string;
+    installIosDescription: string;
+    installIosStep1: string;
+    installIosStep2: string;
+  };
+  guide: {
+    modalTitle: string;
+    modalSubtitle: string;
+    closeButton: string;
+    openGuideSidebarLabel: string;
+    formationsTitle: string;
+    formationsBody: string;
+    assessmentsTitle: string;
+    assessmentsBody: string;
+    watchTitle: string;
+    watchBody: string;
+    aiLegalTitle: string;
+    aiLegalBody: string;
   };
   auth: {
     sectionTitle: string;

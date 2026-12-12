@@ -466,21 +466,37 @@ export function ContentReaderPage() {
             ) : null}
           </div>
 
-          <button
-            type="button"
-            aria-expanded={isNotesOpen}
-            aria-controls="reader-notes-drawer"
-            onClick={() => {
-              setIsTocOpen(false);
-              setIsNotesOpen(true);
-            }}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)]"
-          >
-            <StickyNote className="h-4 w-4 shrink-0 text-[var(--brand-text)]" aria-hidden={true} />
-            <span>
-              {t('reader.notesDrawerTrigger')} ({notes.length})
-            </span>
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => openAiAssistant(data.resource.id)}
+              aria-label={t('reader.askAiContextAction')}
+              title={t('reader.askAiContextAction')}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--brand-soft-border)] bg-[var(--brand-soft)] px-2.5 py-2 text-xs font-semibold text-[var(--brand-text)] transition-colors hover:border-[var(--brand-primary)] sm:px-3"
+            >
+              <Bot className="h-4 w-4 shrink-0" aria-hidden={true} />
+              <span aria-hidden={true} className="sm:hidden">
+                {t('reader.aiShortLabel')}
+              </span>
+              <span className="hidden sm:inline">{t('reader.aiAssistantShortAction')}</span>
+            </button>
+
+            <button
+              type="button"
+              aria-expanded={isNotesOpen}
+              aria-controls="reader-notes-drawer"
+              onClick={() => {
+                setIsTocOpen(false);
+                setIsNotesOpen(true);
+              }}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)]"
+            >
+              <StickyNote className="h-4 w-4 shrink-0 text-[var(--brand-text)]" aria-hidden={true} />
+              <span>
+                {t('reader.notesDrawerTrigger')} ({notes.length})
+              </span>
+            </button>
+          </div>
 
           {isTocOpen && sortedSections.length > 1 ? (
             <nav

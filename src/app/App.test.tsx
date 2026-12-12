@@ -9,14 +9,14 @@ describe('ISP-Learn Phase 1 — Navigation, accessibilité et états honnêtes J
     const expectedSidebarLabels = [
       'Accueil',
       'Formations',
-      'Bibliothèque',
+      'Assistant IA',
       'Veille scientifique',
       'Plus',
     ];
     const expectedMobileLabels = [
       'Accueil',
       'Formations',
-      'Bibliothèque',
+      'Assistant',
       'Veille',
       'Plus',
     ];
@@ -32,8 +32,8 @@ describe('ISP-Learn Phase 1 — Navigation, accessibilité et états honnêtes J
 
     expect(sidebarLinks.map((link) => link.textContent)).toEqual(expectedSidebarLabels);
     expect(mobileLinks.map((link) => link.textContent)).toEqual(expectedMobileLabels);
+    expect(mobileLinks[2]).toHaveAttribute('aria-label', 'Assistant IA');
     expect(mobileLinks[3]).toHaveAttribute('aria-label', 'Veille scientifique');
-    expect(within(mobileNav).queryByText(/Assistant IA/i)).not.toBeInTheDocument();
   });
 
   it('supprime le badge Jalon 1 et permet de basculer langue et thème en 1 clic depuis l’en-tête', () => {
@@ -88,10 +88,7 @@ describe('ISP-Learn Phase 1 — Navigation, accessibilité et états honnêtes J
     ).toBeInTheDocument();
     expect(await screen.findByText('Aucune fiche de veille en cache local')).toBeInTheDocument();
 
-    fireEvent.click(within(mobileNav).getByRole('link', { name: 'Plus' }));
-    expect(screen.getByRole('heading', { level: 1, name: 'Plus' })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /Assistant IA/i }));
+    fireEvent.click(within(mobileNav).getByRole('link', { name: 'Assistant IA' }));
 
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('heading', { level: 1, name: 'Assistant IA' })).toBeInTheDocument();

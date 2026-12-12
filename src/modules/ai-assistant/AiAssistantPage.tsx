@@ -3,7 +3,9 @@ import {
   ArrowRight,
   BookOpen,
   Bot,
+  Check,
   ChevronDown,
+  Copy,
   FileText,
   Search,
   Send,
@@ -26,6 +28,7 @@ import { Badge } from '../../shared/ui/Badge';
 import { Card } from '../../shared/ui/Card';
 import { HonestStateCard } from '../../shared/ui/HonestStateCard';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
+import { useToast } from '../../shared/ui/toast-context';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
 import { resolveLocalizedText } from '../../shared/utils/localized-text';
 import { StructuredContentRenderer } from '../content-reader/StructuredContentRenderer';
@@ -46,6 +49,7 @@ export function AiAssistantPage() {
   const { t, i18n } = useTranslation();
   const { params, navigate, openResource } = useRouter();
   const { aiService, service } = useAppServices();
+  const { showToast } = useToast();
   const isOnline = useOnlineStatus();
 
   const [question, setQuestion] = useState('');
@@ -63,8 +67,10 @@ export function AiAssistantPage() {
   const [isSafetyDetailsOpen, setIsSafetyDetailsOpen] = useState(false);
   const [error, setError] = useState<FormattedUiError | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [copiedExchangeId, setCopiedExchangeId] = useState<string | null>(null);
   const questionInputRef = useRef<HTMLTextAreaElement | null>(null);
   const latestExchangeRef = useRef<HTMLDivElement | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
 
   const exchanges: readonly AiExchangeEntry[] = (() => {
     void historyRevision;
@@ -125,6 +131,14 @@ export function AiAssistantPage() {
       block: 'nearest',
     });
   }, [historyRevision, exchanges.length]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null && typeof window !== 'undefined') {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const isLocalOnlyMode = aiService.mode === 'LOCAL_NOOP';
   const locale = i18n.language === 'ar' ? 'ar' : 'fr';
@@ -209,9 +223,52 @@ export function AiAssistantPage() {
 
   function handleClearHistory() {
     aiService.clearHistory();
+    setQuestion('');
     setHistoryRevision((prev) => prev + 1);
     setError(null);
+    setCopiedExchangeId(null);
     setStatusMessage(t('aiAssistant.historyClearedStatus'));
+  }
+
+  async function handleCopyAnswer(exchangeId: string, markdown: string) {
+    let copied = false;
+    try {
+      if (
+        typeof navigator !== 'undefined' &&
+        navigator.clipboard &&
+        typeof navigator.clipboard.writeText === 'function'
+      ) {
+        await navigator.clipboard.writeText(markdown);
+        copied = true;
+      } else if (typeof document !== 'undefined') {
+        const helper = document.createElement('textarea');
+        helper.value = markdown;
+        helper.setAttribute('readonly', '');
+        helper.style.position = 'fixed';
+        helper.style.opacity = '0';
+        document.body.appendChild(helper);
+        helper.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(helper);
+      }
+    } catch {
+      copied = false;
+    }
+
+    if (copied) {
+      setCopiedExchangeId(exchangeId);
+      if (copyTimerRef.current !== null && typeof window !== 'undefined') {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      if (typeof window !== 'undefined') {
+        copyTimerRef.current = window.setTimeout(() => {
+          setCopiedExchangeId(null);
+        }, 2000);
+      }
+      showToast({ message: t('aiAssistant.copySuccessToast'), variant: 'success' });
+    } else {
+      showToast({ message: t('aiAssistant.copyErrorToast'), variant: 'error' });
+    }
   }
 
   const fallbackActions = (
@@ -237,16 +294,18 @@ export function AiAssistantPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <button
-          type="button"
-          onClick={() => navigate('more')}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3.5 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]"
-        >
-          <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden={true} />
-          <span>{t('a11y.backToMore')}</span>
-        </button>
-      </div>
+      {contextResourceId ? (
+        <div>
+          <button
+            type="button"
+            onClick={() => openResource(contextResourceId, { returnTo: 'catalog' })}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3.5 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]"
+          >
+            <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden={true} />
+            <span>{t('aiAssistant.backToLesson')}</span>
+          </button>
+        </div>
+      ) : null}
 
       <div className="space-y-2 text-start">
         <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
@@ -503,31 +562,59 @@ export function AiAssistantPage() {
                           {t('aiAssistant.assistantResponseLabel')}
                         </span>
 
-                        {response.status === 'ANSWERED' ? (
-                          <Badge variant="brand" className="rounded-xl sm:rounded-full">
-                            {t('aiAssistant.statusAnsweredBadge')}
-                          </Badge>
-                        ) : isGeneralPedagogical ? (
-                          <Badge variant="notice" className="rounded-xl sm:rounded-full">
-                            {t('aiAssistant.statusGeneralPedagogicalBadge')}
-                          </Badge>
-                        ) : isClinicalRefused ? (
-                          <Badge variant="notice" className="rounded-xl sm:rounded-full">
-                            {t('aiAssistant.statusRefusedClinicalBadge')}
-                          </Badge>
-                        ) : isPatientBlocked ? (
-                          <Badge variant="danger" className="rounded-xl sm:rounded-full">
-                            {t('aiAssistant.statusRefusedPatientDataBadge')}
-                          </Badge>
-                        ) : isNoSource ? (
-                          <Badge variant="neutral" className="rounded-xl sm:rounded-full">
-                            {t('aiAssistant.statusNoVerifiedSourceBadge')}
-                          </Badge>
-                        ) : (
-                          <Badge variant="notice" className="rounded-xl sm:rounded-full">
-                            {t('aiAssistant.statusRateLimitedBadge')}
-                          </Badge>
-                        )}
+                        <div className="flex flex-wrap items-center gap-2">
+                          {(response.status === 'ANSWERED' || isGeneralPedagogical) &&
+                          response.answerMarkdown ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleCopyAnswer(entry.id, response.answerMarkdown!)
+                              }
+                              aria-label={t('aiAssistant.copyAnswerAriaLabel')}
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)]"
+                            >
+                              {copiedExchangeId === entry.id ? (
+                                <Check
+                                  className="h-3.5 w-3.5 shrink-0 text-[var(--success-text)]"
+                                  aria-hidden={true}
+                                />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
+                              )}
+                              <span>
+                                {copiedExchangeId === entry.id
+                                  ? t('aiAssistant.copiedAnswerButton')
+                                  : t('aiAssistant.copyAnswerButton')}
+                              </span>
+                            </button>
+                          ) : null}
+
+                          {response.status === 'ANSWERED' ? (
+                            <Badge variant="brand" className="rounded-xl sm:rounded-full">
+                              {t('aiAssistant.statusAnsweredBadge')}
+                            </Badge>
+                          ) : isGeneralPedagogical ? (
+                            <Badge variant="notice" className="rounded-xl sm:rounded-full">
+                              {t('aiAssistant.statusGeneralPedagogicalBadge')}
+                            </Badge>
+                          ) : isClinicalRefused ? (
+                            <Badge variant="notice" className="rounded-xl sm:rounded-full">
+                              {t('aiAssistant.statusRefusedClinicalBadge')}
+                            </Badge>
+                          ) : isPatientBlocked ? (
+                            <Badge variant="danger" className="rounded-xl sm:rounded-full">
+                              {t('aiAssistant.statusRefusedPatientDataBadge')}
+                            </Badge>
+                          ) : isNoSource ? (
+                            <Badge variant="neutral" className="rounded-xl sm:rounded-full">
+                              {t('aiAssistant.statusNoVerifiedSourceBadge')}
+                            </Badge>
+                          ) : (
+                            <Badge variant="notice" className="rounded-xl sm:rounded-full">
+                              {t('aiAssistant.statusRateLimitedBadge')}
+                            </Badge>
+                          )}
+                        </div>
                       </div>
 
                       {response.status === 'ANSWERED' && response.answerMarkdown ? (

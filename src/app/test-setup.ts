@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterEach, beforeEach } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 import { changeAppLanguage } from '../core/i18n';
 import { getDefaultIspLearnDatabase } from '../core/infrastructure';
 
@@ -45,6 +45,8 @@ function installMatchMediaMock(): void {
 installMatchMediaMock();
 
 beforeEach(() => {
+  vi.stubEnv('VITE_SUPABASE_URL', '');
+  vi.stubEnv('VITE_SUPABASE_ANON_KEY', '');
   systemPrefersDark = false;
   listeners.clear();
   window.localStorage.clear();
@@ -52,6 +54,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   cleanup();
   const db = getDefaultIspLearnDatabase();
   if (db.isOpen()) {

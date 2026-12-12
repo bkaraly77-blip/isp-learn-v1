@@ -141,10 +141,8 @@ describe('AiAssistantPage (M07) — Garde-fous D-02/D-18, Citations M04, Hors-li
 
     const mobileNav = screen.getByRole('navigation', { name: 'Navigation mobile' });
     expect(within(mobileNav).getAllByRole('link')).toHaveLength(5);
-    expect(within(mobileNav).queryByText(/Assistant IA/i)).not.toBeInTheDocument();
 
-    fireEvent.click(within(mobileNav).getByRole('link', { name: 'Plus' }));
-    fireEvent.click(screen.getByRole('button', { name: /Assistant IA/i }));
+    fireEvent.click(within(mobileNav).getByRole('link', { name: 'Assistant IA' }));
 
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('heading', { level: 1, name: 'Assistant IA' })).toBeInTheDocument();
@@ -170,8 +168,7 @@ describe('AiAssistantPage (M07) — Garde-fous D-02/D-18, Citations M04, Hors-li
     render(<App aiPort={remotePort} />);
 
     const mobileNav = screen.getByRole('navigation', { name: 'Navigation mobile' });
-    fireEvent.click(within(mobileNav).getByRole('link', { name: 'Plus' }));
-    fireEvent.click(screen.getByRole('button', { name: /Assistant IA/i }));
+    fireEvent.click(within(mobileNav).getByRole('link', { name: 'Assistant IA' }));
 
     expect(screen.getByText('Assistant IA indisponible hors ligne')).toBeInTheDocument();
     expect(
@@ -246,7 +243,13 @@ describe('AiAssistantPage (M07) — Garde-fous D-02/D-18, Citations M04, Hors-li
     expect(await screen.findByRole('heading', { level: 1, name: 'Assistant IA' })).toBeInTheDocument();
     expect(screen.getByText(/Contexte de lecture actif/i)).toBeInTheDocument();
 
-    // 2. Question documentaire valide -> ANSWERED + mention compacte D-02 + citation vers M04
+    const writeTextSpy = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: writeTextSpy },
+    });
+
+    // 2. Question documentaire valide -> ANSWERED + mention compacte D-02 + copie + citation vers M04
     const input = screen.getByLabelText('Votre question documentaire ou pédagogique (anonymisée)');
     fireEvent.change(input, {
       target: { value: 'Quelle est la durée recommandée de la friction ?' },
@@ -261,6 +264,15 @@ describe('AiAssistantPage (M07) — Garde-fous D-02/D-18, Citations M04, Hors-li
     ).toBeInTheDocument();
     expect(screen.getByText('Technique des 7 temps · v1.2.0')).toBeInTheDocument();
 
+    // Copie en 1 tap avec toast
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Copier la réponse de l’assistant' }));
+    });
+    expect(writeTextSpy).toHaveBeenCalledWith(
+      'Selon la fiche validée, **la friction hydro-alcoolique** dure entre 20 et 30 secondes.',
+    );
+    expect(await screen.findByText('Réponse copiée dans le presse-papiers.')).toBeInTheDocument();
+
     // Clic sur la citation -> ouvre M04 sur la ressource citée
     fireEvent.click(screen.getByRole('button', { name: 'Ouvrir dans le lecteur' }));
     expect(
@@ -270,11 +282,10 @@ describe('AiAssistantPage (M07) — Garde-fous D-02/D-18, Citations M04, Hors-li
       }),
     ).toBeInTheDocument();
 
-    // Retour vers Assistant IA via Plus -> l'historique reste présent en mémoire volatile uniquement
+    // Retour vers Assistant IA via la barre de navigation -> l'historique reste présent en mémoire volatile uniquement
     fireEvent.click(screen.getByRole('button', { name: 'Quitter le lecteur' }));
     const mobileNavAfterReader = screen.getByRole('navigation', { name: 'Navigation mobile' });
-    fireEvent.click(within(mobileNavAfterReader).getByRole('link', { name: 'Plus' }));
-    fireEvent.click(screen.getByRole('button', { name: /Assistant IA/i }));
+    fireEvent.click(within(mobileNavAfterReader).getByRole('link', { name: 'Assistant IA' }));
     expect(
       await screen.findByText('Quelle est la durée recommandée de la friction ?'),
     ).toBeInTheDocument();
@@ -384,7 +395,7 @@ describe('AiAssistantPage (M07) — Garde-fous D-02/D-18, Citations M04, Hors-li
     expect(document.documentElement.dir).toBe('rtl');
     expect(document.documentElement.lang).toBe('ar');
 
-    fireEvent.click(screen.getByRole('button', { name: /المساعد الذكي/i }));
+    fireEvent.click(within(mobileNavAfterReader).getByRole('link', { name: 'المساعد الذكي' }));
     await waitFor(() => {
       expect(
         screen.getByRole('heading', { level: 1, name: 'المساعد الذكي' }),

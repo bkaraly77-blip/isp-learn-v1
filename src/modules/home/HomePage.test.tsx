@@ -186,10 +186,58 @@ describe('HomePage — Tableau de bord infirmier actionnable (Phase 2)', () => {
     const quickButtons = within(quickLinksCard!).getAllByRole('button');
     expect(quickButtons).toHaveLength(4);
     expect(quickButtons.map((btn) => btn.textContent)).toEqual([
+      'Bibliothèque',
       'Évaluations formatives',
       'Plan hebdomadaire',
-      'Suivi de progression',
-      'Assistant IA',
+      'Guide d’utilisation',
     ]);
+
+    // Ouverture & fermeture de la modale Guide d'utilisation depuis Accès rapides
+    fireEvent.click(within(quickLinksCard!).getByRole('button', { name: /Guide d’utilisation/i }));
+    const guideDialog = await screen.findByRole('dialog');
+    expect(
+      within(guideDialog).getByRole('heading', { name: 'Guide d’utilisation' }),
+    ).toBeInTheDocument();
+    fireEvent.click(within(guideDialog).getByRole('button', { name: 'Fermer le guide' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('n’affiche jamais "Toutes les ressources locales sont terminées" lorsqu’un parcours existe sans aucune ressource locale (0/0)', async () => {
+    const db = new IspLearnDatabase(
+      `isp-learn-home-zero-res-${Math.random().toString(36).slice(2, 10)}`,
+    );
+    activeDbs.push(db);
+    const repos = createDexieRepositories(db);
+    await repos.catalog.saveLearningPath({
+      id: 'path-empty',
+      slug: 'parcours-sans-ressources',
+      title: { fr: 'Parcours test sans ressources' },
+      summary: { fr: 'Résumé' },
+      learningObjectives: [],
+      completionCriteria: { minRequiredResourceRatio: 1 },
+      domainIds: ['dom-hygiene-prevention'],
+      competencyIds: [],
+      items: [{ resourceId: 'missing-res', order: 1, requirement: 'REQUIRED' }],
+      estimatedMinutes: 15,
+      status: 'PUBLISHED',
+      version: '1.0.0',
+      updatedAt: NOW,
+    });
+
+    const service = createLocalApplicationService({
+      preferences: repos.preferences,
+      catalog: repos.catalog,
+      progress: repos.progress,
+      personalWorkspace: repos.personalWorkspace,
+      backup: repos.backup,
+      serializer: repos.serializer,
+    });
+
+    render(<App service={service} />);
+
+    expect(await screen.findByText('Parcours test sans ressources')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Toutes les ressources locales sont terminées'),
+    ).not.toBeInTheDocument();
   });
 });

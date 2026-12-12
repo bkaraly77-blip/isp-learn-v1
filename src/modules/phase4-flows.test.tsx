@@ -242,7 +242,8 @@ function buildPhase4Bundle(): LocalDataExportBundle {
 
 async function importBundleViaLibrary(bundle: LocalDataExportBundle) {
   const mobileNav = screen.getByRole('navigation', { name: 'Navigation mobile' });
-  fireEvent.click(within(mobileNav).getByRole('link', { name: 'Bibliothèque' }));
+  fireEvent.click(within(mobileNav).getByRole('link', { name: 'Plus' }));
+  fireEvent.click(screen.getByRole('button', { name: /Bibliothèque/i }));
   fireEvent.click(await screen.findByRole('tab', { name: /Sauvegarde & Import/i }));
   fireEvent.click(screen.getByRole('button', { name: /Mode avancé/i }));
   const pasteInput = await screen.findByLabelText('Ou coller un contenu JSON ISP-Learn v1');

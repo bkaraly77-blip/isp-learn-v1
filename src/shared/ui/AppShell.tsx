@@ -1,9 +1,10 @@
 import {
   ArrowLeft,
-  BookOpen,
+  Bot,
   Compass,
   FolderHeart,
   GraduationCap,
+  HelpCircle,
   Home,
   Menu,
   Moon,
@@ -13,12 +14,14 @@ import {
   Stethoscope,
   Sun,
 } from 'lucide-react';
-import { useState, type ComponentType, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ComponentType, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppServices } from '../../app/app-services-context';
 import { useRouter, type PrimaryNavId } from '../../app/router-context';
 import { useTheme } from '../../app/theme-context';
 import { changeAppLanguage, type SupportedLanguage } from '../../core/i18n';
+import { UserGuideModal } from '../../modules/help-onboarding/UserGuideModal';
+import { UserGuideContext } from '../../modules/help-onboarding/guide-context';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { PwaUpdatePrompt } from './PwaUpdatePrompt';
 
@@ -27,17 +30,22 @@ interface NavDestination {
   labelKey:
     | 'nav.home'
     | 'nav.catalog'
-    | 'nav.library'
+    | 'nav.aiAssistant'
     | 'nav.scientificWatch'
     | 'nav.more';
-  mobileLabelKey?: 'nav.scientificWatchShort';
+  mobileLabelKey?: 'nav.aiAssistantShort' | 'nav.scientificWatchShort';
   icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
 }
 
 const PRIMARY_DESTINATIONS: readonly NavDestination[] = [
   { id: 'home', labelKey: 'nav.home', icon: Home },
   { id: 'catalog', labelKey: 'nav.catalog', icon: GraduationCap },
-  { id: 'library', labelKey: 'nav.library', icon: BookOpen },
+  {
+    id: 'ai-assistant',
+    labelKey: 'nav.aiAssistant',
+    mobileLabelKey: 'nav.aiAssistantShort',
+    icon: Bot,
+  },
   {
     id: 'scientific-watch',
     labelKey: 'nav.scientificWatch',
@@ -158,6 +166,20 @@ export function AppShell({ children }: AppShellProps) {
   const { t } = useTranslation();
   const { route, activeNav, getHref, navigate, returnFromReader } = useRouter();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
+
+  const openGuide = useCallback(() => {
+    setIsGuideOpen(true);
+  }, []);
+
+  const closeGuide = useCallback(() => {
+    setIsGuideOpen(false);
+  }, []);
+
+  const guideContextValue = useMemo(
+    () => ({ isGuideOpen, openGuide, closeGuide }),
+    [isGuideOpen, openGuide, closeGuide],
+  );
 
   const handleNavClick = (event: MouseEvent<HTMLAnchorElement>, id: PrimaryNavId) => {
     event.preventDefault();
@@ -168,44 +190,48 @@ export function AppShell({ children }: AppShellProps) {
 
   if (isDedicatedReader) {
     return (
-      <div className="min-h-dvh bg-[var(--surface-canvas)] text-[var(--text-primary)]">
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-lg focus:bg-[var(--brand-primary)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--brand-on-primary)] focus:shadow-lg"
-        >
-          {t('a11y.skipToContent')}
-        </a>
-
-        <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/95 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-sm sm:px-4 md:px-8">
-          <button
-            type="button"
-            onClick={returnFromReader}
-            className="inline-flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-sm font-medium text-[var(--text-primary)] hover:border-[var(--brand-primary)] sm:px-3.5"
+      <UserGuideContext.Provider value={guideContextValue}>
+        <div className="min-h-dvh bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-lg focus:bg-[var(--brand-primary)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--brand-on-primary)] focus:shadow-lg"
           >
-            <ArrowLeft className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden={true} />
-            <span aria-hidden={true} className="sm:hidden">
-              {t('reader.exitReaderShort')}
-            </span>
-            <span className="sr-only truncate sm:not-sr-only">{t('reader.exitReader')}</span>
-          </button>
+            {t('a11y.skipToContent')}
+          </a>
 
-          <HeaderUtilityControls showSearch={false} />
-        </header>
+          <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/95 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-sm sm:px-4 md:px-8">
+            <button
+              type="button"
+              onClick={returnFromReader}
+              className="inline-flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-sm font-medium text-[var(--text-primary)] hover:border-[var(--brand-primary)] sm:px-3.5"
+            >
+              <ArrowLeft className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden={true} />
+              <span aria-hidden={true} className="sm:hidden">
+                {t('reader.exitReaderShort')}
+              </span>
+              <span className="sr-only truncate sm:not-sr-only">{t('reader.exitReader')}</span>
+            </button>
 
-        <main
-          id="main-content"
-          tabIndex={-1}
-          className="mx-auto w-full max-w-3xl px-4 py-6 pb-[calc(3rem+env(safe-area-inset-bottom))] focus:outline-none md:px-8 md:py-8"
-        >
-          {children}
-        </main>
-        <PwaUpdatePrompt isDedicatedReader={true} />
-      </div>
+            <HeaderUtilityControls showSearch={false} />
+          </header>
+
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="mx-auto w-full max-w-3xl px-4 py-6 pb-[calc(3rem+env(safe-area-inset-bottom))] focus:outline-none md:px-8 md:py-8"
+          >
+            {children}
+          </main>
+          <PwaUpdatePrompt isDedicatedReader={true} />
+          <UserGuideModal />
+        </div>
+      </UserGuideContext.Provider>
     );
   }
 
   return (
-    <div className="min-h-dvh bg-[var(--surface-canvas)] text-[var(--text-primary)] md:flex">
+    <UserGuideContext.Provider value={guideContextValue}>
+      <div className="min-h-dvh bg-[var(--surface-canvas)] text-[var(--text-primary)] md:flex">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-lg focus:bg-[var(--brand-primary)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--brand-on-primary)] focus:shadow-lg"
@@ -283,14 +309,29 @@ export function AppShell({ children }: AppShellProps) {
           })}
         </nav>
 
-        {!isSidebarCollapsed ? (
-          <div className="shrink-0 border-t border-[var(--border-subtle)] p-3 text-start">
+        <div className="shrink-0 space-y-2 border-t border-[var(--border-subtle)] p-3 text-start">
+          <button
+            type="button"
+            onClick={openGuide}
+            aria-label={t('guide.openGuideSidebarLabel')}
+            title={isSidebarCollapsed ? t('guide.openGuideSidebarLabel') : undefined}
+            className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] ${
+              isSidebarCollapsed ? 'justify-center px-0' : ''
+            }`}
+          >
+            <HelpCircle className="h-4 w-4 shrink-0 text-[var(--brand-text)]" aria-hidden={true} />
+            {!isSidebarCollapsed ? (
+              <span className="truncate">{t('guide.openGuideSidebarLabel')}</span>
+            ) : null}
+          </button>
+
+          {!isSidebarCollapsed ? (
             <div className="flex items-center gap-2 rounded-xl bg-[var(--surface-subtle)] px-3 py-2 text-xs text-[var(--text-muted)]">
               <FolderHeart className="h-4 w-4 shrink-0 text-[var(--brand-text)]" aria-hidden={true} />
               <span className="truncate">{t('app.subtitle')}</span>
             </div>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -363,6 +404,8 @@ export function AppShell({ children }: AppShellProps) {
         })}
       </nav>
       <PwaUpdatePrompt />
+      <UserGuideModal />
     </div>
+    </UserGuideContext.Provider>
   );
 }

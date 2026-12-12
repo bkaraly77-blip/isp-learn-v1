@@ -1,11 +1,50 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { PwaUpdateAdapter } from '../core/application';
 import { createBrowserPwaUpdateAdapter } from '../core/infrastructure';
-import { PwaContext } from './pwa-context';
+import { PwaContext, type PwaInstallOutcome } from './pwa-context';
 
 interface PwaProviderProps {
   children: ReactNode;
   adapter?: PwaUpdateAdapter;
+}
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
+
+interface NavigatorWithStandalone extends Navigator {
+  standalone?: boolean;
+}
+
+function detectStandaloneDisplayMode(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+  const mediaStandalone =
+    typeof window.matchMedia === 'function'
+      ? window.matchMedia('(display-mode: standalone)').matches
+      : false;
+  const iosStandalone =
+    typeof window.navigator !== 'undefined' &&
+    (window.navigator as NavigatorWithStandalone).standalone === true;
+  return mediaStandalone || iosStandalone;
+}
+
+function detectIosSafari(): boolean {
+  if (typeof window === 'undefined' || typeof window.navigator === 'undefined') {
+    return false;
+  }
+  const ua = window.navigator.userAgent ?? '';
+  const isIosDevice =
+    /iphone|ipad|ipod/i.test(ua) ||
+    (/macintosh/i.test(ua) && (window.navigator.maxTouchPoints ?? 0) > 1);
+  if (!isIosDevice) {
+    return false;
+  }
+  const isWebKit = /webkit/i.test(ua);
+  const isOtherIosBrowser = /crios|fxios|edgios|opios/i.test(ua);
+  return isWebKit && !isOtherIosBrowser;
 }
 
 function formatPwaError(error: unknown): string {
@@ -23,12 +62,61 @@ export function PwaProvider({ children, adapter }: PwaProviderProps) {
   const [offlineReady, setOfflineReady] = useState(false);
   const [registrationError, setRegistrationError] = useState<string | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [isStandalone, setIsStandalone] = useState<boolean>(() => detectStandaloneDisplayMode());
+  const [canPromptInstall, setCanPromptInstall] = useState(false);
+  const isIosSafari = useMemo(() => !isStandalone && detectIosSafari(), [isStandalone]);
   const updateFnRef = useRef<(() => Promise<void>) | null>(null);
+  const deferredPromptRef = useRef<BeforeInstallPromptEvent | null>(null);
 
   const resolvedAdapter = useMemo(
     () => adapter ?? createBrowserPwaUpdateAdapter(),
     [adapter],
   );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return undefined;
+    }
+
+    const mediaQuery =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(display-mode: standalone)')
+        : null;
+
+    const syncStandaloneState = () => {
+      setIsStandalone(detectStandaloneDisplayMode());
+    };
+
+    const handleBeforeInstallPrompt = (event: Event) => {
+      const promptEvent = event as BeforeInstallPromptEvent;
+      if (typeof promptEvent.prompt !== 'function') {
+        return;
+      }
+      promptEvent.preventDefault();
+      deferredPromptRef.current = promptEvent;
+      setCanPromptInstall(true);
+    };
+
+    const handleAppInstalled = () => {
+      deferredPromptRef.current = null;
+      setCanPromptInstall(false);
+      setIsStandalone(true);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
+    if (mediaQuery && typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', syncStandaloneState);
+    }
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+      if (mediaQuery && typeof mediaQuery.removeEventListener === 'function') {
+        mediaQuery.removeEventListener('change', syncStandaloneState);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -98,26 +186,55 @@ export function PwaProvider({ children, adapter }: PwaProviderProps) {
     setRegistrationError(null);
   }, []);
 
+  const promptInstall = useCallback(async (): Promise<PwaInstallOutcome> => {
+    const promptEvent = deferredPromptRef.current;
+    if (!promptEvent) {
+      return 'unavailable';
+    }
+    try {
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      deferredPromptRef.current = null;
+      setCanPromptInstall(false);
+      if (choice?.outcome === 'accepted') {
+        return 'accepted';
+      }
+      return 'dismissed';
+    } catch {
+      deferredPromptRef.current = null;
+      setCanPromptInstall(false);
+      return 'unavailable';
+    }
+  }, []);
+
   const value = useMemo(
     () => ({
       needRefresh,
       offlineReady,
       registrationError,
       isUpdating,
+      isStandalone,
+      canPromptInstall,
+      isIosSafari,
       applyUpdate,
       dismissUpdatePrompt,
       dismissOfflineReady,
       dismissRegistrationError,
+      promptInstall,
     }),
     [
       needRefresh,
       offlineReady,
       registrationError,
       isUpdating,
+      isStandalone,
+      canPromptInstall,
+      isIosSafari,
       applyUpdate,
       dismissUpdatePrompt,
       dismissOfflineReady,
       dismissRegistrationError,
+      promptInstall,
     ],
   );
 

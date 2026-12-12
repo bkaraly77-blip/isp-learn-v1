@@ -28,11 +28,10 @@ test.describe('ISP-Learn — Parcours critiques E2E (J2 Phase 6)', () => {
     await expect(sidebarLinks).toHaveText([
       'Accueil',
       'Formations',
-      'Bibliothèque',
+      'Assistant IA',
       'Veille scientifique',
       'Plus',
     ]);
-    await expect(sidebarNav.getByRole('link', { name: 'Assistant IA' })).toHaveCount(0);
 
     // Vue Mobile (bottom bar)
     await page.setViewportSize({ width: 390, height: 844 });
@@ -42,7 +41,7 @@ test.describe('ISP-Learn — Parcours critiques E2E (J2 Phase 6)', () => {
     await expect(mobileLinks).toHaveText([
       'Accueil',
       'Formations',
-      'Bibliothèque',
+      'Assistant',
       'Veille',
       'Plus',
     ]);

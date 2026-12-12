@@ -143,7 +143,8 @@ describe('ISP-Learn Phase 3 — Écrans métier locaux (UI + IndexedDB)', () => 
     fireEvent.click(within(mobileNav).getByRole('link', { name: 'Formations' }));
     expect(await screen.findByText('Catalogue local vide')).toBeInTheDocument();
 
-    fireEvent.click(within(mobileNav).getByRole('link', { name: 'Bibliothèque' }));
+    fireEvent.click(within(mobileNav).getByRole('link', { name: 'Plus' }));
+    fireEvent.click(screen.getByRole('button', { name: /Bibliothèque/i }));
     expect(await screen.findByText('Aucun favori local')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: /Sauvegarde & Import/i }));
@@ -169,7 +170,8 @@ describe('ISP-Learn Phase 3 — Écrans métier locaux (UI + IndexedDB)', () => 
     render(<App />);
 
     const mobileNav = screen.getByRole('navigation', { name: 'Navigation mobile' });
-    fireEvent.click(within(mobileNav).getByRole('link', { name: 'Bibliothèque' }));
+    fireEvent.click(within(mobileNav).getByRole('link', { name: 'Plus' }));
+    fireEvent.click(screen.getByRole('button', { name: /Bibliothèque/i }));
 
     fireEvent.click(await screen.findByRole('tab', { name: /Sauvegarde & Import/i }));
     fireEvent.click(screen.getByRole('button', { name: /Mode avancé/i }));
@@ -261,7 +263,8 @@ describe('ISP-Learn Phase 3 — Écrans métier locaux (UI + IndexedDB)', () => 
     expect(screen.getByText('1 / 2')).toBeInTheDocument();
 
     // Vérifier Bibliothèque (favori + note visibles via onglets)
-    fireEvent.click(within(restoredMobileNav).getByRole('link', { name: 'Bibliothèque' }));
+    fireEvent.click(within(restoredMobileNav).getByRole('link', { name: 'Plus' }));
+    fireEvent.click(screen.getByRole('button', { name: /Bibliothèque/i }));
     expect(await screen.findByText('Favoris locaux (1)')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /Mes notes/i }));
     expect(await screen.findByText('Notes personnelles (1)')).toBeInTheDocument();

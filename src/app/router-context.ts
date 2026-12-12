@@ -1,9 +1,9 @@
 import { createContext, useContext } from 'react';
 
-export type PrimaryNavId = 'home' | 'catalog' | 'library' | 'scientific-watch' | 'more';
+export type PrimaryNavId = 'home' | 'catalog' | 'ai-assistant' | 'scientific-watch' | 'more';
 export type AppRoute =
   | PrimaryNavId
-  | 'ai-assistant'
+  | 'library'
   | 'editorial'
   | 'admin'
   | 'progress'
@@ -49,6 +49,7 @@ const HASH_ROUTE_MAP: Record<string, AppRoute> = {
   '#/bibliotheque': 'library',
   '#/veille': 'scientific-watch',
   '#/plus': 'more',
+  '#/assistant-ia': 'ai-assistant',
   '#/plus/assistant-ia': 'ai-assistant',
   '#/plus/editorial': 'editorial',
   '#/plus/admin': 'admin',
@@ -130,8 +131,9 @@ export function parseLocationFromHash(hash: string): ParsedLocation {
     return { route: 'catalog', params: {} };
   }
 
-  if (normalized.startsWith('#/plus/assistant-ia?')) {
-    const rawQuery = trimmed.slice('#/plus/assistant-ia?'.length);
+  if (normalized.startsWith('#/plus/assistant-ia?') || normalized.startsWith('#/assistant-ia?')) {
+    const queryIndex = trimmed.indexOf('?');
+    const rawQuery = queryIndex >= 0 ? trimmed.slice(queryIndex + 1) : '';
     const searchParams = new URLSearchParams(rawQuery);
     const resourceValue = searchParams.get('resource');
     return {
@@ -174,7 +176,7 @@ export function parseRouteFromHash(hash: string): AppRoute {
 
 export function getPrimaryNavForRoute(route: AppRoute): PrimaryNavId {
   if (
-    route === 'ai-assistant' ||
+    route === 'library' ||
     route === 'editorial' ||
     route === 'admin' ||
     route === 'progress' ||

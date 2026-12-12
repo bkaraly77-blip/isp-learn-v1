@@ -255,18 +255,28 @@ export async function syncPublishedCatalogToLocalDb(targetDb?: IspLearnDatabase)
   const nowIso = new Date().toISOString();
 
   const [taxonomyRes, pathsRes, resourcesRes, assessmentsRes] = await Promise.all([
-    supabase.from('editorial_taxonomy').select('*'),
+    supabase
+      .from('editorial_taxonomy')
+      .select(
+        'id,kind,code,title_fr,title_ar,description_fr,description_ar,parent_id,sort_order,updated_at',
+      ),
     supabase
       .from('editorial_learning_paths')
-      .select('*')
+      .select(
+        'id,slug,title_fr,title_ar,summary_fr,summary_ar,learning_objectives,completion_criteria,domain_ids,competency_ids,items,estimated_minutes,status,version,updated_at',
+      )
       .in('status', ['PUBLISHED', 'UPDATE_NEEDED']),
     supabase
       .from('editorial_resources')
-      .select('*')
+      .select(
+        'id,canonical_slug,version,kind,status,title_fr,title_ar,summary_fr,summary_ar,body_markdown_fr,body_markdown_ar,learning_objectives,domain_ids,competency_ids,estimated_minutes,published_at,updated_at',
+      )
       .in('status', ['PUBLISHED', 'UPDATE_NEEDED']),
     supabase
       .from('editorial_assessments')
-      .select('*')
+      .select(
+        'id,resource_id,learning_path_id,format,title_fr,title_ar,instructions_fr,instructions_ar,passing_score_percent,questions,status,version,updated_at',
+      )
       .in('status', ['PUBLISHED', 'UPDATE_NEEDED']),
   ]);
 
