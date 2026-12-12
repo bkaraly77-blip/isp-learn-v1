@@ -146,6 +146,9 @@ describe('ISP-Learn Phase 3 — Écrans métier locaux (UI + IndexedDB)', () => 
     fireEvent.click(within(mobileNav).getByRole('link', { name: 'Bibliothèque' }));
     expect(await screen.findByText('Aucun favori local')).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole('tab', { name: /Sauvegarde & Import/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Mode avancé/i }));
+
     const pasteInput = screen.getByLabelText('Ou coller un contenu JSON ISP-Learn v1');
     fireEvent.change(pasteInput, { target: { value: '{ json invalide' } });
     fireEvent.click(screen.getByRole('button', { name: 'Importer le JSON saisi' }));
@@ -167,6 +170,9 @@ describe('ISP-Learn Phase 3 — Écrans métier locaux (UI + IndexedDB)', () => 
 
     const mobileNav = screen.getByRole('navigation', { name: 'Navigation mobile' });
     fireEvent.click(within(mobileNav).getByRole('link', { name: 'Bibliothèque' }));
+
+    fireEvent.click(await screen.findByRole('tab', { name: /Sauvegarde & Import/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Mode avancé/i }));
 
     const pasteInput = await screen.findByLabelText('Ou coller un contenu JSON ISP-Learn v1');
     fireEvent.change(pasteInput, {
@@ -225,8 +231,9 @@ describe('ISP-Learn Phase 3 — Écrans métier locaux (UI + IndexedDB)', () => 
       'true',
     );
 
-    // Blocage D-18 / BR-15 sur note patient
-    const noteInput = screen.getByLabelText('Nouvelle note personnelle');
+    // Ouvrir le tiroir Notes + blocage D-18 / BR-15 sur note patient
+    fireEvent.click(screen.getByRole('button', { name: /Notes \(0\)/i }));
+    const noteInput = await screen.findByLabelText('Nouvelle note personnelle');
     fireEvent.change(noteInput, {
       target: { value: 'Patient: Amine K., tel 0550112233' },
     });
@@ -240,6 +247,8 @@ describe('ISP-Learn Phase 3 — Écrans métier locaux (UI + IndexedDB)', () => 
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la note' }));
     expect(await screen.findByText('Mémo anonymisé : friction 20-30s.')).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+
     // Quitter le lecteur : la navigation 5 onglets réapparaît
     fireEvent.click(screen.getByRole('button', { name: 'Quitter le lecteur' }));
     const restoredMobileNav = await screen.findByRole('navigation', {
@@ -251,10 +260,11 @@ describe('ISP-Learn Phase 3 — Écrans métier locaux (UI + IndexedDB)', () => 
     expect(await screen.findByText('1 / 1')).toBeInTheDocument();
     expect(screen.getByText('1 / 2')).toBeInTheDocument();
 
-    // Vérifier Bibliothèque (favori + note visibles)
+    // Vérifier Bibliothèque (favori + note visibles via onglets)
     fireEvent.click(within(restoredMobileNav).getByRole('link', { name: 'Bibliothèque' }));
     expect(await screen.findByText('Favoris locaux (1)')).toBeInTheDocument();
-    expect(screen.getByText('Notes personnelles (1)')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Mes notes/i }));
+    expect(await screen.findByText('Notes personnelles (1)')).toBeInTheDocument();
 
     // Vérifier Plus -> Progression locale
     fireEvent.click(within(restoredMobileNav).getByRole('link', { name: 'Plus' }));

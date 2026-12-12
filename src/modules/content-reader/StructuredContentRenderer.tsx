@@ -1,5 +1,57 @@
+import { AlertTriangle, Info, Lightbulb } from 'lucide-react';
 import { Fragment } from 'react';
+import { useTranslation } from 'react-i18next';
 import { parseInlineSegments, parseMarkdownBlocks } from './markdown-blocks';
+
+export type ReaderFontSize = 'sm' | 'md' | 'lg';
+
+const FONT_SIZE_CLASSES: Record<ReaderFontSize, string> = {
+  sm: 'text-[15px]',
+  md: 'text-base',
+  lg: 'text-lg',
+};
+
+type CalloutTone = 'warning' | 'takeaway' | 'info';
+
+const WARNING_PREFIX_REGEX =
+  /^(?:attention|alerte|précaution|contre-indication|vigilance|تنبيه|انتبه|تحذير)\b/i;
+const TAKEAWAY_PREFIX_REGEX =
+  /^(?:à retenir|a retenir|point clé|rappel|ملاحظة مهمة|للتذكر|نقطة أساسية|تذكير)\b/i;
+
+function classifyCalloutTone(lines: readonly string[]): CalloutTone {
+  const firstLine = (lines[0] ?? '').replace(/^[*_`]+/, '').trim();
+  if (WARNING_PREFIX_REGEX.test(firstLine)) {
+    return 'warning';
+  }
+  if (TAKEAWAY_PREFIX_REGEX.test(firstLine)) {
+    return 'takeaway';
+  }
+  return 'info';
+}
+
+const CALLOUT_STYLES: Record<
+  CalloutTone,
+  { container: string; iconClass: string; Icon: typeof Info }
+> = {
+  warning: {
+    container:
+      'border border-[var(--notice-border)]/70 border-s-4 border-s-[var(--notice-border)] bg-[var(--notice-bg)] text-[var(--notice-text)]',
+    iconClass: 'text-[var(--notice-text)]',
+    Icon: AlertTriangle,
+  },
+  takeaway: {
+    container:
+      'border border-[var(--brand-soft-border)] border-s-4 border-s-[var(--brand-primary)] bg-[var(--brand-soft)]/70 text-[var(--text-primary)]',
+    iconClass: 'text-[var(--brand-text)]',
+    Icon: Lightbulb,
+  },
+  info: {
+    container:
+      'border border-[var(--info-border)]/70 border-s-4 border-s-[var(--info-border)] bg-[var(--info-bg)] text-[var(--text-primary)]',
+    iconClass: 'text-[var(--info-text)]',
+    Icon: Info,
+  },
+};
 
 function renderInline(text: string) {
   const segments = parseInlineSegments(text);
@@ -21,7 +73,7 @@ function renderInline(text: string) {
         return (
           <code
             key={index}
-            className="rounded-md bg-[var(--surface-subtle)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-primary)]"
+            className="rounded-md bg-[var(--surface-subtle)] px-1.5 py-0.5 font-mono text-[0.875em] text-[var(--text-primary)]"
           >
             {segment.text}
           </code>
@@ -35,9 +87,14 @@ function renderInline(text: string) {
 
 interface StructuredContentRendererProps {
   markdown: string;
+  fontSize?: ReaderFontSize;
 }
 
-export function StructuredContentRenderer({ markdown }: StructuredContentRendererProps) {
+export function StructuredContentRenderer({
+  markdown,
+  fontSize = 'md',
+}: StructuredContentRendererProps) {
+  const { t } = useTranslation();
   const blocks = parseMarkdownBlocks(markdown);
 
   if (blocks.length === 0) {
@@ -45,30 +102,42 @@ export function StructuredContentRenderer({ markdown }: StructuredContentRendere
   }
 
   return (
-    <div className="space-y-3 text-start text-sm leading-relaxed text-[var(--text-secondary)]">
+    <div
+      className={`space-y-4 text-start leading-[1.75] rtl:leading-[1.9] text-[var(--text-primary)] ${FONT_SIZE_CLASSES[fontSize]}`}
+    >
       {blocks.map((block, index) => {
         switch (block.type) {
           case 'heading': {
             if (block.level === 2) {
               return (
-                <h4 key={index} className="pt-2 text-base font-semibold text-[var(--text-primary)]">
+                <h4
+                  key={index}
+                  className="max-w-[65ch] scroll-mt-20 pt-3 text-lg font-bold tracking-tight text-[var(--text-primary)]"
+                >
                   {renderInline(block.text)}
                 </h4>
               );
             }
             return (
-              <h5 key={index} className="pt-1 text-sm font-semibold text-[var(--text-primary)]">
+              <h5
+                key={index}
+                className="max-w-[65ch] scroll-mt-20 pt-2 text-base font-semibold text-[var(--text-primary)]"
+              >
                 {renderInline(block.text)}
               </h5>
             );
           }
 
           case 'paragraph':
-            return <p key={index}>{renderInline(block.text)}</p>;
+            return (
+              <p key={index} className="max-w-[65ch]">
+                {renderInline(block.text)}
+              </p>
+            );
 
           case 'unordered_list':
             return (
-              <ul key={index} className="list-disc space-y-1.5 ps-5">
+              <ul key={index} className="max-w-[65ch] list-disc space-y-2 ps-6">
                 {block.items.map((item, itemIdx) => (
                   <li key={itemIdx}>{renderInline(item)}</li>
                 ))}
@@ -77,65 +146,83 @@ export function StructuredContentRenderer({ markdown }: StructuredContentRendere
 
           case 'ordered_list':
             return (
-              <ol key={index} className="list-decimal space-y-1.5 ps-5">
+              <ol key={index} className="max-w-[65ch] list-decimal space-y-2 ps-6">
                 {block.items.map((item, itemIdx) => (
                   <li key={itemIdx}>{renderInline(item)}</li>
                 ))}
               </ol>
             );
 
-          case 'blockquote':
+          case 'blockquote': {
+            const tone = classifyCalloutTone(block.lines);
+            const { container, iconClass, Icon } = CALLOUT_STYLES[tone];
             return (
               <blockquote
                 key={index}
-                className="space-y-1 rounded-e-xl border-s-4 border-[var(--brand-primary)] bg-[var(--surface-subtle)] py-2.5 ps-4 pe-3 text-sm text-[var(--text-primary)]"
+                className={`max-w-[65ch] rounded-e-xl rounded-s-sm p-4 text-[0.9375em] leading-[1.7] rtl:leading-[1.85] ${container}`}
               >
-                {block.lines.map((line, lineIdx) => (
-                  <p key={lineIdx}>{renderInline(line)}</p>
-                ))}
+                <div className="flex items-start gap-3">
+                  <Icon className={`mt-1 h-4 w-4 shrink-0 ${iconClass}`} aria-hidden={true} />
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    {block.lines.map((line, lineIdx) => (
+                      <p key={lineIdx}>{renderInline(line)}</p>
+                    ))}
+                  </div>
+                </div>
               </blockquote>
             );
+          }
 
           case 'table':
             return (
-              <div
-                key={index}
-                className="overflow-x-auto rounded-xl border border-[var(--border-subtle)]"
-              >
-                <table className="min-w-full border-collapse text-start text-xs">
-                  <thead className="bg-[var(--surface-subtle)] text-[var(--text-primary)]">
-                    <tr>
-                      {block.headers.map((header, colIdx) => (
-                        <th
-                          key={colIdx}
-                          scope="col"
-                          className="border-b border-[var(--border-subtle)] px-3 py-2 text-start font-semibold"
-                        >
-                          {renderInline(header)}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {block.rows.map((row, rowIdx) => (
-                      <tr
-                        key={rowIdx}
-                        className="border-b border-[var(--border-subtle)] last:border-b-0"
-                      >
-                        {row.map((cell, colIdx) => (
-                          <td key={colIdx} className="px-3 py-2 text-start align-top">
-                            {renderInline(cell)}
-                          </td>
+              <div key={index} className="space-y-1.5">
+                <div
+                  role="region"
+                  aria-label={t('reader.tableScrollHint')}
+                  tabIndex={0}
+                  className="relative overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-[var(--shadow-card)]"
+                >
+                  <table className="min-w-full border-collapse text-start text-sm">
+                    <thead className="bg-[var(--surface-subtle)] text-[var(--text-primary)]">
+                      <tr>
+                        {block.headers.map((header, colIdx) => (
+                          <th
+                            key={colIdx}
+                            scope="col"
+                            className="border-b border-[var(--border-subtle)] px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide rtl:tracking-normal"
+                          >
+                            {renderInline(header)}
+                          </th>
                         ))}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {block.rows.map((row, rowIdx) => (
+                        <tr
+                          key={rowIdx}
+                          className="border-b border-[var(--border-subtle)] odd:bg-[var(--surface-card)] even:bg-[var(--surface-subtle)]/55 last:border-b-0"
+                        >
+                          {row.map((cell, colIdx) => (
+                            <td
+                              key={colIdx}
+                              className="px-4 py-3 text-start align-top text-sm leading-relaxed text-[var(--text-primary)]"
+                            >
+                              {renderInline(cell)}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="text-end text-[11px] text-[var(--text-muted)] sm:hidden">
+                  {t('reader.tableScrollHint')}
+                </p>
               </div>
             );
 
           case 'divider':
-            return <hr key={index} className="border-[var(--border-subtle)]" />;
+            return <hr key={index} className="max-w-[65ch] border-[var(--border-subtle)]" />;
         }
       })}
     </div>

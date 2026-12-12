@@ -110,4 +110,130 @@ describe('ContentReaderPage — bascule de langue FR / AR sur ressource publiée
       await db.delete();
     }
   });
+
+  it('gère la barre d’outils collante, A-/A/A+ (localStorage), le sommaire, les signets BR-04, les callouts et le tiroir Notes', async () => {
+    const db = new IspLearnDatabase(
+      `isp-learn-reader-p3-${Math.random().toString(36).slice(2, 10)}`,
+    );
+    const repos = createDexieRepositories(db);
+
+    await repos.catalog.saveResource({
+      id: 'res-p3',
+      slug: 'soins-aseptiques',
+      kind: 'LESSON',
+      title: { fr: 'Soins aseptiques', ar: 'الرعاية المعقمة' },
+      summary: { fr: 'Protocole de formation continue.' },
+      learningObjectives: [{ fr: 'Maîtriser les étapes.' }],
+      domainIds: [],
+      competencyIds: [],
+      estimatedMinutes: 15,
+      status: 'PUBLISHED',
+      version: '1.0.0',
+      publishedAt: NOW,
+      updatedAt: NOW,
+      nonClinicalDisclaimer: true,
+      containsRealPatientData: false,
+    });
+
+    await repos.catalog.saveResourceContent({
+      resourceId: 'res-p3',
+      version: '1.0.0',
+      locale: 'fr',
+      sections: [
+        {
+          id: 'sec-1',
+          heading: 'Préparation du matériel',
+          bodyMarkdown: [
+            '> Attention : vérifier la date de péremption avant ouverture.',
+            '',
+            '> À retenir : hygiène des mains préalable.',
+            '',
+            '| Étape | Action |',
+            '| --- | --- |',
+            '| 1 | Préparer le plateau |',
+          ].join('\n'),
+          order: 1,
+        },
+        {
+          id: 'sec-2',
+          heading: 'Réalisation du soin',
+          bodyMarkdown: 'Maintenir le champ stérile durant toute la procédure.',
+          order: 2,
+        },
+      ],
+      references: [],
+      keyTakeaways: ['Toujours respecter l’asepsie progressive.'],
+      updatedAt: NOW,
+    });
+
+    const service = createLocalApplicationService({
+      appMetadata: repos.appMetadata,
+      preferences: repos.preferences,
+      catalog: repos.catalog,
+      progress: repos.progress,
+      personalWorkspace: repos.personalWorkspace,
+      backup: repos.backup,
+      serializer: repos.serializer,
+    });
+
+    try {
+      window.location.hash = '#/lecteur/res-p3';
+      render(<App service={service} />);
+
+      const firstHeading = await screen.findByRole('heading', {
+        level: 3,
+        name: 'Préparation du matériel',
+      });
+      expect(firstHeading).toHaveClass('scroll-mt-20');
+
+      // Aucune écriture localStorage par défaut au montage
+      expect(window.localStorage.getItem('isp-learn:reader-font-size')).toBeNull();
+
+      // Bascule A+ puis A− avec persistance localStorage
+      fireEvent.click(screen.getByRole('button', { name: 'Agrandir la taille du texte' }));
+      expect(window.localStorage.getItem('isp-learn:reader-font-size')).toBe('lg');
+      expect(
+        screen.getByText('Maintenir le champ stérile durant toute la procédure.').parentElement,
+      ).toHaveClass('text-lg');
+
+      // Sommaire popover
+      fireEvent.click(screen.getByRole('button', { name: /Sommaire/i }));
+      expect(screen.getByRole('navigation', { name: 'Sommaire de la ressource' })).toBeInTheDocument();
+
+      // Signet de section + séparation stricte BR-04
+      const bookmarkButtons = screen.getAllByRole('button', {
+        name: 'Placer le repère sur cette section',
+      });
+      fireEvent.click(bookmarkButtons[0]!);
+      expect(await screen.findByText(/Repère enregistré : 50% \(sec-1\)/i)).toBeInTheDocument();
+      expect(bookmarkButtons[0]).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByText(/Non commencé \(0%\)/i)).toBeInTheDocument();
+
+      // Callouts & tableau
+      expect(screen.getByRole('region', { name: 'Tableau défilable horizontalement' })).toBeInTheDocument();
+      expect(screen.getByText(/vérifier la date de péremption/i)).toBeInTheDocument();
+      expect(screen.getByText(/hygiène des mains préalable/i)).toBeInTheDocument();
+
+      // Tiroir Notes : création, édition inline, suppression + blocage D-18
+      fireEvent.click(screen.getByRole('button', { name: /Notes \(0\)/i }));
+      const noteInput = await screen.findByLabelText('Nouvelle note personnelle');
+      fireEvent.change(noteInput, { target: { value: 'Mémo initial' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la note' }));
+      expect(await screen.findByText('Note personnelle enregistrée localement.')).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: 'Modifier la note' })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Modifier la note' }));
+      const editTextarea = screen.getByRole('textbox', { name: 'Modifier la note' });
+      fireEvent.change(editTextarea, { target: { value: 'Mémo révisé anonymisé' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+      expect(await screen.findByText('Note personnelle mise à jour.')).toBeInTheDocument();
+      expect(await screen.findByText('Mémo révisé anonymisé')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Supprimer la note' }));
+      expect(await screen.findByText('Aucune note enregistrée pour cette ressource.')).toBeInTheDocument();
+    } finally {
+      db.close();
+      await db.delete();
+    }
+  });
 });

@@ -1,4 +1,13 @@
-import { ArrowLeft, ArrowRight, ClipboardCheck, FolderInput, History } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  ClipboardCheck,
+  FolderInput,
+  History,
+  ShieldCheck,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppServices } from '../../app/app-services-context';
@@ -8,6 +17,7 @@ import {
   type AssessmentFormat,
   type AssessmentsOverview,
 } from '../../core/application';
+import { Badge } from '../../shared/ui/Badge';
 import { Card } from '../../shared/ui/Card';
 import { HonestStateCard } from '../../shared/ui/HonestStateCard';
 import { LoadingSkeleton } from '../../shared/ui/LoadingSkeleton';
@@ -16,6 +26,21 @@ import { StatusAlert } from '../../shared/ui/StatusAlert';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
 import { resolveLocalizedText } from '../../shared/utils/localized-text';
 import { AssessmentRunner } from './AssessmentRunner';
+
+function formatAttemptDate(iso: string, language: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso.slice(0, 16).replace('T', ' ');
+  }
+  try {
+    return new Intl.DateTimeFormat(language === 'ar' ? 'ar-DZ' : 'fr-FR', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(date);
+  } catch {
+    return iso.slice(0, 16).replace('T', ' ');
+  }
+}
 
 export function AssessmentsPage() {
   const { t, i18n } = useTranslation();
@@ -105,9 +130,13 @@ export function AssessmentsPage() {
         </p>
       </div>
 
-      <Card className="border-[var(--notice-border)] bg-[var(--notice-bg)] text-start text-[var(--notice-text)]">
-        <p className="text-sm font-medium">{t('assessments.nonCertifyingBanner')}</p>
-      </Card>
+      <div className="flex items-start gap-2.5 rounded-xl border border-[var(--quiet-notice-border)] bg-[var(--quiet-notice-bg)] px-4 py-3 text-start text-sm text-[var(--quiet-notice-text)]">
+        <ShieldCheck
+          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--quiet-notice-icon)]"
+          aria-hidden={true}
+        />
+        <p className="font-medium">{t('assessments.nonCertifyingBanner')}</p>
+      </div>
 
       {error ? (
         <StatusAlert variant="error" message={error.message} details={error.details} />
@@ -166,15 +195,29 @@ export function AssessmentsPage() {
                     key={attempt.id}
                     className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2.5 text-xs"
                   >
-                    <span className="font-semibold tabular-nums text-[var(--text-primary)]">
-                      {t('assessments.scoreLabel')} : {attempt.scorePercent}% ·{' '}
-                      {attempt.passedFormativeThreshold
-                        ? t('assessments.thresholdMet')
-                        : t('assessments.thresholdNotMet')}
-                    </span>
-                    <span className="text-[var(--text-muted)]">
-                      {attempt.completedAt.slice(0, 16).replace('T', ' ')}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold tabular-nums text-[var(--text-primary)]">
+                        {t('assessments.scoreLabel')} : {attempt.scorePercent}%
+                      </span>
+                      <Badge variant={attempt.passedFormativeThreshold ? 'success' : 'notice'}>
+                        {attempt.passedFormativeThreshold ? (
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
+                        ) : (
+                          <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
+                        )}
+                        <span>
+                          {attempt.passedFormativeThreshold
+                            ? t('assessments.thresholdMet')
+                            : t('assessments.thresholdNotMet')}
+                        </span>
+                      </Badge>
+                    </div>
+                    <time
+                      dateTime={attempt.completedAt}
+                      className="text-[var(--text-muted)] tabular-nums"
+                    >
+                      {formatAttemptDate(attempt.completedAt, i18n.language)}
+                    </time>
                   </li>
                 ))}
               </ul>
@@ -230,9 +273,9 @@ export function AssessmentsPage() {
                 <Card className="flex flex-wrap items-center justify-between gap-3 text-start">
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 font-semibold text-[var(--brand-text)]">
+                      <Badge variant="brand">
                         {t(`assessments.formats.${assessment.format}`)}
-                      </span>
+                      </Badge>
                       <span className="tabular-nums text-[var(--text-muted)]">
                         {assessment.questions.length}{' '}
                         {assessment.questions.length > 1
@@ -244,7 +287,7 @@ export function AssessmentsPage() {
                     <h2 className="text-base font-semibold text-[var(--text-primary)]">
                       {resolveLocalizedText(assessment.title, i18n.language)}
                     </h2>
-                    <p className="text-xs text-[var(--text-secondary)]">
+                    <p className="text-sm text-[var(--text-secondary)]">
                       {resolveLocalizedText(assessment.instructions, i18n.language)}
                     </p>
                     <p className="text-xs tabular-nums text-[var(--text-muted)]">
@@ -261,7 +304,7 @@ export function AssessmentsPage() {
                   <button
                     type="button"
                     onClick={() => openAssessment(assessment.id)}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-semibold text-[var(--brand-on-primary)]"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-semibold text-[var(--brand-on-primary)] hover:bg-[var(--brand-primary-hover)]"
                   >
                     <span>{t('assessments.startOrResume')}</span>
                     <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden={true} />

@@ -174,6 +174,26 @@ export const fr = {
     emptyNotes: 'Aucune note enregistrée pour cette ressource.',
     noteSavedStatus: 'Note personnelle enregistrée localement.',
     tocLabel: 'Sommaire de la ressource',
+    tocShortLabel: 'Sommaire',
+    notesDrawerTrigger: 'Notes',
+    closeDrawer: 'Fermer',
+    fontSizeGroupLabel: 'Taille du texte',
+    fontSizeSmallLabel: 'Réduire la taille du texte',
+    fontSizeMediumLabel: 'Taille de texte normale',
+    fontSizeLargeLabel: 'Agrandir la taille du texte',
+    readingProgressBarLabel: 'Avancement de lecture',
+    sectionBookmarked: 'Repère actif sur cette section',
+    editNote: 'Modifier la note',
+    saveNoteChanges: 'Enregistrer',
+    cancelEdit: 'Annuler',
+    noteUpdatedStatus: 'Note personnelle mise à jour.',
+    markInProgress: 'En cours',
+    launchQuizAction: 'Lancer le QCM',
+    aiAssistantShortAction: 'Assistant IA',
+    tableScrollHint: 'Tableau défilable horizontalement',
+    calloutTakeawayLabel: 'À retenir',
+    calloutWarningLabel: 'Attention',
+    calloutInfoLabel: 'Repère clinique',
     linkedAssessmentsTitle: 'Évaluations formatives associées',
     openAssessment: 'Lancer l’évaluation formative',
     externalReferenceLabel: 'Consulter la référence',
@@ -182,6 +202,26 @@ export const fr = {
   library: {
     title: 'Bibliothèque',
     intro: 'Vos favoris, notes personnelles locales et outils de sauvegarde.',
+    tabsLabel: 'Sections de la bibliothèque',
+    tabFavorites: 'Favoris',
+    tabNotes: 'Mes notes',
+    tabBackup: 'Sauvegarde & Import',
+    searchFavoritesLabel: 'Filtrer les favoris',
+    searchFavoritesPlaceholder: 'Rechercher un favori par titre…',
+    searchNotesLabel: 'Filtrer les notes',
+    searchNotesPlaceholder: 'Rechercher dans vos notes…',
+    clearFilter: 'Effacer le filtre',
+    noFilterResults: 'Aucun élément ne correspond à votre recherche.',
+    editNote: 'Modifier',
+    saveEdit: 'Enregistrer',
+    cancelEdit: 'Annuler',
+    noteUpdatedStatus: 'Note mise à jour localement.',
+    confirmDeletePrompt: 'Confirmer ?',
+    confirmDeleteAction: 'Confirmer',
+    cancelDeleteAction: 'Annuler',
+    advancedJsonToggle: 'Mode avancé (coller du JSON)',
+    importModeReplaceHint: 'Remplace entièrement les données locales actuelles.',
+    importModeMergeHint: 'Ajoute ou met à jour sans effacer vos données existantes.',
     favoritesTitle: 'Favoris locaux',
     emptyFavoritesTitle: 'Aucun favori local',
     emptyFavoritesDescription:
@@ -485,6 +525,18 @@ export const fr = {
     emptyHistory: 'Aucune tentative enregistrée pour cette évaluation.',
     questionWord: 'question',
     questionsWord: 'questions',
+    questionProgressLabel: 'Question',
+    answeredProgressLabel: 'répondues',
+    focusModeLabel: '1 question',
+    listModeLabel: 'Toutes',
+    viewModeGroupLabel: 'Mode d’affichage des questions',
+    previousQuestion: 'Question précédente',
+    nextQuestion: 'Question suivante',
+    questionCorrect: 'Correcte',
+    questionToReview: 'À revoir',
+    flashcardFrontLabel: 'Question — Recto',
+    flashcardBackLabel: 'Réponse — Verso',
+    scoreSummaryLabel: 'Résultat de la session',
   },
   recommendations: {
     title: 'Recommandations explicables',
@@ -1010,6 +1062,26 @@ export type TranslationDictionary = {
     emptyNotes: string;
     noteSavedStatus: string;
     tocLabel: string;
+    tocShortLabel: string;
+    notesDrawerTrigger: string;
+    closeDrawer: string;
+    fontSizeGroupLabel: string;
+    fontSizeSmallLabel: string;
+    fontSizeMediumLabel: string;
+    fontSizeLargeLabel: string;
+    readingProgressBarLabel: string;
+    sectionBookmarked: string;
+    editNote: string;
+    saveNoteChanges: string;
+    cancelEdit: string;
+    noteUpdatedStatus: string;
+    markInProgress: string;
+    launchQuizAction: string;
+    aiAssistantShortAction: string;
+    tableScrollHint: string;
+    calloutTakeawayLabel: string;
+    calloutWarningLabel: string;
+    calloutInfoLabel: string;
     linkedAssessmentsTitle: string;
     openAssessment: string;
     externalReferenceLabel: string;
@@ -1018,6 +1090,26 @@ export type TranslationDictionary = {
   library: {
     title: string;
     intro: string;
+    tabsLabel: string;
+    tabFavorites: string;
+    tabNotes: string;
+    tabBackup: string;
+    searchFavoritesLabel: string;
+    searchFavoritesPlaceholder: string;
+    searchNotesLabel: string;
+    searchNotesPlaceholder: string;
+    clearFilter: string;
+    noFilterResults: string;
+    editNote: string;
+    saveEdit: string;
+    cancelEdit: string;
+    noteUpdatedStatus: string;
+    confirmDeletePrompt: string;
+    confirmDeleteAction: string;
+    cancelDeleteAction: string;
+    advancedJsonToggle: string;
+    importModeReplaceHint: string;
+    importModeMergeHint: string;
     favoritesTitle: string;
     emptyFavoritesTitle: string;
     emptyFavoritesDescription: string;
@@ -1286,6 +1378,18 @@ export type TranslationDictionary = {
     emptyHistory: string;
     questionWord: string;
     questionsWord: string;
+    questionProgressLabel: string;
+    answeredProgressLabel: string;
+    focusModeLabel: string;
+    listModeLabel: string;
+    viewModeGroupLabel: string;
+    previousQuestion: string;
+    nextQuestion: string;
+    questionCorrect: string;
+    questionToReview: string;
+    flashcardFrontLabel: string;
+    flashcardBackLabel: string;
+    scoreSummaryLabel: string;
   };
   recommendations: {
     title: string;

@@ -243,6 +243,8 @@ function buildPhase4Bundle(): LocalDataExportBundle {
 async function importBundleViaLibrary(bundle: LocalDataExportBundle) {
   const mobileNav = screen.getByRole('navigation', { name: 'Navigation mobile' });
   fireEvent.click(within(mobileNav).getByRole('link', { name: 'Bibliothèque' }));
+  fireEvent.click(await screen.findByRole('tab', { name: /Sauvegarde & Import/i }));
+  fireEvent.click(screen.getByRole('button', { name: /Mode avancé/i }));
   const pasteInput = await screen.findByLabelText('Ou coller un contenu JSON ISP-Learn v1');
   fireEvent.change(pasteInput, { target: { value: JSON.stringify(bundle) } });
   fireEvent.click(screen.getByRole('button', { name: 'Importer le JSON saisi' }));
@@ -284,6 +286,7 @@ describe('ISP-Learn Phase 4 — Évaluations EVA-01, Recommandations explicables
         name: 'Précautions standard et hygiène des mains',
       }),
     ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Sommaire/i }));
     expect(screen.getByRole('navigation', { name: 'Sommaire de la ressource' })).toBeInTheDocument();
     expect(screen.getByRole('table')).toBeInTheDocument();
     expect(screen.getByText('Règle de base')).toBeInTheDocument();

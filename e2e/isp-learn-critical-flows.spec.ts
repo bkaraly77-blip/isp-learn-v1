@@ -3,6 +3,8 @@ import { buildE2eSampleBundle } from './fixtures/sample-bundle';
 
 async function importSampleBundleInLibrary(page: Page) {
   await page.goto('/#/bibliotheque');
+  await page.getByRole('tab', { name: /Sauvegarde & Import/i }).click();
+  await page.getByRole('button', { name: /Mode avancé/i }).click();
   const pasteInput = page.locator('#library-json-paste-input');
   await expect(pasteInput).toBeVisible();
   await pasteInput.fill(JSON.stringify(buildE2eSampleBundle()));
@@ -205,6 +207,7 @@ test.describe('ISP-Learn — Parcours critiques E2E (J2 Phase 6)', () => {
 
     // 1. Blocage dans les notes personnelles du lecteur (NIN 18 chiffres + marqueur patient)
     await page.goto('/#/lecteur/res-hands');
+    await page.getByRole('button', { name: /Notes \(0\)/i }).click();
     const noteInput = page.locator('#reader-note-input');
     await expect(noteInput).toBeVisible();
     await noteInput.fill('Patient: dossier 199016123456789012 à surveiller');
