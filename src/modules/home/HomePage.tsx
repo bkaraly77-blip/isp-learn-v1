@@ -8,18 +8,19 @@ import {
   ChevronRight,
   ClipboardCheck,
   Clock,
-  FolderInput,
   GraduationCap,
   Layers,
   Pin,
   Play,
   Star,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppServices } from '../../app/app-services-context';
 import { useRouter } from '../../app/router-context';
 import { mergeHospitalServiceDomains, type HomeOverview } from '../../core/application';
+import { syncPublishedCatalogToLocalDb } from '../../core/infrastructure/remote/sync-published-catalog';
+import { useOnlineStatus } from '../../shared/hooks/useOnlineStatus';
 import { usePinnedHospitalService } from '../../shared/hooks/usePinnedHospitalService';
 import { Badge } from '../../shared/ui/Badge';
 import { Button } from '../../shared/ui/Button';
@@ -47,10 +48,13 @@ export function HomePage() {
   const { navigate, openCatalog, openResource, openAssessment, openAiAssistant } = useRouter();
   const { service, revision, notifyDataChanged } = useAppServices();
   const { pinnedServiceId, togglePinnedService } = usePinnedHospitalService();
+  const isOnline = useOnlineStatus();
   const { showToast } = useToast();
   const [overview, setOverview] = useState<HomeOverview | null>(null);
   const [error, setError] = useState<FormattedUiError | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSyncingCatalog, setIsSyncingCatalog] = useState(false);
+  const hasAutoSyncedRef = useRef(false);
 
   const weekIso = getCurrentIsoWeek();
 
@@ -60,9 +64,41 @@ export function HomePage() {
     void service
       .getHomeOverview(weekIso)
       .then((result) => {
-        if (active) {
-          setError(null);
-          setOverview(result);
+        if (!active) {
+          return;
+        }
+        setError(null);
+        setOverview(result);
+
+        if (
+          !result.hasCatalogContent &&
+          !hasAutoSyncedRef.current &&
+          import.meta.env.MODE !== 'test' &&
+          isOnline &&
+          typeof navigator !== 'undefined' &&
+          navigator.onLine
+        ) {
+          hasAutoSyncedRef.current = true;
+          setIsSyncingCatalog(true);
+          void syncPublishedCatalogToLocalDb()
+            .then((syncedCount) => {
+              if (!active || syncedCount <= 0) {
+                return null;
+              }
+              return service.getHomeOverview(weekIso);
+            })
+            .then((refreshed) => {
+              if (active && refreshed) {
+                setError(null);
+                setOverview(refreshed);
+              }
+            })
+            .catch(() => 0)
+            .finally(() => {
+              if (active) {
+                setIsSyncingCatalog(false);
+              }
+            });
         }
       })
       .catch((err: unknown) => {
@@ -79,7 +115,7 @@ export function HomePage() {
     return () => {
       active = false;
     };
-  }, [service, revision, weekIso, t]);
+  }, [service, revision, weekIso, isOnline, t]);
 
   const orderedServices = useMemo(() => {
     const merged = mergeHospitalServiceDomains(overview?.domains ?? []);
@@ -168,7 +204,11 @@ export function HomePage() {
 
       {isLoading && !overview ? <LoadingSkeleton label={t('status.loading')} /> : null}
 
-      {overview && !overview.hasCatalogContent ? (
+      {overview && !overview.hasCatalogContent && isSyncingCatalog ? (
+        <LoadingSkeleton label={t('home.syncingCatalogStatus')} />
+      ) : null}
+
+      {overview && !overview.hasCatalogContent && !isSyncingCatalog ? (
         <HonestStateCard
           icon={Layers}
           badge={t('status.localActiveBadge')}
@@ -179,11 +219,12 @@ export function HomePage() {
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
-              onClick={() => navigate('library')}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--brand-on-primary)]"
+              onClick={() => navigate('catalog')}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--brand-on-primary)] hover:bg-[var(--brand-primary-hover)]"
             >
-              <FolderInput className="h-4 w-4 shrink-0" aria-hidden={true} />
-              <span>{t('home.importAction')}</span>
+              <GraduationCap className="h-4 w-4 shrink-0" aria-hidden={true} />
+              <span>{t('home.quickStartAction')}</span>
+              <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden={true} />
             </button>
 
             <button

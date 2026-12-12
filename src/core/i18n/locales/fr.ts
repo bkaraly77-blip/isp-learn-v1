@@ -64,7 +64,8 @@ export const fr = {
       'Vue d’ensemble locale de votre formation continue, stockée sur cet appareil sans connexion requise.',
     emptyTitle: 'Aucune formation locale enregistrée pour le moment',
     emptyDescription:
-      'Votre espace de formation est prêt : aucune donnée fictive ni progression simulée n’est affichée. Importez un pack de formations dans la Bibliothèque ou planifiez un objectif optionnel pour cette semaine.',
+      'Votre espace de formation est prêt : aucune donnée fictive ni progression simulée n’est affichée. Explorez les formations disponibles pour synchroniser le catalogue sur cet appareil ou planifiez un objectif optionnel pour cette semaine.',
+    syncingCatalogStatus: 'Synchronisation des formations publiées…',
     importAction: 'Importer un fichier JSON',
     planAction: 'Ouvrir le plan hebdomadaire',
     metricsTitle: 'Progression réelle locale',
@@ -1028,6 +1029,7 @@ export type TranslationDictionary = {
     intro: string;
     emptyTitle: string;
     emptyDescription: string;
+    syncingCatalogStatus: string;
     importAction: string;
     planAction: string;
     metricsTitle: string;
