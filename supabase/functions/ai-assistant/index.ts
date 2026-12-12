@@ -198,11 +198,28 @@ const HIGH_SPECIFICITY_TOKENS = new Set<string>([
   "ventilation", "intubation", "constantes", "diabetique", "diabete", "insuline",
   "insulinotherapie", "catheter", "sepsis", "antisepsie", "asepsie", "hemorragie",
   "glycemie", "capillaire", "ballonnet", "chlorhexidine", "fontanelle",
+  // Content Batch 1 & 2 FR specific tokens (normalized: lowercase, no accents, no hyphens)
+  "checklist", "chirurgicale", "postpartum", "partum", "hpp", "atonie", "uterin",
+  "ecg", "electrodes", "precordiales", "coronarien", "sbar",
+  "oxygenotherapie", "nebulisation", "inhalation", "aerosol",
+  "loges", "platre", "neurovasculaire",
+  "aes", "ffp2", "gouttelettes", "isolement",
+  "fistule", "fav", "thrill", "souffle", "hemodialyse", "intradialytique",
+  "cytotoxiques", "extravasation", "huber", "pac",
+  "desescalade", "agitation",
+  "vaccinale", "vaccination", "vaccin", "pev", "pcv", "epsp", "dasri", "froid",
   // Arabic specific tokens
   "الافاقه", "السكري", "حماض", "كيتوني", "نقص", "نظافه", "اليدين", "اللحظات",
   "الخمس", "الفرك", "الكحولي", "الرضع", "الجفاف", "العلامات", "الحيويه",
   "التنفس", "الاصطناعي", "الرغامي", "الضيق", "التنفسي", "الانتان", "القسطره",
   "العدوي", "الانسولين", "الجراحه",
+  // Content Batch 1 & 2 AR specific tokens (normalized + without الـ so both definite/indefinite match)
+  "عمليات", "تعقيم", "نزيف", "ولاده", "رحم",
+  "تخطيط", "قلب", "اكليليه", "اقطاب",
+  "اكسجين", "تبخير", "استنشاق", "جبس", "حجرات",
+  "دم", "قطيرات", "عزل", "ناصور", "وريدي", "رعشه", "تصفيه", "كلي",
+  "خلايا", "حجره", "تسرب", "هياج", "تهدئه", "تواصل",
+  "تلقيح", "لقاح", "لقاحات", "سلسله", "تبريد", "نفايات",
 ]);
 
 function jsonResponse(body: unknown, status: number): Response {
