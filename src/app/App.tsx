@@ -22,7 +22,7 @@ import { HomePage } from '../modules/home/HomePage';
 import { MorePage } from '../modules/profile-settings/MorePage';
 import { ScientificWatchPage } from '../modules/scientific-watch/ScientificWatchPage';
 import { AppShell } from '../shared/ui/AppShell';
-import { Card } from '../shared/ui/Card';
+import { LoadingSkeleton } from '../shared/ui/LoadingSkeleton';
 import { AppServicesProvider } from './AppServicesProvider';
 import { AuthProvider } from './AuthProvider';
 import { PwaProvider } from './PwaProvider';
@@ -71,13 +71,7 @@ const AdminConsolePage = lazy(() =>
 
 function RouteLoadingFallback() {
   const { t } = useTranslation();
-  return (
-    <Card>
-      <p role="status" className="text-sm text-[var(--text-secondary)]">
-        {t('status.loading')}
-      </p>
-    </Card>
-  );
+  return <LoadingSkeleton label={t('status.loading')} />;
 }
 
 function ActiveRouteView() {

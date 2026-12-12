@@ -164,7 +164,7 @@ export function AssessmentRunner({
             <h3 className="text-base font-bold text-[var(--text-primary)]">
               {t('assessments.resultTitle')}
             </h3>
-            <span className="rounded-full bg-[var(--surface-card)] px-3 py-1 text-xs font-bold text-[var(--brand-text)]">
+            <span className="rounded-full bg-[var(--surface-card)] px-3 py-1 text-xs font-bold tabular-nums text-[var(--brand-text)]">
               {t('assessments.scoreLabel')} : {result.attempt.scorePercent}% ({result.correctCount}/
               {result.totalQuestions})
             </span>
@@ -256,7 +256,7 @@ export function AssessmentRunner({
           <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-1 font-semibold text-[var(--brand-text)]">
             {t(`assessments.formats.${assessment.format}`)}
           </span>
-          <span className="text-[var(--text-muted)]">
+          <span className="tabular-nums text-[var(--text-muted)]">
             {t('assessments.passingThresholdLabel')} : {assessment.passingScorePercent}% ·{' '}
             {questions.length}{' '}
             {questions.length > 1
@@ -292,7 +292,7 @@ export function AssessmentRunner({
         <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
           {assessment.format === 'FLASHCARD_SELF_CHECK' && currentQuestion ? (
             <div className="space-y-4">
-              <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--text-muted)]">
+              <div className="flex items-center justify-between gap-2 text-xs font-semibold tabular-nums text-[var(--text-muted)]">
                 <span>
                   {t('assessments.flashcardProgress')} {boundedIndex + 1} / {questions.length}
                 </span>
@@ -373,7 +373,7 @@ export function AssessmentRunner({
             </div>
           ) : assessment.format === 'CLINICAL_REASONING_SCENARIO' && currentQuestion ? (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-muted)]">
+              <div className="flex items-center gap-2 text-xs font-semibold tabular-nums text-[var(--text-muted)]">
                 <HelpCircle className="h-4 w-4 text-[var(--brand-text)]" aria-hidden={true} />
                 <span>
                   {t('assessments.scenarioProgress')} {boundedIndex + 1} / {questions.length}

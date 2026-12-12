@@ -2,7 +2,7 @@ export const fr = {
   app: {
     name: 'ISP-Learn',
     subtitle: 'Formation continue infirmière',
-    milestoneBadge: 'Jalon 1 · Local',
+    milestoneBadge: 'Mode hors ligne',
   },
   a11y: {
     skipToContent: 'Aller au contenu principal',
@@ -25,13 +25,13 @@ export const fr = {
     connectedOnlyBadge: 'Version connectée',
     connectedOnlyTitle: 'Disponible en version connectée',
     phase2ReadyBadge: 'Base locale active',
-    localActiveBadge: 'Stockage local IndexedDB',
-    loading: 'Chargement des données locales…',
+    localActiveBadge: 'Disponible hors ligne',
+    loading: 'Chargement en cours…',
     updateNeededBadge: 'Mise à jour prévue',
   },
   errors: {
-    genericRead: 'Impossible de lire les données locales depuis IndexedDB.',
-    genericWrite: 'Impossible d’enregistrer les modifications dans IndexedDB.',
+    genericRead: 'Impossible de lire les données enregistrées sur cet appareil.',
+    genericWrite: 'Impossible d’enregistrer les modifications sur cet appareil.',
     detailsTitle: 'Détails techniques',
   },
   nonClinical: {
@@ -59,7 +59,7 @@ export const fr = {
       'Vue d’ensemble locale de votre formation continue, stockée sur cet appareil sans connexion requise.',
     emptyTitle: 'Aucune formation locale enregistrée pour le moment',
     emptyDescription:
-      'Votre base IndexedDB est volontairement vierge : aucune donnée fictive ni progression simulée n’est affichée. Importez un pack JSON validé par Zod dans la Bibliothèque ou planifiez un objectif optionnel pour cette semaine.',
+      'Votre espace de formation est prêt : aucune donnée fictive ni progression simulée n’est affichée. Importez un pack de formations dans la Bibliothèque ou planifiez un objectif optionnel pour cette semaine.',
     importAction: 'Importer un fichier JSON',
     planAction: 'Ouvrir le plan hebdomadaire',
     metricsTitle: 'Progression réelle locale',
@@ -86,7 +86,7 @@ export const fr = {
     intro: 'Parcours structurés et ressources canoniques disponibles localement sur votre appareil.',
     emptyTitle: 'Catalogue local vide',
     emptyDescription:
-      'Aucun parcours ni ressource n’est encore importé dans IndexedDB. Importez une sauvegarde ou un pack JSON ISP-Learn v1 validé par Zod depuis la Bibliothèque.',
+      'Aucun parcours ni ressource n’est encore importé sur cet appareil. Importez une sauvegarde ou un pack de formations depuis la Bibliothèque.',
     goToImport: 'Aller à l’import JSON',
     filterLabel: 'Filtrer les formations locales',
     filterPlaceholder: 'Rechercher par titre ou résumé…',
@@ -116,7 +116,7 @@ export const fr = {
     versionLabel: 'Version',
     progressSectionTitle: 'Progression pédagogique',
     progressSeparateHint:
-      'La validation pédagogique est distincte de la position de lecture (BR-04).',
+      'La validation pédagogique reste indépendante de votre repère de lecture.',
     markStarted: 'Commencer',
     markCompleted: 'Marquer comme terminée',
     resetProgress: 'Réinitialiser',
@@ -131,7 +131,7 @@ export const fr = {
     objectivesTitle: 'Objectifs pédagogiques',
     contentSectionTitle: 'Contenu de la ressource',
     contentMissingNotice:
-      'Le texte détaillé de cette ressource n’est pas présent dans le store local resource_contents.',
+      'Le texte détaillé de cette ressource n’est pas encore disponible sur cet appareil.',
     keyTakeawaysTitle: 'Points clés à retenir',
     referencesTitle: 'Références documentaires',
     notesTitle: 'Notes personnelles locales',
@@ -151,7 +151,7 @@ export const fr = {
   },
   library: {
     title: 'Bibliothèque',
-    intro: 'Vos favoris, notes personnelles locales et outils de sauvegarde JSON validée par Zod.',
+    intro: 'Vos favoris, notes personnelles locales et outils de sauvegarde.',
     favoritesTitle: 'Favoris locaux',
     emptyFavoritesTitle: 'Aucun favori local',
     emptyFavoritesDescription:
@@ -165,9 +165,9 @@ export const fr = {
       'Vos notes anonymisées créées dans le lecteur apparaîtront ici.',
     deleteNote: 'Supprimer',
     unknownResource: 'Ressource non présente dans le catalogue visible',
-    backupTitle: 'Sauvegarde & Import JSON local (Zod)',
+    backupTitle: 'Sauvegarde & importation locale',
     backupDescription:
-      'Exportez l’intégralité des 14 tables locales IndexedDB ou importez un fichier JSON conforme au schéma ISP-Learn v1.',
+      'Exportez l’ensemble de vos données de formation locales ou importez un fichier de sauvegarde ISP-Learn.',
     countsSummary: 'État actuel de la base locale',
     pathsCount: 'parcours',
     resourcesCount: 'ressources',
@@ -186,7 +186,7 @@ export const fr = {
     importPasteLabel: 'Ou coller un contenu JSON ISP-Learn v1',
     importPastePlaceholder: '{"schemaVersion": 1, "appName": "ISP-Learn", ...}',
     importPasteButton: 'Importer le JSON saisi',
-    importSuccess: 'Importation validée et enregistrée dans IndexedDB.',
+    importSuccess: 'Importation validée et enregistrée localement.',
     importRecordsCount: 'enregistrements importés.',
     importEmptyInput: 'Veuillez fournir un contenu JSON avant d’importer.',
   },
@@ -194,7 +194,7 @@ export const fr = {
     title: 'Progression locale',
     intro: 'Suivi formatif calculé uniquement à partir de vos événements d’apprentissage enregistrés.',
     nonCertifyingNotice:
-      'Suivi strictement formatif : les quiz et parcours complétés ne certifient pas la maîtrise clinique (BR-13 / BR-14).',
+      'Suivi strictement formatif : les quiz et parcours complétés ne certifient pas la maîtrise clinique.',
     emptyTitle: 'Aucune progression locale enregistrée',
     emptyDescription:
       'Aucune donnée fictive n’est affichée. Importez des formations et validez des ressources pour suivre votre avancement réel.',
@@ -205,7 +205,7 @@ export const fr = {
     resourcesSectionTitle: 'Avancement par ressource',
     readingPositionsTitle: 'Positions de lecture enregistrées (séparées)',
     readingPositionsHint:
-      'Conformément à BR-04, la position de lecture permet seulement de reprendre votre lecture sans valider la progression.',
+      'Le repère de lecture permet seulement de reprendre votre lecture sans valider la progression.',
     emptyReadingPositions: 'Aucune position de lecture enregistrée.',
     recentEventsTitle: 'Journal récent d’apprentissage',
     emptyEvents: 'Aucun événement d’apprentissage enregistré.',
@@ -220,7 +220,7 @@ export const fr = {
     title: 'Plan hebdomadaire',
     intro: 'Organisez librement vos sessions de révision hebdomadaires en local.',
     flexibleRuleNotice:
-      'Programme 100 % facultatif, modifiable et ignorable à tout moment sans pénalité ni retard (BR-05).',
+      'Programme 100 % facultatif, modifiable et ignorable à tout moment sans pénalité ni retard.',
     previousWeek: 'Semaine précédente',
     nextWeek: 'Semaine suivante',
     currentWeek: 'Semaine actuelle',
@@ -250,10 +250,10 @@ export const fr = {
     title: 'Veille scientifique',
     intro: 'Synthèses documentaires validées et actualités des bonnes pratiques en soins infirmiers.',
     connectedDescription:
-      'La veille scientifique synchronisée relève du Jalon 2 (version connectée). Aucun flux distant n’est actif dans cette version locale autonome.',
+      'La veille scientifique synchronisée est disponible en version connectée. Aucun flux distant n’est actif dans cette version locale autonome.',
     emptyLocalTitle: 'Aucune fiche de veille en cache local',
     emptyLocalDescription:
-      'Votre cache local IndexedDB (watch_items_cache) est vide et aucun serveur distant n’est configuré sur cet appareil. Aucune donnée de démonstration fictive n’est affichée.',
+      'Votre cache local est vide et aucun serveur distant n’est configuré sur cet appareil. Aucune donnée de démonstration fictive n’est affichée.',
     emptyOfflineBadge: 'Hors ligne — Cache vide',
     emptyOfflineTitle: 'Aucune veille téléchargée pour l’usage hors ligne',
     emptyOfflineDescription:
@@ -307,7 +307,7 @@ export const fr = {
     searchCardDescription: 'Recherche instantanée FR/AR sur vos contenus hors ligne.',
     toolsSection: 'Outils complémentaires',
     aiCardTitle: 'Assistant IA',
-    aiCardDescription: 'Aide à la révision documentaire (Jalon 2).',
+    aiCardDescription: 'Aide à la révision documentaire (version connectée).',
     governanceSection: 'Gouvernance & Édition (rôles habilités)',
     editorialCardTitle: 'Espace éditorial (M11–M13)',
     editorialCardDescription:
@@ -333,7 +333,7 @@ export const fr = {
     title: 'Assistant IA',
     intro: 'Compagnon pédagogique et documentaire fondé uniquement sur les contenus validés (PUBLISHED) de la plateforme.',
     connectedDescription:
-      'L’Assistant IA nécessite une connexion au service dédié prévu au Jalon 2. Conformément aux règles de gouvernance, l’IA ne valide ni ne publie jamais de contenu scientifique ou pédagogique seule.',
+      'L’Assistant IA nécessite une connexion au service dédié. Conformément aux règles de gouvernance, l’IA ne valide ni ne publie jamais de contenu scientifique ou pédagogique seule.',
     privacyReminderTitle: 'Protection stricte des données (D-18 / BR-15)',
     privacyReminderBody:
       'N’inscrivez jamais de données patient réelles : ni nom, ni NIN, ni numéro CNAS/CASNOS/NSS, ni téléphone, ni courriel, ni date de naissance associée à un lit ou service.',
@@ -406,12 +406,12 @@ export const fr = {
   },
   assessments: {
     title: 'Évaluations formatives',
-    intro: 'Entraînement local sur les 4 formats EVA-01, sans note certificative ni sanction.',
+    intro: 'Entraînement local sur 4 formats interactifs, sans note certificative ni sanction.',
     nonCertifyingBanner:
-      'Évaluation strictement formative (BR-13 / BR-14) : aucun diplôme, aucune certification clinique ni pénalité en cas d’erreur.',
+      'Évaluation strictement formative : aucun diplôme, aucune certification clinique ni pénalité en cas d’erreur.',
     emptyTitle: 'Aucune évaluation locale disponible',
     emptyDescription:
-      'Aucune évaluation formative n’est encore importée dans IndexedDB. Importez un pack JSON ISP-Learn v1 depuis la Bibliothèque.',
+      'Aucune évaluation formative n’est encore importée sur cet appareil. Importez un pack de formations depuis la Bibliothèque.',
     goToImport: 'Aller à l’import JSON',
     filterAll: 'Tous les formats',
     formats: {
@@ -426,7 +426,7 @@ export const fr = {
     startOrResume: 'Ouvrir l’évaluation',
     backToList: 'Toutes les évaluations',
     fictionalCaseNotice:
-      'Cas clinique fictif et anonymisé à but exclusivement pédagogique (D-18).',
+      'Cas clinique fictif et anonymisé à but exclusivement pédagogique.',
     multipleChoiceHint: 'Plusieurs choix possibles.',
     singleChoiceHint: 'Un seul choix attendu.',
     submitButton: 'Valider l’entraînement formatif',
@@ -438,7 +438,7 @@ export const fr = {
     thresholdNotMet: 'Révision conseillée (sans pénalité)',
     nonCertifyingResultNote:
       'Ce résultat reste purement indicatif et ne certifie pas la maîtrise clinique.',
-    savedAttemptStatus: 'Tentative formative enregistrée localement dans IndexedDB.',
+    savedAttemptStatus: 'Tentative formative enregistrée localement.',
     rationaleLabel: 'Justification pédagogique',
     correctAnswerLabel: 'Réponse(s) attendue(s)',
     yourAnswerLabel: 'Votre choix',
@@ -527,7 +527,7 @@ export const fr = {
     dismissNotification: 'Fermer la notification',
     registrationErrorTitle: 'Service Worker indisponible',
     registrationErrorDescription:
-      'L’enregistrement du mode hors-ligne a échoué. Vos données IndexedDB restent toutefois accessibles.',
+      'L’enregistrement du mode hors-ligne a échoué. Vos données locales restent toutefois accessibles.',
   },
   auth: {
     sectionTitle: 'Compte connecté (optionnel)',
@@ -566,7 +566,7 @@ export const fr = {
   sync: {
     sectionTitle: 'Synchronisation Outbox (Offline-First)',
     sectionDescription:
-      'Vos lectures, quiz, favoris et notes sont toujours enregistrés localement en priorité dans IndexedDB.',
+      'Vos lectures, quiz, favoris et notes sont toujours enregistrés localement en priorité sur cet appareil.',
     badges: {
       LOCAL_ONLY: 'Mode local uniquement',
       OFFLINE: 'Hors ligne — Enregistré sur cet appareil',

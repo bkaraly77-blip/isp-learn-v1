@@ -8,7 +8,7 @@ async function importSampleBundleInLibrary(page: Page) {
   await pasteInput.fill(JSON.stringify(buildE2eSampleBundle()));
   await page.getByRole('button', { name: 'Importer le JSON saisi' }).click();
   await expect(
-    page.getByText('Importation validée et enregistrée dans IndexedDB.'),
+    page.getByText('Importation validée et enregistrée localement.'),
   ).toBeVisible();
 }
 

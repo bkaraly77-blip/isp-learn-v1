@@ -18,6 +18,7 @@ import { useRouter } from '../../app/router-context';
 import type { HomeOverview } from '../../core/application';
 import { Card } from '../../shared/ui/Card';
 import { HonestStateCard } from '../../shared/ui/HonestStateCard';
+import { LoadingSkeleton } from '../../shared/ui/LoadingSkeleton';
 import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
@@ -105,13 +106,7 @@ export function HomePage() {
         <StatusAlert variant="error" message={error.message} details={error.details} />
       ) : null}
 
-      {isLoading && !overview ? (
-        <Card>
-          <p role="status" className="text-sm text-[var(--text-secondary)]">
-            {t('status.loading')}
-          </p>
-        </Card>
-      ) : null}
+      {isLoading && !overview ? <LoadingSkeleton label={t('status.loading')} /> : null}
 
       {overview && !overview.hasCatalogContent ? (
         <HonestStateCard
@@ -159,7 +154,7 @@ export function HomePage() {
               <span className="block text-xs text-[var(--text-muted)]">
                 {t('home.pathsMetricLabel')}
               </span>
-              <span className="mt-1 block text-xl font-bold text-[var(--text-primary)]">
+              <span className="mt-1 block text-xl font-bold tabular-nums text-[var(--text-primary)]">
                 {overview.completedPaths} / {overview.totalPaths}
               </span>
             </div>
@@ -168,7 +163,7 @@ export function HomePage() {
               <span className="block text-xs text-[var(--text-muted)]">
                 {t('home.resourcesMetricLabel')}
               </span>
-              <span className="mt-1 block text-xl font-bold text-[var(--text-primary)]">
+              <span className="mt-1 block text-xl font-bold tabular-nums text-[var(--text-primary)]">
                 {overview.completedResources} / {overview.totalResources}
               </span>
             </div>
@@ -177,7 +172,7 @@ export function HomePage() {
               <span className="block text-xs text-[var(--text-muted)]">
                 {t('home.weeklyMetricLabel')} ({overview.weeklyPlanSummary.weekIso})
               </span>
-              <span className="mt-1 block text-xl font-bold text-[var(--text-primary)]">
+              <span className="mt-1 block text-xl font-bold tabular-nums text-[var(--text-primary)]">
                 {overview.weeklyPlanSummary.doneCount} / {overview.weeklyPlanSummary.totalCount}
               </span>
             </div>
@@ -186,7 +181,7 @@ export function HomePage() {
               <span className="block text-xs text-[var(--text-muted)]">
                 {t('home.favoritesMetricLabel')}
               </span>
-              <span className="mt-1 block text-xl font-bold text-[var(--text-primary)]">
+              <span className="mt-1 block text-xl font-bold tabular-nums text-[var(--text-primary)]">
                 {overview.favoritesCount} · {overview.notesCount}
               </span>
             </div>
@@ -242,7 +237,7 @@ export function HomePage() {
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="space-y-1">
                       <h3 className="text-sm font-semibold text-[var(--text-primary)]">{title}</h3>
-                      <p className="text-xs text-[var(--text-muted)]">
+                      <p className="text-xs tabular-nums text-[var(--text-muted)]">
                         {progress.completedRequiredCount}/{progress.totalRequiredCount}{' '}
                         {t('catalog.requiredProgress')} · {progress.completionPercent}%
                       </p>

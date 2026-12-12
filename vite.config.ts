@@ -32,8 +32,8 @@ export default defineConfig(({ mode }) => {
                 start_url: '/',
                 scope: '/',
                 display: 'standalone',
-                theme_color: '#0f766e',
-                background_color: '#ffffff',
+                theme_color: '#0d736c',
+                background_color: '#f6f8f7',
                 icons: [
                   {
                     src: '/icons/icon-192.png',
@@ -58,6 +58,35 @@ export default defineConfig(({ mode }) => {
                     sizes: 'any',
                     type: 'image/svg+xml',
                     purpose: 'any',
+                  },
+                ],
+              },
+              workbox: {
+                runtimeCaching: [
+                  {
+                    urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+                    handler: 'StaleWhileRevalidate',
+                    options: {
+                      cacheName: 'google-fonts-stylesheets',
+                      expiration: {
+                        maxEntries: 10,
+                        maxAgeSeconds: 60 * 60 * 24 * 30,
+                      },
+                    },
+                  },
+                  {
+                    urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+                    handler: 'CacheFirst',
+                    options: {
+                      cacheName: 'google-fonts-webfonts',
+                      expiration: {
+                        maxEntries: 30,
+                        maxAgeSeconds: 60 * 60 * 24 * 365,
+                      },
+                      cacheableResponse: {
+                        statuses: [0, 200],
+                      },
+                    },
                   },
                 ],
               },

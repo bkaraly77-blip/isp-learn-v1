@@ -1,14 +1,39 @@
 import type { ReactNode } from 'react';
 
+export type CardVariant = 'default' | 'subtle' | 'elevated';
+export type CardPadding = 'default' | 'compact' | 'none';
+
 interface CardProps {
   children: ReactNode;
   className?: string;
+  variant?: CardVariant;
+  padding?: CardPadding;
 }
 
-export function Card({ children, className = '' }: CardProps) {
+const VARIANT_CLASSES: Record<CardVariant, string> = {
+  default: 'border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-[var(--shadow-card)]',
+  subtle: 'border-[var(--border-subtle)] bg-[var(--surface-subtle)]',
+  elevated: 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] shadow-[var(--shadow-elevated)]',
+};
+
+const PADDING_CLASSES: Record<CardPadding, string> = {
+  default: 'p-5',
+  compact: 'p-3.5',
+  none: '',
+};
+
+/**
+ * Surface container with consistent calm borders and layered elevation.
+ */
+export function Card({
+  children,
+  className = '',
+  variant = 'default',
+  padding = 'default',
+}: CardProps) {
   return (
     <section
-      className={`rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 shadow-xs ${className}`.trim()}
+      className={`rounded-2xl border ${VARIANT_CLASSES[variant]} ${PADDING_CLASSES[padding]} ${className}`.trim()}
     >
       {children}
     </section>

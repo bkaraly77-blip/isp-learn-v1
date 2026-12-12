@@ -3,67 +3,114 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --surface-canvas: #f8fafc;
+  --font-sans-latin:
+    'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans-arabic:
+    'IBM Plex Sans Arabic', 'Noto Sans Arabic', 'Tahoma', sans-serif;
+
+  --surface-canvas: #f6f8f7;
   --surface-card: #ffffff;
-  --surface-subtle: #f1f5f9;
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #475569;
-  --brand-primary: #0f766e;
+  --surface-elevated: #fcfdfd;
+  --surface-subtle: #eef3f1;
+  --surface-hover: #e5eeeb;
+  --text-primary: #102027;
+  --text-secondary: #374b52;
+  --text-muted: #546870;
+  --brand-primary: #0d736c;
+  --brand-primary-hover: #0a5e58;
   --brand-on-primary: #ffffff;
-  --brand-soft: #f0fdfa;
-  --brand-text: #0f766e;
-  --border-subtle: #e2e8f0;
-  --border-strong: #94a3b8;
-  --focus-ring: #0f766e;
-  --notice-bg: #fffbeb;
-  --notice-border: #d97706;
-  --notice-text: #78350f;
-  --success-bg: #ecfdf5;
-  --success-border: #059669;
-  --success-text: #065f46;
-  --danger-bg: #fef2f2;
-  --danger-border: #dc2626;
-  --danger-text: #991b1b;
+  --brand-soft: #e6f4f1;
+  --brand-soft-border: #b8dfd9;
+  --brand-text: #0b615b;
+  --border-subtle: #dce5e2;
+  --border-strong: #9fb2ac;
+  --focus-ring: #0d736c;
+  --shadow-card: 0 1px 2px rgba(16, 32, 39, 0.04), 0 4px 12px rgba(16, 32, 39, 0.03);
+  --shadow-elevated: 0 4px 16px rgba(16, 32, 39, 0.08);
+  --quiet-notice-bg: #f1f6f5;
+  --quiet-notice-border: #cedcd8;
+  --quiet-notice-text: #374b52;
+  --quiet-notice-icon: #0d736c;
+  --info-bg: #eef6fa;
+  --info-border: #9ec8dc;
+  --info-text: #164860;
+  --notice-bg: #fdf8ee;
+  --notice-border: #d9a043;
+  --notice-text: #734712;
+  --success-bg: #eef9f4;
+  --success-border: #2e9a6f;
+  --success-text: #12563c;
+  --danger-bg: #fdf2f2;
+  --danger-border: #d45252;
+  --danger-text: #8c2323;
 }
 
 .dark {
-  --surface-canvas: #0b1220;
-  --surface-card: #111b2e;
-  --surface-subtle: #18243b;
-  --text-primary: #f1f5f9;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --brand-primary: #14b8a6;
-  --brand-on-primary: #042f2e;
-  --brand-soft: #132e35;
-  --brand-text: #5eead4;
-  --border-subtle: #24324a;
-  --border-strong: #475569;
-  --focus-ring: #2dd4bf;
-  --notice-bg: #251e10;
-  --notice-border: #d97706;
-  --notice-text: #fde68a;
-  --success-bg: #0f2922;
-  --success-border: #10b981;
-  --success-text: #a7f3d0;
-  --danger-bg: #2b1418;
-  --danger-border: #f87171;
-  --danger-text: #fecaca;
+  --surface-canvas: #0d1520;
+  --surface-card: #131f2e;
+  --surface-elevated: #172638;
+  --surface-subtle: #1a2a3d;
+  --surface-hover: #21344b;
+  --text-primary: #edf3f7;
+  --text-secondary: #bfd0dc;
+  --text-muted: #8ea4b5;
+  --brand-primary: #2bb5a8;
+  --brand-primary-hover: #38c9bc;
+  --brand-on-primary: #052826;
+  --brand-soft: #122d34;
+  --brand-soft-border: #1e4d57;
+  --brand-text: #6de0d4;
+  --border-subtle: #223449;
+  --border-strong: #3e556f;
+  --focus-ring: #4fd6c8;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0, 0, 0.18);
+  --shadow-elevated: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --quiet-notice-bg: #142231;
+  --quiet-notice-border: #24384e;
+  --quiet-notice-text: #b7c8d6;
+  --quiet-notice-icon: #6de0d4;
+  --info-bg: #112433;
+  --info-border: #285673;
+  --info-text: #a9d6ec;
+  --notice-bg: #231d12;
+  --notice-border: #b6802c;
+  --notice-text: #f3d79e;
+  --success-bg: #0f261f;
+  --success-border: #258d66;
+  --success-text: #a5e8cc;
+  --danger-bg: #291619;
+  --danger-border: #cf5b5b;
+  --danger-text: #f8bcbc;
 }
 
 @layer base {
   html {
     background-color: var(--surface-canvas);
     color: var(--text-primary);
-    font-family:
-      system-ui,
-      -apple-system,
-      'Segoe UI',
-      Roboto,
-      'Noto Sans Arabic',
-      'Tahoma',
-      sans-serif;
+    font-family: var(--font-sans-latin), var(--font-sans-arabic);
+    text-rendering: optimizeLegibility;
+  }
+
+  html[dir='rtl'],
+  html[lang='ar'] {
+    font-family: var(--font-sans-arabic), var(--font-sans-latin);
+  }
+
+  html[dir='rtl'] body {
+    line-height: 1.75;
+  }
+
+  html[dir='rtl'] h1,
+  html[dir='rtl'] h2,
+  html[dir='rtl'] h3,
+  html[dir='rtl'] h4 {
+    letter-spacing: 0 !important;
+    line-height: 1.4;
+  }
+
+  html[dir='rtl'] p,
+  html[dir='rtl'] li {
+    line-height: 1.75;
   }
 
   body {

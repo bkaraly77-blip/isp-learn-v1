@@ -11,6 +11,11 @@ export interface ThemeContextValue {
 
 export const THEME_STORAGE_KEY = 'isp-learn:theme';
 
+export const THEME_COLOR_BY_MODE: Record<ResolvedTheme, string> = {
+  light: '#f6f8f7',
+  dark: '#0d1520',
+};
+
 export function isThemeMode(value: unknown): value is ThemeMode {
   return value === 'light' || value === 'dark' || value === 'system';
 }
@@ -46,6 +51,10 @@ export function applyDocumentTheme(resolved: ResolvedTheme): void {
   root.classList.toggle('dark', resolved === 'dark');
   root.dataset.theme = resolved;
   root.style.colorScheme = resolved;
+  const themeColorMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (themeColorMeta) {
+    themeColorMeta.setAttribute('content', THEME_COLOR_BY_MODE[resolved]);
+  }
 }
 
 export const ThemeContext = createContext<ThemeContextValue | null>(null);

@@ -11,6 +11,7 @@ import {
 import { Card } from '../../shared/ui/Card';
 import { HonestStateCard } from '../../shared/ui/HonestStateCard';
 import { HospitalServiceFilter } from '../../shared/ui/HospitalServiceFilter';
+import { LoadingSkeleton } from '../../shared/ui/LoadingSkeleton';
 import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
@@ -169,13 +170,7 @@ export function CatalogPage() {
         <StatusAlert variant="error" message={error.message} details={error.details} />
       ) : null}
 
-      {isLoading && !overview ? (
-        <Card>
-          <p role="status" className="text-sm text-[var(--text-secondary)]">
-            {t('status.loading')}
-          </p>
-        </Card>
-      ) : null}
+      {isLoading && !overview ? <LoadingSkeleton label={t('status.loading')} /> : null}
 
       {overview && !hasContent ? (
         <HonestStateCard
@@ -301,7 +296,7 @@ export function CatalogPage() {
                         <p className="text-sm text-[var(--text-secondary)]">
                           {resolveLocalizedText(path.summary, i18n.language)}
                         </p>
-                        <p className="text-xs text-[var(--text-muted)]">
+                        <p className="text-xs tabular-nums text-[var(--text-muted)]">
                           {path.estimatedMinutes} {t('catalog.estimatedDuration')} ·{' '}
                           {progress.completedRequiredCount}/{progress.totalRequiredCount}{' '}
                           {t('catalog.requiredProgress')} · {progress.completedOptionalCount}/
@@ -309,7 +304,7 @@ export function CatalogPage() {
                         </p>
                       </div>
 
-                      <span className="rounded-full bg-[var(--brand-soft)] px-3 py-1 text-xs font-semibold text-[var(--brand-text)]">
+                      <span className="rounded-full bg-[var(--brand-soft)] px-3 py-1 text-xs font-semibold tabular-nums text-[var(--brand-text)]">
                         {t(`progressStatus.${progress.status}`)} ({progress.completionPercent}%)
                       </span>
                     </div>
@@ -363,7 +358,7 @@ export function CatalogPage() {
                                   />
                                 ) : null}
                               </div>
-                              <p className="text-xs text-[var(--text-muted)]">
+                              <p className="text-xs tabular-nums text-[var(--text-muted)]">
                                 {t(`resourceKind.${resource.kind}`)} ·{' '}
                                 {item.requirement === 'REQUIRED'
                                   ? t('catalog.requiredLabel')
@@ -428,7 +423,7 @@ export function CatalogPage() {
                           ))}
                         </div>
                       ) : null}
-                      <p className="text-xs text-[var(--text-muted)]">
+                      <p className="text-xs tabular-nums text-[var(--text-muted)]">
                         {t(`resourceKind.${resource.kind}`)} · {resource.estimatedMinutes} min ·{' '}
                         {t(`progressStatus.${progress.status}`)}
                       </p>

@@ -10,6 +10,7 @@ import {
 } from '../../core/application';
 import { Card } from '../../shared/ui/Card';
 import { HonestStateCard } from '../../shared/ui/HonestStateCard';
+import { LoadingSkeleton } from '../../shared/ui/LoadingSkeleton';
 import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
@@ -112,13 +113,7 @@ export function AssessmentsPage() {
         <StatusAlert variant="error" message={error.message} details={error.details} />
       ) : null}
 
-      {isLoading && !overview ? (
-        <Card>
-          <p role="status" className="text-sm text-[var(--text-secondary)]">
-            {t('status.loading')}
-          </p>
-        </Card>
-      ) : null}
+      {isLoading && !overview ? <LoadingSkeleton label={t('status.loading')} /> : null}
 
       {overview && !overview.hasAssessments ? (
         <HonestStateCard
@@ -171,7 +166,7 @@ export function AssessmentsPage() {
                     key={attempt.id}
                     className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2.5 text-xs"
                   >
-                    <span className="font-semibold text-[var(--text-primary)]">
+                    <span className="font-semibold tabular-nums text-[var(--text-primary)]">
                       {t('assessments.scoreLabel')} : {attempt.scorePercent}% ·{' '}
                       {attempt.passedFormativeThreshold
                         ? t('assessments.thresholdMet')
@@ -238,7 +233,7 @@ export function AssessmentsPage() {
                       <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 font-semibold text-[var(--brand-text)]">
                         {t(`assessments.formats.${assessment.format}`)}
                       </span>
-                      <span className="text-[var(--text-muted)]">
+                      <span className="tabular-nums text-[var(--text-muted)]">
                         {assessment.questions.length}{' '}
                         {assessment.questions.length > 1
                           ? t('assessments.questionsWord')
@@ -252,7 +247,7 @@ export function AssessmentsPage() {
                     <p className="text-xs text-[var(--text-secondary)]">
                       {resolveLocalizedText(assessment.instructions, i18n.language)}
                     </p>
-                    <p className="text-xs text-[var(--text-muted)]">
+                    <p className="text-xs tabular-nums text-[var(--text-muted)]">
                       {resource
                         ? `${resolveLocalizedText(resource.title, i18n.language)} · `
                         : ''}

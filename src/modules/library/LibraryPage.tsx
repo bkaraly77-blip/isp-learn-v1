@@ -15,6 +15,7 @@ import { useRouter } from '../../app/router-context';
 import type { LibraryOverview } from '../../core/application';
 import { Card } from '../../shared/ui/Card';
 import { HonestStateCard } from '../../shared/ui/HonestStateCard';
+import { LoadingSkeleton } from '../../shared/ui/LoadingSkeleton';
 import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 import { StatusAlert } from '../../shared/ui/StatusAlert';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
@@ -151,13 +152,7 @@ export function LibraryPage() {
 
       {statusMessage ? <StatusAlert variant="success" message={statusMessage} /> : null}
 
-      {isLoading && !overview ? (
-        <Card>
-          <p role="status" className="text-sm text-[var(--text-secondary)]">
-            {t('status.loading')}
-          </p>
-        </Card>
-      ) : null}
+      {isLoading && !overview ? <LoadingSkeleton label={t('status.loading')} /> : null}
 
       {overview ? (
         <>

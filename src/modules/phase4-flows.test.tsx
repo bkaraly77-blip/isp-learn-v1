@@ -299,7 +299,7 @@ describe('ISP-Learn Phase 4 — Évaluations EVA-01, Recommandations explicables
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Évaluations formatives' }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Évaluation strictement formative \(BR-13 \/ BR-14\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Évaluation strictement formative/i)).toBeInTheDocument();
 
     fireEvent.click(await screen.findByLabelText('20 à 30 secondes'));
     fireEvent.click(screen.getByRole('button', { name: 'Valider l’entraînement formatif' }));

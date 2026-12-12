@@ -4,7 +4,7 @@ export const ar: TranslationDictionary = {
   app: {
     name: 'ISP-Learn',
     subtitle: 'التكوين المستمر للممرضين',
-    milestoneBadge: 'المرحلة 1 · محلي',
+    milestoneBadge: 'الوضع المحلي',
   },
   a11y: {
     skipToContent: 'الانتقال إلى المحتوى الرئيسي',
@@ -27,13 +27,13 @@ export const ar: TranslationDictionary = {
     connectedOnlyBadge: 'النسخة المتصلة',
     connectedOnlyTitle: 'متاح في النسخة المتصلة',
     phase2ReadyBadge: 'القاعدة المحلية نشطة',
-    localActiveBadge: 'تخزين محلي IndexedDB',
-    loading: 'جارٍ تحميل البيانات المحلية…',
+    localActiveBadge: 'متاح دون اتصال',
+    loading: 'جارٍ التحميل…',
     updateNeededBadge: 'تحديث مرتقب',
   },
   errors: {
-    genericRead: 'تعذّر قراءة البيانات المحلية من IndexedDB.',
-    genericWrite: 'تعذّر حفظ التغييرات في IndexedDB.',
+    genericRead: 'تعذّر قراءة البيانات المحفوظة على هذا الجهاز.',
+    genericWrite: 'تعذّر حفظ التغييرات على هذا الجهاز.',
     detailsTitle: 'التفاصيل التقنية',
   },
   nonClinical: {
@@ -60,7 +60,7 @@ export const ar: TranslationDictionary = {
     intro: 'نظرة عامة محلية على تكوينك المستمر، مخزنة على هذا الجهاز دون الحاجة للاتصال.',
     emptyTitle: 'لا توجد تكوينات محلية مسجلة حالياً',
     emptyDescription:
-      'قاعدة IndexedDB فارغة عمداً: لا يتم عرض أي بيانات تجريبية أو تقدم وهمي. استورد حزمة JSON معتمدة عبر Zod في المكتبة أو أضف هدفاً اختيارياً لهذا الأسبوع.',
+      'مساحة التكوين الخاصة بك جاهزة: لا يتم عرض أي بيانات تجريبية أو تقدم وهمي. استورد حزمة تكوينات من المكتبة أو أضف هدفاً اختيارياً لهذا الأسبوع.',
     importAction: 'استيراد ملف JSON',
     planAction: 'فتح الخطة الأسبوعية',
     metricsTitle: 'التقدم الفعلي المحلي',
@@ -87,7 +87,7 @@ export const ar: TranslationDictionary = {
     intro: 'مسارات منظمة وموارد معتمدة متوفرة محلياً على جهازك.',
     emptyTitle: 'الفهرس المحلي فارغ',
     emptyDescription:
-      'لم يتم استيراد أي مسار أو مورد بعد في IndexedDB. استورد نسخة احتياطية أو حزمة JSON متوافقة مع مخطط ISP-Learn v1 عبر المكتبة.',
+      'لم يتم استيراد أي مسار أو مورد بعد على هذا الجهاز. استورد نسخة احتياطية أو حزمة تكوينات عبر المكتبة.',
     goToImport: 'الانتقال إلى استيراد JSON',
     filterLabel: 'تصفية التكوينات المحلية',
     filterPlaceholder: 'ابحث بالعنوان أو الملخص…',
@@ -116,7 +116,7 @@ export const ar: TranslationDictionary = {
     backToCatalog: 'العودة إلى التكوينات',
     versionLabel: 'الإصدار',
     progressSectionTitle: 'التقدم البيداغوجي',
-    progressSeparateHint: 'التحقق البيداغوجي منفصل تماماً عن موضع القراءة (BR-04).',
+    progressSeparateHint: 'يبقى التحقق البيداغوجي مستقلاً تماماً عن علامة موضع القراءة.',
     markStarted: 'بدء المورد',
     markCompleted: 'تحديد كمكتمل',
     resetProgress: 'إعادة الضبط',
@@ -131,7 +131,7 @@ export const ar: TranslationDictionary = {
     objectivesTitle: 'الأهداف البيداغوجية',
     contentSectionTitle: 'محتوى المورد',
     contentMissingNotice:
-      'النص التفصيلي لهذا المورد غير متوفر بعد في المخزن المحلي resource_contents.',
+      'النص التفصيلي لهذا المورد غير متوفر بعد على هذا الجهاز.',
     keyTakeawaysTitle: 'النقاط الأساسية للاستذكار',
     referencesTitle: 'المراجع الوثائقية',
     notesTitle: 'ملاحظات شخصية محلية',
@@ -151,7 +151,7 @@ export const ar: TranslationDictionary = {
   },
   library: {
     title: 'المكتبة',
-    intro: 'مفضلتك وملاحظاتك الشخصية المحلية وأدوات النسخ الاحتياطي JSON المعتمدة عبر Zod.',
+    intro: 'مفضلتك وملاحظاتك الشخصية المحلية وأدوات النسخ الاحتياطي.',
     favoritesTitle: 'المفضلة المحلية',
     emptyFavoritesTitle: 'لا توجد مفضلة محلية',
     emptyFavoritesDescription:
@@ -164,9 +164,9 @@ export const ar: TranslationDictionary = {
     emptyNotesDescription: 'ستظهر هنا ملاحظاتك المجهولة الهوية المحفوظة في القارئ.',
     deleteNote: 'حذف',
     unknownResource: 'مورد غير موجود في الفهرس المرئي حالياً',
-    backupTitle: 'النسخ الاحتياطي واستيراد JSON محلي (Zod)',
+    backupTitle: 'النسخ الاحتياطي والاستيراد المحلي',
     backupDescription:
-      'صدّر جميع الجداول الـ 14 المحلية في IndexedDB أو استورد ملف JSON مطابقاً لمخطط ISP-Learn v1.',
+      'صدّر جميع بيانات التكوين المحلية أو استورد ملف نسخة احتياطية متوافقاً مع ISP-Learn.',
     countsSummary: 'الحالة الحالية للقاعدة المحلية',
     pathsCount: 'مسارات',
     resourcesCount: 'موارد',
@@ -185,7 +185,7 @@ export const ar: TranslationDictionary = {
     importPasteLabel: 'أو ألصق محتوى JSON لـ ISP-Learn v1',
     importPastePlaceholder: '{"schemaVersion": 1, "appName": "ISP-Learn", ...}',
     importPasteButton: 'استيراد JSON المدخل',
-    importSuccess: 'تم التحقق من الاستيراد وحفظه في IndexedDB.',
+    importSuccess: 'تم التحقق من الاستيراد وحفظه محلياً.',
     importRecordsCount: 'سجلاً تم استيرادها.',
     importEmptyInput: 'يرجى تقديم محتوى JSON قبل الاستيراد.',
   },
@@ -193,7 +193,7 @@ export const ar: TranslationDictionary = {
     title: 'التقدم المحلي',
     intro: 'متابعة تكوينية محسوبة حصرياً انطلاقاً من أحداث التعلم المسجلة محلياً.',
     nonCertifyingNotice:
-      'متابعة تكوينية فقط: الاختبارات والمسارات المكتملة لا تمنح شهادة أو تأهيلاً سريرياً (BR-13 / BR-14).',
+      'متابعة تكوينية فقط: الاختبارات والمسارات المكتملة لا تمنح شهادة أو تأهيلاً سريرياً.',
     emptyTitle: 'لا يوجد تقدم محلي مسجل',
     emptyDescription:
       'لا يتم عرض أي بيانات وهمية. استورد تكوينات وأكمل موارد لمتابعة تقدمك الفعلي.',
@@ -204,7 +204,7 @@ export const ar: TranslationDictionary = {
     resourcesSectionTitle: 'التقدم حسب المورد',
     readingPositionsTitle: 'مواضع القراءة المسجلة (منفصلة)',
     readingPositionsHint:
-      'وفق القاعدة BR-04، يتيح موضع القراءة استئناف القراءة فقط دون احتساب التقدم البيداغوجي.',
+      'يتيح موضع القراءة استئناف القراءة فقط دون احتساب التقدم البيداغوجي.',
     emptyReadingPositions: 'لا توجد مواضع قراءة مسجلة.',
     recentEventsTitle: 'سجل أحداث التعلم الأخيرة',
     emptyEvents: 'لا توجد أحداث تعلم مسجلة.',
@@ -219,7 +219,7 @@ export const ar: TranslationDictionary = {
     title: 'الخطة الأسبوعية',
     intro: 'نظّم جلسات مراجعتك الأسبوعية محلياً بكل مرونة.',
     flexibleRuleNotice:
-      'برنامج اختياري 100% وقابل للتعديل أو التجاهل في أي وقت دون غرامة أو تأخير (BR-05).',
+      'برنامج اختياري 100% وقابل للتعديل أو التجاهل في أي وقت دون غرامة أو تأخير.',
     previousWeek: 'الأسبوع السابق',
     nextWeek: 'الأسبوع التالي',
     currentWeek: 'الأسبوع الحالي',
@@ -248,10 +248,10 @@ export const ar: TranslationDictionary = {
     title: 'اليقظة العلمية',
     intro: 'ملخصات وثائقية معتمدة ومستجدات الممارسات التمريضية السليمة.',
     connectedDescription:
-      'تندرج اليقظة العلمية المتزامنة ضمن المرحلة 2 (النسخة المتصلة). لا يوجد أي تدفق خارجي نشط في هذه النسخة المحلية المستقلة.',
+      'تتوفر اليقظة العلمية المتزامنة في النسخة المتصلة. لا يوجد أي تدفق خارجي نشط في هذه النسخة المحلية المستقلة.',
     emptyLocalTitle: 'لا توجد بطاقات يقظة في الذاكرة المحلية',
     emptyLocalDescription:
-      'مخزن IndexedDB المحلي (watch_items_cache) فارغ حالياً ولا يوجد أي خادم بعيد مهيأ على هذا الجهاز. لا يتم عرض أي بيانات تجريبية وهمية.',
+      'الذاكرة المحلية فارغة حالياً ولا يوجد أي خادم بعيد مهيأ على هذا الجهاز. لا يتم عرض أي بيانات تجريبية وهمية.',
     emptyOfflineBadge: 'دون اتصال — الذاكرة فارغة',
     emptyOfflineTitle: 'لم يتم تنزيل أي يقظة علمية للاستخدام دون اتصال',
     emptyOfflineDescription:
@@ -305,7 +305,7 @@ export const ar: TranslationDictionary = {
     searchCardDescription: 'بحث فوري بالعربية والفرنسية في محتوياتك دون اتصال.',
     toolsSection: 'أدوات تكميلية',
     aiCardTitle: 'المساعد الذكي',
-    aiCardDescription: 'مساعدة على المراجعة الوثائقية (المرحلة 2).',
+    aiCardDescription: 'مساعدة على المراجعة الوثائقية (النسخة المتصلة).',
     governanceSection: 'الحوكمة والتحرير (الأدوار المؤهلة)',
     editorialCardTitle: 'الفضاء التحريري (M11–M13)',
     editorialCardDescription:
@@ -331,7 +331,7 @@ export const ar: TranslationDictionary = {
     title: 'المساعد الذكي',
     intro: 'مرافق بيداغوجي ووثائقي يعتمد حصرياً على المحتويات المعتمدة والمنشورة (PUBLISHED) في المنصة.',
     connectedDescription:
-      'يتطلب المساعد الذكي الاتصال بالخدمة المخصصة المقررة في المرحلة 2. وفق قواعد الحوكمة، لا يقوم الذكاء الاصطناعي أبداً باعتماد أو نشر أي محتوى علمي أو بيداغوجي بمفرده.',
+      'يتطلب المساعد الذكي الاتصال بالخدمة المخصصة. وفق قواعد الحوكمة، لا يقوم الذكاء الاصطناعي أبداً باعتماد أو نشر أي محتوى علمي أو بيداغوجي بمفرده.',
     privacyReminderTitle: 'حماية صارمة للبيانات (D-18 / BR-15)',
     privacyReminderBody:
       'يُمنع إدخال أي بيانات حقيقية للمرضى: لا الاسم، ولا رقم التعريف الوطني NIN، ولا رقم الضمان الاجتماعي CNAS/CASNOS/NSS، ولا الهاتف، ولا البريد الإلكتروني، ولا تاريخ الميلاد المقترن برقم سرير أو مصلحة.',
@@ -404,12 +404,12 @@ export const ar: TranslationDictionary = {
   },
   assessments: {
     title: 'التقييمات التكوينية',
-    intro: 'تمرن محلي على الصيغ الـ 4 (EVA-01) دون علامة إشهادية أو عقوبة.',
+    intro: 'تمرن محلي على 4 صيغ تفاعلية، دون علامة إشهادية أو عقوبة.',
     nonCertifyingBanner:
-      'تقييم تكويني حصرياً (BR-13 / BR-14): لا يمنح شهادة ولا تأهيلاً سريرياً ولا يترتب عليه أي جزاء.',
+      'تقييم تكويني حصرياً: لا يمنح شهادة ولا تأهيلاً سريرياً ولا يترتب عليه أي جزاء.',
     emptyTitle: 'لا توجد تقييمات محلية متاحة',
     emptyDescription:
-      'لم يتم استيراد أي تقييم تكويني بعد في IndexedDB. استورد حزمة JSON متوافقة مع ISP-Learn v1 من المكتبة.',
+      'لم يتم استيراد أي تقييم تكويني بعد على هذا الجهاز. استورد حزمة تكوينات من المكتبة.',
     goToImport: 'الانتقال إلى استيراد JSON',
     filterAll: 'كل الصيغ',
     formats: {
@@ -423,7 +423,7 @@ export const ar: TranslationDictionary = {
     lastScoreLabel: 'آخر نتيجة',
     startOrResume: 'فتح التقييم',
     backToList: 'كل التقييمات',
-    fictionalCaseNotice: 'حالة سريرية افتراضية مجهولة الهوية لغرض تكويني حصرياً (D-18).',
+    fictionalCaseNotice: 'حالة سريرية افتراضية مجهولة الهوية لغرض تكويني حصرياً.',
     multipleChoiceHint: 'يمكن اختيار أكثر من إجابة.',
     singleChoiceHint: 'إجابة واحدة متوقعة.',
     submitButton: 'تأكيد التمرن التكويني',
@@ -434,7 +434,7 @@ export const ar: TranslationDictionary = {
     thresholdMet: 'تم بلوغ العتبة الإرشادية',
     thresholdNotMet: 'يُنصح بالمراجعة (دون أي غرامة)',
     nonCertifyingResultNote: 'تبقى هذه النتيجة استرشادية فقط ولا تمنح أي تأهيل سريري.',
-    savedAttemptStatus: 'تم حفظ المحاولة التكوينية محلياً في IndexedDB.',
+    savedAttemptStatus: 'تم حفظ المحاولة التكوينية محلياً.',
     rationaleLabel: 'التعليل البيداغوجي',
     correctAnswerLabel: 'الإجابة المنتظرة',
     yourAnswerLabel: 'اختيارك',
@@ -522,7 +522,7 @@ export const ar: TranslationDictionary = {
     dismissNotification: 'إغلاق الإشعار',
     registrationErrorTitle: 'تعذّر تفعيل وضع عدم الاتصال',
     registrationErrorDescription:
-      'تعذّر تسجيل Service Worker لوضع عدم الاتصال، لكن بيانات IndexedDB تبقى متاحة.',
+      'تعذّر تسجيل وضع عدم الاتصال، لكن بياناتك المحلية تبقى متاحة.',
   },
   auth: {
     sectionTitle: 'الحساب المتصل (اختياري)',
@@ -561,7 +561,7 @@ export const ar: TranslationDictionary = {
   sync: {
     sectionTitle: 'مزامنة Outbox (محلياً أولاً)',
     sectionDescription:
-      'يتم حفظ قراءاتك واختباراتك ومفضلتك وملاحظاتك محلياً أولاً في IndexedDB في جميع الحالات.',
+      'يتم حفظ قراءاتك واختباراتك ومفضلتك وملاحظاتك محلياً أولاً على هذا الجهاز في جميع الحالات.',
     badges: {
       LOCAL_ONLY: 'الوضع المحلي فقط',
       OFFLINE: 'غير متصل — محفوظ على هذا الجهاز',

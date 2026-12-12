@@ -37,36 +37,56 @@ describe('ISP-Learn Phase 1 — Bilinguisme FR/AR (RTL) et Thème unifié', () =
   });
 
   it('bascule le thème entre Clair, Sombre et Système avec persistance', () => {
-    render(<App />);
+    let themeColorMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    let createdMeta = false;
+    if (!themeColorMeta) {
+      themeColorMeta = document.createElement('meta');
+      themeColorMeta.name = 'theme-color';
+      themeColorMeta.content = '#f6f8f7';
+      document.head.appendChild(themeColorMeta);
+      createdMeta = true;
+    }
 
-    const mobileNav = screen.getByRole('navigation', { name: 'Navigation mobile' });
-    fireEvent.click(within(mobileNav).getByRole('link', { name: 'Plus' }));
+    try {
+      render(<App />);
 
-    const darkButton = screen.getByRole('button', { name: 'Sombre' });
-    const lightButton = screen.getByRole('button', { name: 'Clair' });
-    const systemButton = screen.getByRole('button', { name: 'Système' });
+      const mobileNav = screen.getByRole('navigation', { name: 'Navigation mobile' });
+      fireEvent.click(within(mobileNav).getByRole('link', { name: 'Plus' }));
 
-    fireEvent.click(darkButton);
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
-    expect(darkButton).toHaveAttribute('aria-pressed', 'true');
+      const darkButton = screen.getByRole('button', { name: 'Sombre' });
+      const lightButton = screen.getByRole('button', { name: 'Clair' });
+      const systemButton = screen.getByRole('button', { name: 'Système' });
 
-    fireEvent.click(lightButton);
-    expect(document.documentElement.classList.contains('dark')).toBe(false);
-    expect(document.documentElement.dataset.theme).toBe('light');
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
-    expect(lightButton).toHaveAttribute('aria-pressed', 'true');
+      fireEvent.click(darkButton);
+      expect(document.documentElement.classList.contains('dark')).toBe(true);
+      expect(document.documentElement.dataset.theme).toBe('dark');
+      expect(themeColorMeta.getAttribute('content')).toBe('#0d1520');
+      expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
+      expect(darkButton).toHaveAttribute('aria-pressed', 'true');
 
-    fireEvent.click(systemButton);
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('system');
-    expect(systemButton).toHaveAttribute('aria-pressed', 'true');
-    expect(document.documentElement.classList.contains('dark')).toBe(false);
+      fireEvent.click(lightButton);
+      expect(document.documentElement.classList.contains('dark')).toBe(false);
+      expect(document.documentElement.dataset.theme).toBe('light');
+      expect(themeColorMeta.getAttribute('content')).toBe('#f6f8f7');
+      expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
+      expect(lightButton).toHaveAttribute('aria-pressed', 'true');
 
-    act(() => {
-      setMockSystemPrefersDark(true);
-    });
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(document.documentElement.dataset.theme).toBe('dark');
+      fireEvent.click(systemButton);
+      expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('system');
+      expect(systemButton).toHaveAttribute('aria-pressed', 'true');
+      expect(document.documentElement.classList.contains('dark')).toBe(false);
+      expect(themeColorMeta.getAttribute('content')).toBe('#f6f8f7');
+
+      act(() => {
+        setMockSystemPrefersDark(true);
+      });
+      expect(document.documentElement.classList.contains('dark')).toBe(true);
+      expect(document.documentElement.dataset.theme).toBe('dark');
+      expect(themeColorMeta.getAttribute('content')).toBe('#0d1520');
+    } finally {
+      if (createdMeta) {
+        themeColorMeta.remove();
+      }
+    }
   });
 });

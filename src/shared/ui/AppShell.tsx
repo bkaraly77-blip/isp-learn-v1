@@ -65,7 +65,7 @@ export function AppShell({ children }: AppShellProps) {
           {t('a11y.skipToContent')}
         </a>
 
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 md:px-8">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/95 px-4 backdrop-blur-sm md:px-8">
           <button
             type="button"
             onClick={returnFromReader}
@@ -197,7 +197,7 @@ export function AppShell({ children }: AppShellProps) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 md:px-8">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/95 px-4 backdrop-blur-sm md:px-8">
           <div className="flex items-center gap-2.5">
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--brand-primary)] text-[var(--brand-on-primary)] md:hidden">
               <Stethoscope className="h-5 w-5" aria-hidden={true} />
@@ -250,7 +250,7 @@ export function AppShell({ children }: AppShellProps) {
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-4xl flex-1 px-4 py-6 pb-24 focus:outline-none md:px-8 md:py-8 md:pb-10"
+          className="mx-auto w-full max-w-4xl flex-1 px-4 py-6 pb-[calc(6rem+env(safe-area-inset-bottom))] focus:outline-none md:px-8 md:py-8 md:pb-10"
         >
           {children}
         </main>
@@ -258,7 +258,7 @@ export function AppShell({ children }: AppShellProps) {
 
       <nav
         aria-label={t('a11y.navBottom')}
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[var(--border-subtle)] bg-[var(--surface-card)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[var(--border-subtle)] bg-[var(--surface-card)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
       >
         {PRIMARY_DESTINATIONS.map(({ id, labelKey, icon: Icon }) => {
           const isActive = activeNav === id;
