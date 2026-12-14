@@ -13,6 +13,7 @@ import {
   Monitor,
   Moon,
   PlusSquare,
+  RefreshCw,
   Scale,
   Search,
   Share,
@@ -70,7 +71,14 @@ export function MorePage() {
   const { navigate } = useRouter();
   const { service } = useAppServices();
   const { status: authStatus, session, isSubmitting, signIn, signOut } = useAuth();
-  const { isStandalone, canPromptInstall, isIosSafari, promptInstall } = usePwaStatus();
+  const {
+    isStandalone,
+    canPromptInstall,
+    isIosSafari,
+    isCheckingUpdate,
+    promptInstall,
+    checkForUpdate,
+  } = usePwaStatus();
   const { openGuide } = useUserGuide();
   const { showToast } = useToast();
   const isOnline = useOnlineStatus();
@@ -132,6 +140,17 @@ export function MorePage() {
     const outcome = await promptInstall();
     if (outcome === 'accepted') {
       showToast({ message: t('pwa.installSuccessToast'), variant: 'success' });
+    }
+  }
+
+  async function handleCheckForUpdates() {
+    const result = await checkForUpdate({ force: true });
+    if (result === 'up-to-date' || result === 'unsupported') {
+      showToast({ message: t('pwa.upToDateToast'), variant: 'info' });
+    } else if (result === 'offline') {
+      showToast({ message: t('pwa.checkOfflineToast'), variant: 'notice' });
+    } else if (result === 'error') {
+      showToast({ message: t('pwa.checkErrorToast'), variant: 'error' });
     }
   }
 
@@ -470,6 +489,36 @@ export function MorePage() {
               </span>
               <span className="block text-xs text-[var(--text-muted)]">
                 {t('more.shareCardDescription')}
+              </span>
+            </span>
+          </span>
+          <ArrowRight
+            className="h-4 w-4 shrink-0 text-[var(--text-muted)] rtl:rotate-180"
+            aria-hidden={true}
+          />
+        </button>
+
+        <button
+          type="button"
+          disabled={isCheckingUpdate}
+          onClick={() => void handleCheckForUpdates()}
+          className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3 text-start hover:border-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand-text)]">
+              <RefreshCw
+                className={`h-5 w-5 ${isCheckingUpdate ? 'animate-spin' : ''}`}
+                aria-hidden={true}
+              />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-[var(--text-primary)]">
+                {t('pwa.checkUpdatesTitle')}
+              </span>
+              <span className="block text-xs text-[var(--text-muted)]">
+                {isCheckingUpdate
+                  ? t('pwa.checkingUpdatesAction')
+                  : t('pwa.checkUpdatesDescription')}
               </span>
             </span>
           </span>

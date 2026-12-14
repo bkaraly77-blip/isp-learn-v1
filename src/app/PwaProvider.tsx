@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { PwaUpdateAdapter } from '../core/application';
+import type { PwaUpdateAdapter, PwaUpdateCheckResult } from '../core/application';
 import { createBrowserPwaUpdateAdapter } from '../core/infrastructure';
 import { PwaContext, type PwaInstallOutcome } from './pwa-context';
+
+export const PWA_UPDATE_CHECK_THROTTLE_MS = 60_000;
 
 interface PwaProviderProps {
   children: ReactNode;
@@ -62,11 +64,19 @@ export function PwaProvider({ children, adapter }: PwaProviderProps) {
   const [offlineReady, setOfflineReady] = useState(false);
   const [registrationError, setRegistrationError] = useState<string | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
   const [isStandalone, setIsStandalone] = useState<boolean>(() => detectStandaloneDisplayMode());
   const [canPromptInstall, setCanPromptInstall] = useState(false);
   const isIosSafari = useMemo(() => !isStandalone && detectIosSafari(), [isStandalone]);
   const updateFnRef = useRef<(() => Promise<void>) | null>(null);
   const deferredPromptRef = useRef<BeforeInstallPromptEvent | null>(null);
+  const lastCheckAtRef = useRef(0);
+  const isCheckingRef = useRef(false);
+  const needRefreshRef = useRef(false);
+
+  useEffect(() => {
+    needRefreshRef.current = needRefresh;
+  }, [needRefresh]);
 
   const resolvedAdapter = useMemo(
     () => adapter ?? createBrowserPwaUpdateAdapter(),
@@ -157,6 +167,72 @@ export function PwaProvider({ children, adapter }: PwaProviderProps) {
     };
   }, [resolvedAdapter]);
 
+  const checkForUpdate = useCallback(
+    async ({ force = false }: { force?: boolean } = {}): Promise<PwaUpdateCheckResult> => {
+      if (needRefreshRef.current) {
+        if (force) {
+          setNeedRefresh(true);
+        }
+        return 'update-available';
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        return 'offline';
+      }
+      const now = Date.now();
+      if (!force && now - lastCheckAtRef.current < PWA_UPDATE_CHECK_THROTTLE_MS) {
+        return 'throttled';
+      }
+      if (isCheckingRef.current) {
+        return 'throttled';
+      }
+
+      isCheckingRef.current = true;
+      setIsCheckingUpdate(true);
+      lastCheckAtRef.current = now;
+
+      try {
+        const result = resolvedAdapter.checkForUpdate
+          ? await resolvedAdapter.checkForUpdate()
+          : 'up-to-date';
+        if (result === 'update-available') {
+          setNeedRefresh(true);
+          setOfflineReady(false);
+          setRegistrationError(null);
+        }
+        return result;
+      } catch {
+        return 'error';
+      } finally {
+        isCheckingRef.current = false;
+        setIsCheckingUpdate(false);
+      }
+    },
+    [resolvedAdapter],
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') {
+      return undefined;
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void checkForUpdate({ force: false });
+      }
+    };
+
+    const handleOnline = () => {
+      void checkForUpdate({ force: false });
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('online', handleOnline);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('online', handleOnline);
+    };
+  }, [checkForUpdate]);
+
   const applyUpdate = useCallback(async () => {
     const triggerUpdate = updateFnRef.current;
     if (!triggerUpdate) {
@@ -213,10 +289,12 @@ export function PwaProvider({ children, adapter }: PwaProviderProps) {
       offlineReady,
       registrationError,
       isUpdating,
+      isCheckingUpdate,
       isStandalone,
       canPromptInstall,
       isIosSafari,
       applyUpdate,
+      checkForUpdate,
       dismissUpdatePrompt,
       dismissOfflineReady,
       dismissRegistrationError,
@@ -227,10 +305,12 @@ export function PwaProvider({ children, adapter }: PwaProviderProps) {
       offlineReady,
       registrationError,
       isUpdating,
+      isCheckingUpdate,
       isStandalone,
       canPromptInstall,
       isIosSafari,
       applyUpdate,
+      checkForUpdate,
       dismissUpdatePrompt,
       dismissOfflineReady,
       dismissRegistrationError,

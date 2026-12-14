@@ -23,10 +23,10 @@ export function PwaUpdatePrompt({ isDedicatedReader = false }: PwaUpdatePromptPr
     return null;
   }
 
-  const positionClass = `fixed inset-x-4 z-40 md:inset-x-auto md:end-6 md:w-full md:max-w-md ${
+  const positionClass = `fixed inset-x-3 z-40 sm:inset-x-4 md:inset-x-auto md:end-6 md:w-full md:max-w-md ${
     isDedicatedReader
       ? 'bottom-[calc(1rem+env(safe-area-inset-bottom))] md:bottom-4'
-      : 'bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-4'
+      : 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-4'
   }`;
 
   if (registrationError) {
@@ -63,15 +63,15 @@ export function PwaUpdatePrompt({ isDedicatedReader = false }: PwaUpdatePromptPr
         role="status"
         aria-live="polite"
         aria-atomic={true}
-        className={`${positionClass} rounded-2xl border border-[var(--brand-primary)] bg-[var(--surface-card)] p-4 text-start text-[var(--text-primary)] shadow-lg`}
+        className={`${positionClass} rounded-2xl border-2 border-[var(--brand-primary)] bg-[var(--surface-elevated)] p-4 text-start text-[var(--text-primary)] shadow-[var(--shadow-elevated)]`}
       >
         <div className="flex items-start gap-3">
           <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand-text)]">
-            <RefreshCw className="h-5 w-5" aria-hidden={true} />
+            <RefreshCw className={`h-5 w-5 ${isUpdating ? 'animate-spin' : ''}`} aria-hidden={true} />
           </span>
           <div className="min-w-0 flex-1 space-y-2.5">
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-[var(--text-primary)]">
+              <p className="text-sm font-bold text-[var(--text-primary)]">
                 {t('pwa.updateAvailableTitle')}
               </p>
               <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
@@ -83,9 +83,12 @@ export function PwaUpdatePrompt({ isDedicatedReader = false }: PwaUpdatePromptPr
                 type="button"
                 disabled={isUpdating}
                 onClick={() => void applyUpdate()}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-semibold text-[var(--brand-on-primary)] disabled:opacity-60"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-semibold text-[var(--brand-on-primary)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
               >
-                <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
+                <RefreshCw
+                  className={`h-3.5 w-3.5 shrink-0 ${isUpdating ? 'animate-spin' : ''}`}
+                  aria-hidden={true}
+                />
                 <span>{isUpdating ? t('pwa.updatingAction') : t('pwa.updateAction')}</span>
               </button>
               <button

@@ -11,7 +11,9 @@ import {
   Layers,
   Pin,
   Play,
+  Sparkles,
   Star,
+  Zap,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -36,6 +38,19 @@ import { resolveLocalizedText } from '../../shared/utils/localized-text';
 import { useUserGuide } from '../help-onboarding/guide-context';
 import { RecommendationsPanel } from '../recommendations/RecommendationsPanel';
 
+export const ONBOARDING_DISMISSED_STORAGE_KEY = 'isp_learn_onboarding_dismissed_v1';
+
+function readOnboardingDismissed(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+  try {
+    return window.localStorage.getItem(ONBOARDING_DISMISSED_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 function computeRatioPercent(completed: number, total: number): number {
   if (total <= 0) {
     return 0;
@@ -47,10 +62,13 @@ export function HomePage() {
   const { t, i18n } = useTranslation();
   const { navigate, openCatalog, openResource, openAssessment } = useRouter();
   const { service, revision, notifyDataChanged } = useAppServices();
-  const { pinnedServiceId, togglePinnedService } = usePinnedHospitalService();
+  const { pinnedServiceId, pinService, togglePinnedService } = usePinnedHospitalService();
   const { openGuide } = useUserGuide();
   const isOnline = useOnlineStatus();
   const { showToast } = useToast();
+  const [onboardingDismissed, setOnboardingDismissed] = useState<boolean>(() =>
+    readOnboardingDismissed(),
+  );
   const [overview, setOverview] = useState<HomeOverview | null>(null);
   const [error, setError] = useState<FormattedUiError | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -136,6 +154,46 @@ export function HomePage() {
     });
   }, [overview?.domains, overview?.serviceCounts, pinnedServiceId]);
 
+  const pinnedServiceItem = useMemo(() => {
+    if (!pinnedServiceId) {
+      return null;
+    }
+    return orderedServices.find((item) => item.id === pinnedServiceId) ?? null;
+  }, [orderedServices, pinnedServiceId]);
+
+  const prioritizedActivePaths = useMemo(() => {
+    const active = overview?.activePaths ?? [];
+    if (!pinnedServiceId || active.length <= 1) {
+      return active;
+    }
+    return [...active].sort((a, b) => {
+      const aMatches =
+        a.path.domainIds.includes(pinnedServiceId) ||
+        a.items.some((item) => item.resource.domainIds.includes(pinnedServiceId));
+      const bMatches =
+        b.path.domainIds.includes(pinnedServiceId) ||
+        b.items.some((item) => item.resource.domainIds.includes(pinnedServiceId));
+      if (aMatches !== bMatches) {
+        return aMatches ? -1 : 1;
+      }
+      return 0;
+    });
+  }, [overview?.activePaths, pinnedServiceId]);
+
+  function dismissOnboarding() {
+    setOnboardingDismissed(true);
+    if (typeof window === 'undefined') {
+      return;
+    }
+    try {
+      window.localStorage.setItem(ONBOARDING_DISMISSED_STORAGE_KEY, '1');
+    } catch {
+      // Ignore storage access errors in restricted environments
+    }
+  }
+
+  const showQuickOnboarding = !pinnedServiceId && !onboardingDismissed;
+
   async function handleDismissRecommendation(recommendationId: string) {
     setError(null);
     try {
@@ -201,6 +259,87 @@ export function HomePage() {
 
       {error ? (
         <StatusAlert variant="error" message={error.message} details={error.details} />
+      ) : null}
+
+      {showQuickOnboarding ? (
+        <Card
+          variant="elevated"
+          aria-labelledby="home-onboarding-title"
+          className="space-y-3 border-[var(--brand-soft-border)] bg-[var(--brand-soft)]/35 text-start"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-primary)] text-[var(--brand-on-primary)]">
+                <Sparkles className="h-4 w-4" aria-hidden={true} />
+              </span>
+              <h2
+                id="home-onboarding-title"
+                className="text-base font-bold text-[var(--text-primary)] sm:text-lg"
+              >
+                {t('home.onboardingTitle')}
+              </h2>
+            </div>
+
+            <button
+              type="button"
+              onClick={dismissOnboarding}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3.5 py-2 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            >
+              {t('home.onboardingSkipAction')}
+            </button>
+          </div>
+
+          <div className="space-y-1">
+            <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+              {t('home.onboardingOfflineSummary')}
+            </p>
+            <button
+              type="button"
+              onClick={openGuide}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-xs font-semibold text-[var(--brand-text)] underline underline-offset-4 hover:text-[var(--brand-primary)]"
+            >
+              <HelpCircle className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
+              <span>{t('home.onboardingGuideLink')}</span>
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-[var(--text-primary)]">
+              {t('home.onboardingSelectServicePrompt')}
+            </p>
+            <div
+              role="group"
+              aria-label={t('home.onboardingSelectServicePrompt')}
+              className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1.5"
+            >
+              {orderedServices.map((serviceItem) => {
+                const Icon = getHospitalServiceIcon(serviceItem.id);
+                const title = resolveLocalizedText(serviceItem.title, i18n.language);
+                return (
+                  <button
+                    key={serviceItem.id}
+                    type="button"
+                    onClick={() => {
+                      pinService(serviceItem.id);
+                      dismissOnboarding();
+                      showToast({
+                        message: t('home.onboardingServiceConfiguredToast', { service: title }),
+                        variant: 'success',
+                      });
+                    }}
+                    className="inline-flex min-h-11 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)]"
+                  >
+                    <Icon
+                      className="h-4 w-4 shrink-0 text-[var(--brand-text)]"
+                      aria-hidden={true}
+                    />
+                    <span>{title}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </Card>
       ) : null}
 
       {isLoading && !overview ? <LoadingSkeleton label={t('status.loading')} /> : null}
@@ -336,6 +475,40 @@ export function HomePage() {
             </div>
           </Card>
         )
+      ) : null}
+
+      {overview && overview.expressReviewQuestionCount > 0 ? (
+        <Card
+          variant="elevated"
+          className="flex flex-col gap-3 border-[var(--brand-soft-border)] bg-[var(--brand-soft)]/30 text-start sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-primary)] text-[var(--brand-on-primary)]">
+              <Zap className="h-5 w-5" aria-hidden={true} />
+            </span>
+            <div className="min-w-0 space-y-0.5">
+              <h2 className="text-sm font-bold text-[var(--text-primary)] sm:text-base">
+                {t('home.expressReviewTitle')}
+              </h2>
+              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                {pinnedServiceItem
+                  ? t('home.expressReviewSubtitleService', {
+                      service: resolveLocalizedText(pinnedServiceItem.title, i18n.language),
+                    })
+                  : t('home.expressReviewSubtitleDefault')}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => openAssessment('express', { returnTo: 'home' })}
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-xs font-semibold text-[var(--brand-on-primary)] transition-colors hover:bg-[var(--brand-primary-hover)] sm:text-sm"
+          >
+            <span>{t('home.expressReviewStartAction')}</span>
+            <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden={true} />
+          </button>
+        </Card>
       ) : null}
 
       <Card className="space-y-3">
@@ -668,7 +841,7 @@ export function HomePage() {
         />
       ) : null}
 
-      {overview && overview.activePaths.length > 0 ? (
+      {overview && prioritizedActivePaths.length > 0 ? (
         <Card className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-start text-base font-semibold text-[var(--text-primary)]">
@@ -685,7 +858,7 @@ export function HomePage() {
           </div>
 
           <div className="space-y-3">
-            {overview.activePaths.map(({ path, progress, items }) => {
+            {prioritizedActivePaths.map(({ path, progress, items }) => {
               const title = resolveLocalizedText(path.title, i18n.language);
               const firstItem = items[0];
               return (

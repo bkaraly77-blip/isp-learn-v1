@@ -1,5 +1,6 @@
 import {
   IspLearnError,
+  buildExpressReviewQuestions,
   canModifyOrSkipWeeklyPlanItem,
   computeLearningPathProgress,
   computeLocalRecommendations,
@@ -120,6 +121,7 @@ export interface HomeOverview {
   notesCount: number;
   recommendations: ResolvedRecommendation[];
   dismissedRecommendations: ResolvedRecommendation[];
+  expressReviewQuestionCount: number;
 }
 
 export interface CatalogOverview {
@@ -254,6 +256,14 @@ export interface LocalApplicationService {
     assessmentId: string;
     answers: readonly AssessmentAnswer[];
   }): Promise<FormativeAssessmentEvaluation>;
+  recordExpressReviewAttempt(input: {
+    answers: readonly {
+      assessmentId: string;
+      questionId: string;
+      selectedOptionIds: readonly string[];
+      isCorrect: boolean;
+    }[];
+  }): Promise<AssessmentAttempt>;
   dismissRecommendation(recommendationId: string): Promise<void>;
   restoreRecommendation(recommendationId: string): Promise<void>;
   restoreAllRecommendations(): Promise<void>;
@@ -639,6 +649,14 @@ export function createLocalApplicationService(
           return acc;
         }, []);
 
+      const expressReviewQuestionCount = buildExpressReviewQuestions(
+        visibleAssessments,
+        null,
+        state.visibleResources,
+        Number.MAX_SAFE_INTEGER,
+        { learningPaths: state.visiblePaths },
+      ).length;
+
       return {
         hasCatalogContent: totalPaths > 0 || totalResources > 0,
         totalPaths,
@@ -659,6 +677,7 @@ export function createLocalApplicationService(
         notesCount: state.notes.length,
         recommendations: resolveRecommendations(recommendationSet.active),
         dismissedRecommendations: resolveRecommendations(recommendationSet.dismissed),
+        expressReviewQuestionCount,
       };
     },
 
@@ -1138,6 +1157,33 @@ export function createLocalApplicationService(
       }
 
       return evaluation;
+    },
+
+    async recordExpressReviewAttempt(input) {
+      if (input.answers.length === 0) {
+        throw new IspLearnError(
+          'VALIDATION_ERROR',
+          'La série de révision express doit contenir au moins une réponse.',
+        );
+      }
+
+      const correctCount = input.answers.filter((item) => item.isCorrect).length;
+      const scorePercent = Math.round((correctCount / input.answers.length) * 100);
+      const attempt: AssessmentAttempt = {
+        id: createId('att-express'),
+        assessmentId: 'express-review',
+        answers: input.answers.map((item) => ({
+          questionId: `${item.assessmentId}::${item.questionId}`,
+          selectedOptionIds: [...item.selectedOptionIds],
+        })),
+        scorePercent,
+        passedFormativeThreshold: scorePercent >= 70,
+        isCertifying: false,
+        completedAt: now(),
+      };
+
+      await deps.progress.saveAssessmentAttempt(attempt);
+      return attempt;
     },
 
     async dismissRecommendation(recommendationId) {

@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import type { PwaUpdateCheckResult } from '../core/application';
 
 export type PwaInstallOutcome = 'accepted' | 'dismissed' | 'unavailable';
 
@@ -7,10 +8,12 @@ export interface PwaContextValue {
   offlineReady: boolean;
   registrationError: string | null;
   isUpdating: boolean;
+  isCheckingUpdate: boolean;
   isStandalone: boolean;
   canPromptInstall: boolean;
   isIosSafari: boolean;
   applyUpdate: () => Promise<void>;
+  checkForUpdate: (options?: { force?: boolean }) => Promise<PwaUpdateCheckResult>;
   dismissUpdatePrompt: () => void;
   dismissOfflineReady: () => void;
   dismissRegistrationError: () => void;
@@ -22,10 +25,12 @@ const DEFAULT_PWA_CONTEXT: PwaContextValue = {
   offlineReady: false,
   registrationError: null,
   isUpdating: false,
+  isCheckingUpdate: false,
   isStandalone: false,
   canPromptInstall: false,
   isIosSafari: false,
   applyUpdate: async () => {},
+  checkForUpdate: async () => 'unsupported',
   dismissUpdatePrompt: () => {},
   dismissOfflineReady: () => {},
   dismissRegistrationError: () => {},

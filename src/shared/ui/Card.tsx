@@ -8,6 +8,8 @@ interface CardProps {
   className?: string;
   variant?: CardVariant;
   padding?: CardPadding;
+  'aria-label'?: string;
+  'aria-labelledby'?: string;
 }
 
 const VARIANT_CLASSES: Record<CardVariant, string> = {
@@ -30,9 +32,13 @@ export function Card({
   className = '',
   variant = 'default',
   padding = 'default',
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
 }: CardProps) {
   return (
     <section
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledBy}
       className={`rounded-2xl border ${VARIANT_CLASSES[variant]} ${PADDING_CLASSES[padding]} ${className}`.trim()}
     >
       {children}

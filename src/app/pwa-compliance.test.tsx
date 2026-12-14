@@ -1,10 +1,24 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { PwaRegistrationHandlers, PwaUpdateAdapter } from '../core/application';
+import type {
+  PwaRegistrationHandlers,
+  PwaUpdateAdapter,
+  PwaUpdateCheckResult,
+} from '../core/application';
 import { changeAppLanguage } from '../core/i18n';
 import { ar } from '../core/i18n/locales/ar';
 import { fr } from '../core/i18n/locales/fr';
 import { App } from './App';
+import { PWA_UPDATE_CHECK_THROTTLE_MS } from './PwaProvider';
+
+const pwaUiSources = import.meta.glob<string>(
+  ['../shared/ui/PwaUpdatePrompt.tsx', '../shared/ui/ToastProvider.tsx'],
+  {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  },
+);
 
 function flattenDictionary(obj: Record<string, unknown>, prefix = ''): Record<string, string> {
   const result: Record<string, string> = {};
@@ -30,17 +44,20 @@ function setNavigatorOnline(online: boolean): void {
 function createControlledPwaAdapter() {
   let latestHandlers: PwaRegistrationHandlers | null = null;
   const applyUpdateMock = vi.fn(async () => {});
+  const checkForUpdateMock = vi.fn<() => Promise<PwaUpdateCheckResult>>(async () => 'up-to-date');
 
   const adapter: PwaUpdateAdapter = {
     register(handlers: PwaRegistrationHandlers) {
       latestHandlers = handlers;
       return applyUpdateMock;
     },
+    checkForUpdate: checkForUpdateMock,
   };
 
   return {
     adapter,
     applyUpdateMock,
+    checkForUpdateMock,
     triggerNeedRefresh: () => {
       if (!latestHandlers) {
         throw new Error('PWA handlers not registered yet');
@@ -64,6 +81,7 @@ function createControlledPwaAdapter() {
 
 describe('ISP-Learn Phase 5 — PWA prompt de mise à jour, indicateur hors-ligne & parité FR/AR', () => {
   afterEach(() => {
+    vi.useRealTimers();
     setNavigatorOnline(true);
   });
 
@@ -228,6 +246,72 @@ describe('ISP-Learn Phase 5 — PWA prompt de mise à jour, indicateur hors-lign
       expect(screen.queryByRole('button', { name: 'Installer ISP-Learn' })).not.toBeInTheDocument();
     } finally {
       window.matchMedia = originalMatchMedia;
+    }
+  });
+
+  it('vérifie les mises à jour SW sur visibilitychange/online (throttlée 60s), en manuel dans Plus, et respecte C-10', async () => {
+    for (const [path, source] of Object.entries(pwaUiSources)) {
+      expect(source.length, `Source empty: ${path}`).toBeGreaterThan(0);
+      expect(source, `Physical CSS class found in ${path}`).not.toMatch(
+        /\b(?:ml|mr|pl|pr|left|right|text-left|text-right|border-l|border-r|rounded-l|rounded-r|origin-left|origin-right)-/,
+      );
+    }
+
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-14T12:00:00.000Z'));
+
+    const controlled = createControlledPwaAdapter();
+    const originalVisibilityDescriptor = Object.getOwnPropertyDescriptor(document, 'visibilityState');
+
+    try {
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => 'visible',
+      });
+
+      render(<App pwaAdapter={controlled.adapter} />);
+
+      // 1. visibilitychange -> visible déclenche checkForUpdate
+      await act(async () => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      expect(controlled.checkForUpdateMock).toHaveBeenCalledTimes(1);
+
+      // 2. Appel immédiat dans la fenêtre de 60s -> throttlé
+      await act(async () => {
+        window.dispatchEvent(new Event('online'));
+      });
+      expect(controlled.checkForUpdateMock).toHaveBeenCalledTimes(1);
+
+      // 3. Après 60s, le retour en ligne déclenche une nouvelle vérification
+      vi.advanceTimersByTime(PWA_UPDATE_CHECK_THROTTLE_MS + 100);
+      await act(async () => {
+        window.dispatchEvent(new Event('online'));
+      });
+      expect(controlled.checkForUpdateMock).toHaveBeenCalledTimes(2);
+
+      // 4. Vérification manuelle dans Plus ("Application à jour.")
+      const mobileNav = screen.getByRole('navigation', { name: 'Navigation mobile' });
+      fireEvent.click(within(mobileNav).getByRole('link', { name: 'Plus' }));
+
+      const checkBtn = screen.getByRole('button', { name: /Vérifier les mises à jour/i });
+      await act(async () => {
+        fireEvent.click(checkBtn);
+      });
+      expect(controlled.checkForUpdateMock).toHaveBeenCalledTimes(3);
+      expect(screen.getByText('Application à jour.')).toBeInTheDocument();
+
+      // 5. Vérification manuelle trouvant une mise à jour -> ouvre PwaUpdatePrompt avec "Mettre à jour maintenant"
+      controlled.checkForUpdateMock.mockResolvedValueOnce('update-available');
+      await act(async () => {
+        fireEvent.click(checkBtn);
+      });
+      expect(screen.getByText('Nouvelle version disponible')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Mettre à jour maintenant' })).toBeInTheDocument();
+    } finally {
+      if (originalVisibilityDescriptor) {
+        Object.defineProperty(document, 'visibilityState', originalVisibilityDescriptor);
+      }
     }
   });
 });

@@ -7,6 +7,7 @@ import {
   FolderInput,
   History,
   ShieldCheck,
+  Zap,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,9 +15,13 @@ import { useAppServices } from '../../app/app-services-context';
 import { useRouter } from '../../app/router-context';
 import {
   ASSESSMENT_FORMATS,
+  HOSPITAL_SERVICES,
+  buildExpressReviewQuestions,
   type AssessmentFormat,
   type AssessmentsOverview,
 } from '../../core/application';
+import type { CanonicalResource, LearningPath } from '../../core/domain';
+import { usePinnedHospitalService } from '../../shared/hooks/usePinnedHospitalService';
 import { Badge } from '../../shared/ui/Badge';
 import { Card } from '../../shared/ui/Card';
 import { HonestStateCard } from '../../shared/ui/HonestStateCard';
@@ -27,18 +32,27 @@ import { formatUiError, type FormattedUiError } from '../../shared/utils/error-d
 import { formatColonLabel, formatLocaleDateTime } from '../../shared/utils/locale-format';
 import { resolveLocalizedText } from '../../shared/utils/localized-text';
 import { AssessmentRunner } from './AssessmentRunner';
+import {
+  EXPRESS_REVIEW_ROUTE_ID,
+  ExpressReviewRunner,
+} from './ExpressReviewRunner';
 
 export function AssessmentsPage() {
   const { t, i18n } = useTranslation();
   const { params, navigate, openAssessment, returnFromAssessment } = useRouter();
   const { service, revision, notifyDataChanged } = useAppServices();
+  const { pinnedServiceId } = usePinnedHospitalService();
 
   const [overview, setOverview] = useState<AssessmentsOverview | null>(null);
   const [selectedFormat, setSelectedFormat] = useState<AssessmentFormat | 'ALL'>('ALL');
+  const [expressRound, setExpressRound] = useState(0);
+  const [seenExpressIds, setSeenExpressIds] = useState<string[]>([]);
+  const [launchedExpressFromList, setLaunchedExpressFromList] = useState(false);
   const [error, setError] = useState<FormattedUiError | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const selectedId = params.assessmentId ?? null;
+  const isExpressMode = selectedId === EXPRESS_REVIEW_ROUTE_ID;
 
   useEffect(() => {
     let active = true;
@@ -78,11 +92,47 @@ export function AssessmentsPage() {
   }, [overview, selectedFormat]);
 
   const activeItem = useMemo(() => {
-    if (!overview || !selectedId) {
+    if (!overview || !selectedId || isExpressMode) {
       return null;
     }
     return overview.assessments.find((item) => item.assessment.id === selectedId) ?? null;
-  }, [overview, selectedId]);
+  }, [overview, selectedId, isExpressMode]);
+
+  const expressItems = useMemo(() => {
+    if (!overview) {
+      return [];
+    }
+    const allAssessments = overview.assessments.map((item) => item.assessment);
+    const resourcesById = new Map<string, CanonicalResource>();
+    const pathsById = new Map<string, LearningPath>();
+    for (const item of overview.assessments) {
+      if (item.resource) {
+        resourcesById.set(item.resource.id, item.resource);
+      }
+      if (item.learningPath) {
+        pathsById.set(item.learningPath.id, item.learningPath);
+      }
+    }
+    return buildExpressReviewQuestions(
+      allAssessments,
+      pinnedServiceId,
+      Array.from(resourcesById.values()),
+      3,
+      {
+        excludeItemIds: seenExpressIds,
+        seed: expressRound + 1,
+        learningPaths: Array.from(pathsById.values()),
+      },
+    );
+  }, [overview, pinnedServiceId, seenExpressIds, expressRound]);
+
+  const pinnedServiceDef = useMemo(
+    () =>
+      pinnedServiceId
+        ? (HOSPITAL_SERVICES.find((item) => item.id === pinnedServiceId) ?? null)
+        : null,
+    [pinnedServiceId],
+  );
 
   return (
     <div className="space-y-6">
@@ -96,10 +146,13 @@ export function AssessmentsPage() {
           <span>{t('a11y.backToPrevious')}</span>
         </button>
 
-        {activeItem ? (
+        {activeItem || isExpressMode ? (
           <button
             type="button"
-            onClick={() => openAssessment(undefined)}
+            onClick={() => {
+              setLaunchedExpressFromList(false);
+              openAssessment(undefined);
+            }}
             className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
           >
             <span>{t('assessments.backToList')}</span>
@@ -147,6 +200,31 @@ export function AssessmentsPage() {
             <span>{t('assessments.goToImport')}</span>
           </button>
         </HonestStateCard>
+      ) : null}
+
+      {overview && overview.hasAssessments && isExpressMode ? (
+        <ExpressReviewRunner
+          key={expressRound}
+          items={expressItems}
+          onCompleteSession={async (answers) => {
+            await service.recordExpressReviewAttempt({ answers });
+            notifyDataChanged();
+          }}
+          onNewRound={() => {
+            setSeenExpressIds((prev) =>
+              Array.from(new Set([...prev, ...expressItems.map((item) => item.id)])),
+            );
+            setExpressRound((prev) => prev + 1);
+          }}
+          onExit={() => {
+            if (launchedExpressFromList) {
+              setLaunchedExpressFromList(false);
+              openAssessment(undefined);
+            } else {
+              returnFromAssessment();
+            }
+          }}
+        />
       ) : null}
 
       {overview && overview.hasAssessments && activeItem ? (
@@ -213,8 +291,48 @@ export function AssessmentsPage() {
         </div>
       ) : null}
 
-      {overview && overview.hasAssessments && !activeItem ? (
+      {overview && overview.hasAssessments && !activeItem && !isExpressMode ? (
         <div className="space-y-4">
+          {expressItems.length > 0 ? (
+            <Card
+              variant="elevated"
+              className="flex flex-col gap-3 border-[var(--brand-soft-border)] bg-[var(--brand-soft)]/30 text-start sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="flex min-w-0 items-start gap-3">
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-primary)] text-[var(--brand-on-primary)]">
+                  <Zap className="h-5 w-5" aria-hidden={true} />
+                </span>
+                <div className="min-w-0 space-y-1">
+                  <h2 className="text-base font-bold text-[var(--text-primary)]">
+                    {t('assessments.expressBannerTitle')}
+                  </h2>
+                  <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                    {t('assessments.expressBannerDescription')}
+                  </p>
+                  {pinnedServiceDef ? (
+                    <p className="text-xs font-semibold text-[var(--brand-text)]">
+                      {t('assessments.expressBannerPinnedHint', {
+                        service: resolveLocalizedText(pinnedServiceDef.title, i18n.language),
+                      })}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setLaunchedExpressFromList(true);
+                  openAssessment(EXPRESS_REVIEW_ROUTE_ID);
+                }}
+                className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-xs font-semibold text-[var(--brand-on-primary)] transition-colors hover:bg-[var(--brand-primary-hover)] sm:w-auto sm:text-sm"
+              >
+                <span>{t('assessments.expressStartButton')}</span>
+                <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden={true} />
+              </button>
+            </Card>
+          ) : null}
+
           <Card className="space-y-3 text-start">
             <div
               role="group"

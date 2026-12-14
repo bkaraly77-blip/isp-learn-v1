@@ -3,8 +3,16 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { App } from '../../app/App';
 import { createLocalApplicationService } from '../../core/application';
 import type { LocalDataExportBundle } from '../../core/domain';
+import { changeAppLanguage } from '../../core/i18n';
 import { IspLearnDatabase, createDexieRepositories } from '../../core/infrastructure';
 import { PINNED_SERVICE_STORAGE_KEY } from '../../shared/hooks/usePinnedHospitalService';
+import { ONBOARDING_DISMISSED_STORAGE_KEY } from './HomePage';
+
+const homePageSources = import.meta.glob<string>('./HomePage.tsx', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
 
 const NOW = '2026-12-12T08:00:00.000Z';
 let activeDbs: IspLearnDatabase[] = [];
@@ -239,5 +247,205 @@ describe('HomePage — Tableau de bord infirmier actionnable (Phase 2)', () => {
     expect(
       screen.queryByText('Toutes les ressources locales sont terminées'),
     ).not.toBeInTheDocument();
+  });
+
+  it('affiche la carte d’accueil rapide sans service épinglé, configure le service au clic ou respecte Passer/تخطي (C-10)', async () => {
+    const homeSource = Object.values(homePageSources)[0] ?? '';
+    expect(homeSource.length).toBeGreaterThan(0);
+    expect(homeSource).not.toMatch(
+      /\b(?:ml|mr|pl|pr|left|right|text-left|text-right|border-l|border-r|rounded-l|rounded-r|origin-left|origin-right)-/,
+    );
+
+    const service = await seedHomeBundle();
+    const { unmount } = render(<App service={service} />);
+
+    // Carte de bienvenue non bloquante visible, avec Reprendre / Accès rapides toujours accessibles
+    const welcomeHeading = await screen.findByRole('heading', {
+      level: 2,
+      name: 'Bienvenue sur ISP-Learn',
+    });
+    const welcomeCard = welcomeHeading.closest('section');
+    expect(welcomeCard).not.toBeNull();
+    expect(screen.getByText('Accès rapides')).toBeInTheDocument();
+
+    // Cliquer sur Cardiologie dans la carte d'accueil rapide -> épingle, toast, masque et persiste
+    fireEvent.click(within(welcomeCard!).getByRole('button', { name: 'Cardiologie' }));
+
+    expect(window.localStorage.getItem(PINNED_SERVICE_STORAGE_KEY)).toBe('dom-cardiologie');
+    expect(window.localStorage.getItem(ONBOARDING_DISMISSED_STORAGE_KEY)).toBe('1');
+    expect(await screen.findByText('Service principal configuré : Cardiologie')).toBeInTheDocument();
+    expect(screen.queryByText('Bienvenue sur ISP-Learn')).not.toBeInTheDocument();
+
+    unmount();
+
+    // Scénario Passer / تخطي sans épingler de service
+    window.localStorage.clear();
+    const { unmount: unmountSecond } = render(<App service={service} />);
+
+    const welcomeCard2 = (
+      await screen.findByRole('heading', { level: 2, name: 'Bienvenue sur ISP-Learn' })
+    ).closest('section');
+    expect(welcomeCard2).not.toBeNull();
+
+    fireEvent.click(within(welcomeCard2!).getByRole('button', { name: 'Passer' }));
+    expect(window.localStorage.getItem(ONBOARDING_DISMISSED_STORAGE_KEY)).toBe('1');
+    expect(window.localStorage.getItem(PINNED_SERVICE_STORAGE_KEY)).toBeNull();
+    expect(screen.queryByText('Bienvenue sur ISP-Learn')).not.toBeInTheDocument();
+
+    unmountSecond();
+
+    // Vérification en AR (RTL) pour تخطي
+    window.localStorage.clear();
+    await act(async () => {
+      await changeAppLanguage('ar');
+    });
+    render(<App service={service} />);
+    expect(document.documentElement.dir).toBe('rtl');
+    expect(await screen.findByText('مرحباً بك في ISP-Learn')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'تخطي' }));
+    expect(screen.queryByText('مرحباً بك في ISP-Learn')).not.toBeInTheDocument();
+  });
+
+  it('lance la Révision express (3 questions) depuis Accueil, enregistre sans altérer BR-04 et revient à Accueil', async () => {
+    const db = new IspLearnDatabase(
+      `isp-learn-home-express-${Math.random().toString(36).slice(2, 10)}`,
+    );
+    activeDbs.push(db);
+    const repos = createDexieRepositories(db);
+    const service = createLocalApplicationService({
+      preferences: repos.preferences,
+      catalog: repos.catalog,
+      progress: repos.progress,
+      personalWorkspace: repos.personalWorkspace,
+      backup: repos.backup,
+      serializer: repos.serializer,
+    });
+
+    const bundle: LocalDataExportBundle = {
+      schemaVersion: 1,
+      appName: 'ISP-Learn',
+      milestone: 'J1',
+      exportedAt: NOW,
+      nonClinicalNotice:
+        'ISP-Learn est exclusivement une plateforme de formation continue et documentaire.',
+      data: {
+        app_metadata: [],
+        user_preferences: [],
+        taxonomy_catalog: [],
+        learning_paths: [],
+        resources_catalog: [
+          {
+            id: 'res-umc-1',
+            slug: 'protocole-triage-umc',
+            kind: 'PROCEDURE',
+            title: { fr: 'Protocole de triage UMC' },
+            summary: { fr: 'Repères de priorisation aux urgences.' },
+            learningObjectives: [{ fr: 'Prioriser les situations.' }],
+            domainIds: ['dom-urgences'],
+            competencyIds: [],
+            estimatedMinutes: 15,
+            status: 'PUBLISHED',
+            version: '1.0.0',
+            publishedAt: NOW,
+            updatedAt: NOW,
+            nonClinicalDisclaimer: true,
+            containsRealPatientData: false,
+          },
+        ],
+        resource_contents: [],
+        assessments_catalog: [
+          {
+            id: 'assess-umc-express',
+            resourceId: 'res-umc-1',
+            format: 'MCQ',
+            title: { fr: 'QCM Triage UMC' },
+            instructions: { fr: 'Répondez aux questions.' },
+            passingScorePercent: 70,
+            isCertifying: false,
+            questions: [
+              {
+                id: 'q1',
+                prompt: { fr: 'Question express 1 ?' },
+                options: [
+                  { id: 'a', label: { fr: 'Réponse 1A' } },
+                  { id: 'b', label: { fr: 'Réponse 1B' } },
+                ],
+                correctOptionIds: ['a'],
+                rationale: { fr: 'Justification 1.' },
+              },
+              {
+                id: 'q2',
+                prompt: { fr: 'Question express 2 ?' },
+                options: [
+                  { id: 'a', label: { fr: 'Réponse 2A' } },
+                  { id: 'b', label: { fr: 'Réponse 2B' } },
+                ],
+                correctOptionIds: ['a'],
+                rationale: { fr: 'Justification 2.' },
+              },
+              {
+                id: 'q3',
+                prompt: { fr: 'Question express 3 ?' },
+                options: [
+                  { id: 'a', label: { fr: 'Réponse 3A' } },
+                  { id: 'b', label: { fr: 'Réponse 3B' } },
+                ],
+                correctOptionIds: ['a'],
+                rationale: { fr: 'Justification 3.' },
+              },
+            ],
+            status: 'PUBLISHED',
+            version: '1.0.0',
+            updatedAt: NOW,
+          },
+        ],
+        reading_positions: [],
+        learning_events: [],
+        progress_projections: [],
+        assessment_attempts: [],
+        favorites_and_plans: [],
+        watch_items_cache: [],
+        sync_outbox_meta: [],
+      },
+    };
+
+    await service.importBackupJson(JSON.stringify(bundle), 'REPLACE');
+    render(<App service={service} />);
+
+    expect(await screen.findByText('Révision express · 2 min (3 questions)')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Démarrer' }));
+
+    expect(await screen.findByText('Question 1 / 3')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Réponse [123]A/i }));
+    expect(screen.getByText(/Justification [123]\./)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Question suivante' }));
+
+    expect(screen.getByText('Question 2 / 3')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Réponse [123]A/i }));
+    expect(screen.getByText(/Justification [123]\./)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Question suivante' }));
+
+    expect(screen.getByText('Question 3 / 3')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Réponse [123]A/i }));
+    expect(screen.getByText(/Justification [123]\./)).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Voir le bilan' }));
+    });
+
+    expect(await screen.findByText('Série express terminée')).toBeInTheDocument();
+    expect(screen.getByText('3 / 3 réponses justes')).toBeInTheDocument();
+    expect(screen.getByText(/Rappel formatif \(BR-13\)/i)).toBeInTheDocument();
+
+    const attempts = await repos.progress.listAssessmentAttempts();
+    expect(attempts).toHaveLength(1);
+    expect(attempts[0].isCertifying).toBe(false);
+    expect(attempts[0].scorePercent).toBe(100);
+    expect(await repos.progress.listReadingPositions()).toHaveLength(0);
+
+    const runnerCard = screen.getByText('Série express terminée').closest('section');
+    expect(runnerCard).not.toBeNull();
+    fireEvent.click(within(runnerCard!).getByRole('button', { name: 'Retour' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Accueil' })).toBeInTheDocument();
   });
 });

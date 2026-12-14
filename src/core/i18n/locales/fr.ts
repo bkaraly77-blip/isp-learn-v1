@@ -104,6 +104,18 @@ export const fr = {
     pinnedServiceBadge: 'Mon service',
     pinServiceAction: 'Épingler ce service en premier',
     unpinServiceAction: 'Retirer l’épingle du service',
+    onboardingTitle: 'Bienvenue sur ISP-Learn',
+    onboardingOfflineSummary:
+      'Formations infirmières validées, accessibles 100 % hors ligne sur votre téléphone.',
+    onboardingGuideLink: 'Voir le guide complet',
+    onboardingSelectServicePrompt: 'Choisissez votre service principal',
+    onboardingSkipAction: 'Passer',
+    onboardingServiceConfiguredToast: 'Service principal configuré : {{service}}',
+    expressReviewTitle: 'Révision express · 2 min (3 questions)',
+    expressReviewSubtitleService: 'Ciblée sur {{service}} · 100 % hors ligne',
+    expressReviewSubtitleDefault:
+      '3 questions rapides pour ancrer vos repères · 100 % hors ligne',
+    expressReviewStartAction: 'Démarrer',
   },
   catalog: {
     title: 'Formations',
@@ -606,6 +618,22 @@ export const fr = {
     flashcardFrontLabel: 'Question — Recto',
     flashcardBackLabel: 'Réponse — Verso',
     scoreSummaryLabel: 'Résultat de la session',
+    expressBannerTitle: 'Révision express · 2 min (3 questions)',
+    expressBannerDescription:
+      'Session courte 100 % hors ligne avec justification pédagogique immédiate après chaque réponse.',
+    expressBannerPinnedHint: 'Priorité donnée à votre service : {{service}}',
+    expressStartButton: 'Lancer la révision express',
+    expressBadge: 'Révision express · 2 min',
+    expressCheckAnswerButton: 'Vérifier ma réponse',
+    expressFinishButton: 'Voir le bilan',
+    expressSummaryTitle: 'Série express terminée',
+    expressSummaryScore: '{{correct}} / {{total}} réponses justes',
+    expressNonCertifyingReminder:
+      'Rappel formatif (BR-13) : cette révision express est strictement pédagogique et ne certifie pas la maîtrise clinique.',
+    expressNewRoundButton: 'Nouvelle série (3 questions)',
+    expressReturnButton: 'Retour',
+    expressEmptyNotice:
+      'Aucune question formative locale disponible pour la révision express.',
   },
   recommendations: {
     title: 'Recommandations explicables',
@@ -672,9 +700,15 @@ export const fr = {
     updateAvailableTitle: 'Nouvelle version disponible',
     updateAvailableDescription:
       'Une mise à jour locale d’ISP-Learn est prête. Rechargez quand vous le souhaitez pour l’appliquer.',
-    updateAction: 'Mettre à jour',
+    updateAction: 'Mettre à jour maintenant',
     updatingAction: 'Mise à jour…',
     laterAction: 'Plus tard',
+    checkUpdatesTitle: 'Vérifier les mises à jour',
+    checkUpdatesDescription: 'Rechercher immédiatement une nouvelle version d’ISP-Learn.',
+    checkingUpdatesAction: 'Vérification…',
+    upToDateToast: 'Application à jour.',
+    checkOfflineToast: 'Hors ligne : impossible de vérifier les mises à jour sans réseau.',
+    checkErrorToast: 'Impossible de vérifier les mises à jour pour le moment.',
     offlineReadyTitle: 'Prêt pour le mode hors-ligne',
     offlineReadyDescription:
       'Les ressources de l’application sont enregistrées sur cet appareil pour un usage hors connexion.',
@@ -1125,6 +1159,16 @@ export type TranslationDictionary = {
     pinnedServiceBadge: string;
     pinServiceAction: string;
     unpinServiceAction: string;
+    onboardingTitle: string;
+    onboardingOfflineSummary: string;
+    onboardingGuideLink: string;
+    onboardingSelectServicePrompt: string;
+    onboardingSkipAction: string;
+    onboardingServiceConfiguredToast: string;
+    expressReviewTitle: string;
+    expressReviewSubtitleService: string;
+    expressReviewSubtitleDefault: string;
+    expressReviewStartAction: string;
   };
   catalog: {
     title: string;
@@ -1573,6 +1617,19 @@ export type TranslationDictionary = {
     flashcardFrontLabel: string;
     flashcardBackLabel: string;
     scoreSummaryLabel: string;
+    expressBannerTitle: string;
+    expressBannerDescription: string;
+    expressBannerPinnedHint: string;
+    expressStartButton: string;
+    expressBadge: string;
+    expressCheckAnswerButton: string;
+    expressFinishButton: string;
+    expressSummaryTitle: string;
+    expressSummaryScore: string;
+    expressNonCertifyingReminder: string;
+    expressNewRoundButton: string;
+    expressReturnButton: string;
+    expressEmptyNotice: string;
   };
   recommendations: {
     title: string;
@@ -1636,6 +1693,12 @@ export type TranslationDictionary = {
     updateAction: string;
     updatingAction: string;
     laterAction: string;
+    checkUpdatesTitle: string;
+    checkUpdatesDescription: string;
+    checkingUpdatesAction: string;
+    upToDateToast: string;
+    checkOfflineToast: string;
+    checkErrorToast: string;
     offlineReadyTitle: string;
     offlineReadyDescription: string;
     dismissNotification: string;
