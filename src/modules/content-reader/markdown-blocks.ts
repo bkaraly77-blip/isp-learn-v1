@@ -1,3 +1,6 @@
+import type { LocalizedText } from '../../core/domain';
+import { resolveLocalizedText } from '../../shared/utils/localized-text';
+
 export type InlineSegment =
   | { type: 'text'; text: string }
   | { type: 'bold'; text: string }
@@ -208,4 +211,123 @@ export function parseMarkdownBlocks(markdown: string): MarkdownBlock[] {
   }
 
   return blocks;
+}
+
+export type CalloutTone = 'warning' | 'takeaway' | 'info';
+
+const WARNING_PREFIX_REGEX =
+  /^(?:attention|alerte|précaution|contre-indication|vigilance|note de sécurité|تنبيه|انتبه|تحذير|ملاحظة سلامة)(?=$|[\s:：\-–—.,;!?])/i;
+const TAKEAWAY_PREFIX_REGEX =
+  /^(?:à retenir|a retenir|point clé|rappel|ملاحظة مهمة|للتذكر|نقطة أساسية|تذكير)(?=$|[\s:：\-–—.,;!?])/i;
+
+const LEADING_CALLOUT_LABEL_REGEX =
+  /^(?:attention|alerte|précaution|contre-indication|vigilance|note de sécurité|à retenir|a retenir|point clé|rappel|تنبيه|انتبه|تحذير|ملاحظة سلامة|ملاحظة مهمة|للتذكر|نقطة أساسية|تذكير)\s*[:：\-–—]?\s*/i;
+
+/**
+ * Classifies a blockquote callout into warning, takeaway, or info based on its FR/AR prefix.
+ */
+export function classifyCalloutTone(lines: readonly string[]): CalloutTone {
+  const firstLine = (lines[0] ?? '')
+    .replace(/^[#*_`\s⚠️]+/u, '')
+    .replace(/[*_`]+/g, '')
+    .trim();
+  if (WARNING_PREFIX_REGEX.test(firstLine)) {
+    return 'warning';
+  }
+  if (TAKEAWAY_PREFIX_REGEX.test(firstLine)) {
+    return 'takeaway';
+  }
+  return 'info';
+}
+
+export interface ExpressSummaryItem {
+  id: string;
+  kind: 'warning' | 'takeaway' | 'objective';
+  text: string;
+}
+
+function stripInlineMarkdown(text: string): string {
+  return parseInlineSegments(text)
+    .map((segment) => segment.text)
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function formatCalloutSummaryText(lines: readonly string[]): string {
+  const joined = lines.map((line) => stripInlineMarkdown(line)).join(' ').replace(/\s+/g, ' ').trim();
+  const withoutLabel = joined.replace(LEADING_CALLOUT_LABEL_REGEX, '').trim();
+  return withoutLabel.length > 0 ? withoutLabel : joined;
+}
+
+/**
+ * Extracts a concise 60-second express summary (warnings first, then key takeaways,
+ * falling back to localized learning objectives if fewer than 2 callouts exist).
+ */
+export function extractExpressSummary(
+  markdown: string,
+  learningObjectives: readonly LocalizedText[] = [],
+  locale = 'fr',
+  maxItems = 5,
+): ExpressSummaryItem[] {
+  if (maxItems <= 0) {
+    return [];
+  }
+
+  const blocks = parseMarkdownBlocks(markdown);
+  const warnings: ExpressSummaryItem[] = [];
+  const takeaways: ExpressSummaryItem[] = [];
+  const seenNormalized = new Set<string>();
+
+  for (const block of blocks) {
+    if (block.type !== 'blockquote') {
+      continue;
+    }
+    const tone = classifyCalloutTone(block.lines);
+    if (tone !== 'warning' && tone !== 'takeaway') {
+      continue;
+    }
+    const text = formatCalloutSummaryText(block.lines);
+    const normalized = text.toLowerCase();
+    if (text.length === 0 || seenNormalized.has(normalized)) {
+      continue;
+    }
+    seenNormalized.add(normalized);
+    if (tone === 'warning') {
+      warnings.push({
+        id: `warn-${warnings.length + 1}`,
+        kind: 'warning',
+        text,
+      });
+    } else {
+      takeaways.push({
+        id: `take-${takeaways.length + 1}`,
+        kind: 'takeaway',
+        text,
+      });
+    }
+  }
+
+  const combined: ExpressSummaryItem[] = [...warnings, ...takeaways];
+
+  if (combined.length < 2 && learningObjectives.length > 0) {
+    for (const objective of learningObjectives) {
+      if (combined.length >= maxItems) {
+        break;
+      }
+      const text = stripInlineMarkdown(resolveLocalizedText(objective, locale));
+      const normalized = text.toLowerCase();
+      if (text.length === 0 || seenNormalized.has(normalized)) {
+        continue;
+      }
+      seenNormalized.add(normalized);
+      combined.push({
+        id: `obj-${combined.length + 1}`,
+        kind: 'objective',
+        text,
+      });
+    }
+  }
+
+  return combined.slice(0, maxItems);
 }

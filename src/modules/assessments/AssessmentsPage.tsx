@@ -52,7 +52,7 @@ export function AssessmentsPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   const selectedId = params.assessmentId ?? null;
-  const isExpressMode = selectedId === EXPRESS_REVIEW_ROUTE_ID;
+  const isExpressMode = params.mode === 'express' || selectedId === EXPRESS_REVIEW_ROUTE_ID;
 
   useEffect(() => {
     let active = true;
@@ -323,7 +323,7 @@ export function AssessmentsPage() {
                 type="button"
                 onClick={() => {
                   setLaunchedExpressFromList(true);
-                  openAssessment(EXPRESS_REVIEW_ROUTE_ID);
+                  openAssessment(undefined, { mode: 'express' });
                 }}
                 className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-xs font-semibold text-[var(--brand-on-primary)] transition-colors hover:bg-[var(--brand-primary-hover)] sm:w-auto sm:text-sm"
               >

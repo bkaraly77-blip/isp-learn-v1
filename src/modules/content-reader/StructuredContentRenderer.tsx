@@ -1,7 +1,12 @@
 import { AlertTriangle, Info, Lightbulb } from 'lucide-react';
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
-import { parseInlineSegments, parseMarkdownBlocks } from './markdown-blocks';
+import {
+  classifyCalloutTone,
+  parseInlineSegments,
+  parseMarkdownBlocks,
+  type CalloutTone,
+} from './markdown-blocks';
 
 export type ReaderFontSize = 'sm' | 'md' | 'lg';
 
@@ -10,24 +15,6 @@ const FONT_SIZE_CLASSES: Record<ReaderFontSize, string> = {
   md: 'text-base',
   lg: 'text-lg',
 };
-
-type CalloutTone = 'warning' | 'takeaway' | 'info';
-
-const WARNING_PREFIX_REGEX =
-  /^(?:attention|alerte|précaution|contre-indication|vigilance|تنبيه|انتبه|تحذير)\b/i;
-const TAKEAWAY_PREFIX_REGEX =
-  /^(?:à retenir|a retenir|point clé|rappel|ملاحظة مهمة|للتذكر|نقطة أساسية|تذكير)\b/i;
-
-function classifyCalloutTone(lines: readonly string[]): CalloutTone {
-  const firstLine = (lines[0] ?? '').replace(/^[*_`]+/, '').trim();
-  if (WARNING_PREFIX_REGEX.test(firstLine)) {
-    return 'warning';
-  }
-  if (TAKEAWAY_PREFIX_REGEX.test(firstLine)) {
-    return 'takeaway';
-  }
-  return 'info';
-}
 
 const CALLOUT_STYLES: Record<
   CalloutTone,

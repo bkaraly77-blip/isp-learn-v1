@@ -1,7 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { ExpressReviewItem } from '../../core/application';
+import { App } from '../../app/App';
+import { buildAssessmentHash, parseLocationFromHash } from '../../app/router-context';
+import { createLocalApplicationService, type ExpressReviewItem } from '../../core/application';
 import { changeAppLanguage } from '../../core/i18n';
+import { IspLearnDatabase, createDexieRepositories } from '../../core/infrastructure';
 import { ExpressReviewRunner } from './ExpressReviewRunner';
 
 const rawSources = import.meta.glob<string>(['./ExpressReviewRunner.tsx', './AssessmentsPage.tsx'], {
@@ -175,5 +178,80 @@ describe('ExpressReviewRunner — Révision express 2 min (FR/AR RTL & C-10)', (
     expect(screen.getByText('انتهت السلسلة السريعة')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'سلسلة جديدة' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'رجوع' })).toBeInTheDocument();
+  });
+
+  it('résout les URLs ?assessmentId= et ?mode=express dans le routeur et ouvre directement la cible sur AssessmentsPage', async () => {
+    expect(buildAssessmentHash()).toBe('#/plus/evaluations');
+    expect(buildAssessmentHash('assess-1')).toBe('#/plus/evaluations?assessmentId=assess-1');
+    expect(buildAssessmentHash(undefined, 'express')).toBe('#/plus/evaluations?mode=express');
+    expect(buildAssessmentHash('express')).toBe('#/plus/evaluations?mode=express');
+
+    expect(parseLocationFromHash('#/plus/evaluations?assessmentId=assess-1')).toEqual({
+      route: 'assessments',
+      params: { assessmentId: 'assess-1' },
+    });
+    expect(parseLocationFromHash('#/plus/evaluations?mode=express')).toEqual({
+      route: 'assessments',
+      params: { mode: 'express' },
+    });
+    expect(parseLocationFromHash('#/plus/evaluations/assess-legacy')).toEqual({
+      route: 'assessments',
+      params: { assessmentId: 'assess-legacy' },
+    });
+
+    const db = new IspLearnDatabase(
+      `isp-learn-assess-deeplink-${Math.random().toString(36).slice(2, 10)}`,
+    );
+    const repos = createDexieRepositories(db);
+    const now = '2026-12-14T10:00:00.000Z';
+
+    await repos.catalog.saveAssessment({
+      id: 'assess-deep-1',
+      format: 'MCQ',
+      title: { fr: 'QCM Lien Direct' },
+      instructions: { fr: 'Répondez.' },
+      passingScorePercent: 70,
+      isCertifying: false,
+      questions: [
+        {
+          id: 'q1',
+          prompt: { fr: 'Question directe ?' },
+          options: [
+            { id: 'a', label: { fr: 'Option juste' } },
+            { id: 'b', label: { fr: 'Option fausse' } },
+          ],
+          correctOptionIds: ['a'],
+          rationale: { fr: 'Justification directe.' },
+        },
+      ],
+      status: 'PUBLISHED',
+      version: '1.0.0',
+      updatedAt: now,
+    });
+
+    const service = createLocalApplicationService({
+      appMetadata: repos.appMetadata,
+      preferences: repos.preferences,
+      catalog: repos.catalog,
+      progress: repos.progress,
+      personalWorkspace: repos.personalWorkspace,
+      backup: repos.backup,
+      serializer: repos.serializer,
+    });
+
+    try {
+      window.location.hash = '#/plus/evaluations?assessmentId=assess-deep-1';
+      render(<App service={service} />);
+      expect(await screen.findByText('QCM Lien Direct')).toBeInTheDocument();
+      expect(screen.getByText('1. Question directe ?')).toBeInTheDocument();
+
+      window.location.hash = '#/plus/evaluations?mode=express';
+      fireEvent(window, new HashChangeEvent('hashchange'));
+      expect(await screen.findByText('Question 1 / 1')).toBeInTheDocument();
+      expect(screen.getByText('Question directe ?')).toBeInTheDocument();
+    } finally {
+      db.close();
+      await db.delete();
+    }
   });
 });

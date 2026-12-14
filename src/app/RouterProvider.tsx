@@ -109,7 +109,7 @@ export function RouterProvider({ children }: RouterProviderProps) {
   );
 
   const openAssessment = useCallback(
-    (assessmentId?: string, options?: { returnTo?: AppRoute }) => {
+    (assessmentId?: string, options?: { returnTo?: AppRoute; mode?: 'express' }) => {
       if (options?.returnTo) {
         setAssessmentReturnLocation({
           route: options.returnTo === 'assessments' ? 'more' : options.returnTo,
@@ -119,13 +119,20 @@ export function RouterProvider({ children }: RouterProviderProps) {
         setAssessmentReturnLocation(locationState);
       }
 
-      const targetHash = buildAssessmentHash(assessmentId);
+      const isExpress = options?.mode === 'express' || assessmentId === 'express';
+      const resolvedId = isExpress ? undefined : assessmentId;
+      const resolvedMode = isExpress ? 'express' : undefined;
+
+      const targetHash = buildAssessmentHash(resolvedId, resolvedMode);
       if (typeof window !== 'undefined' && window.location.hash !== targetHash) {
         window.location.hash = targetHash;
       }
       setLocationState({
         route: 'assessments',
-        params: assessmentId ? { assessmentId } : {},
+        params: {
+          ...(resolvedId ? { assessmentId: resolvedId } : {}),
+          ...(resolvedMode ? { mode: resolvedMode } : {}),
+        },
       });
     },
     [locationState],
@@ -138,7 +145,7 @@ export function RouterProvider({ children }: RouterProviderProps) {
         : readerReturnLocation;
     const targetHash =
       fallback.route === 'assessments'
-        ? buildAssessmentHash(fallback.params.assessmentId)
+        ? buildAssessmentHash(fallback.params.assessmentId, fallback.params.mode)
         : fallback.route === 'catalog'
           ? buildCatalogHash(fallback.params.serviceId)
           : ROUTE_HASH_MAP[fallback.route];

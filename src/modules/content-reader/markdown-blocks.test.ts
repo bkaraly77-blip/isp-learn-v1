@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { parseInlineSegments, parseMarkdownBlocks } from './markdown-blocks';
+import {
+  extractExpressSummary,
+  parseInlineSegments,
+  parseMarkdownBlocks,
+} from './markdown-blocks';
 
 describe('Structured Content Markdown Block Parser (zero dependencies)', () => {
   it('parses headings, lists, blockquotes, dividers, tables, and paragraphs cleanly', () => {
@@ -63,5 +67,54 @@ describe('Structured Content Markdown Block Parser (zero dependencies)', () => {
       { type: 'text', text: ' <script>alert(1)</script> ' },
       { type: 'code', text: 'code' },
     ]);
+  });
+
+  it('extracts express summary prioritizing warnings then takeaways in FR & AR, and falls back to objectives', () => {
+    const markdownFr = [
+      '> **À retenir :** Friction **20 à 30 secondes** sur mains sèches.',
+      '',
+      '> **Attention :** Ne jamais recapuchonner les aiguilles.',
+      '',
+      '> Repère informatif neutre ignoré.',
+    ].join('\n');
+
+    const summaryFr = extractExpressSummary(markdownFr, [{ fr: 'Objectif secondaire' }], 'fr');
+    expect(summaryFr).toEqual([
+      { id: 'warn-1', kind: 'warning', text: 'Ne jamais recapuchonner les aiguilles.' },
+      { id: 'take-1', kind: 'takeaway', text: 'Friction 20 à 30 secondes sur mains sèches.' },
+    ]);
+
+    const markdownAr = [
+      '> **للتذكر:** الفرك الكحولي لمدة 20 إلى 30 ثانية.',
+      '',
+      '> **تنبيه:** عدم إعادة تغطية الإبر أبداً.',
+    ].join('\n');
+
+    const summaryAr = extractExpressSummary(markdownAr, [], 'ar');
+    expect(summaryAr).toEqual([
+      { id: 'warn-1', kind: 'warning', text: 'عدم إعادة تغطية الإبر أبداً.' },
+      { id: 'take-1', kind: 'takeaway', text: 'الفرك الكحولي لمدة 20 إلى 30 ثانية.' },
+    ]);
+
+    // Fallback to learningObjectives when < 2 callouts exist, capped at maxItems = 5
+    const fallback = extractExpressSummary(
+      '> **Attention :** Vérifier la SpO2 < 90 %.',
+      [
+        { fr: 'Objectif 1', ar: 'هدف 1' },
+        { fr: 'Objectif 2', ar: 'هدف 2' },
+        { fr: 'Objectif 3', ar: 'هدف 3' },
+        { fr: 'Objectif 4', ar: 'هدف 4' },
+        { fr: 'Objectif 5', ar: 'هدف 5' },
+      ],
+      'ar',
+      5,
+    );
+    expect(fallback).toHaveLength(5);
+    expect(fallback[0]).toEqual({
+      id: 'warn-1',
+      kind: 'warning',
+      text: 'Vérifier la SpO2 < 90 %.',
+    });
+    expect(fallback[1]).toEqual({ id: 'obj-2', kind: 'objective', text: 'هدف 1' });
   });
 });

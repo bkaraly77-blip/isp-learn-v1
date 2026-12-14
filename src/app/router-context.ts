@@ -17,6 +17,7 @@ export interface RouteParams {
   learningPathId?: string;
   sectionId?: string;
   assessmentId?: string;
+  mode?: 'express';
   serviceId?: string;
 }
 
@@ -90,11 +91,14 @@ export function buildAiAssistantHash(contextResourceId?: string): string {
   return `${ROUTE_HASH_MAP['ai-assistant']}?resource=${encodeURIComponent(contextResourceId)}`;
 }
 
-export function buildAssessmentHash(assessmentId?: string): string {
+export function buildAssessmentHash(assessmentId?: string, mode?: 'express'): string {
+  if (mode === 'express' || assessmentId === 'express') {
+    return `${ROUTE_HASH_MAP.assessments}?mode=express`;
+  }
   if (!assessmentId) {
     return ROUTE_HASH_MAP.assessments;
   }
-  return `#/plus/evaluations/${encodeURIComponent(assessmentId)}`;
+  return `${ROUTE_HASH_MAP.assessments}?assessmentId=${encodeURIComponent(assessmentId)}`;
 }
 
 export function parseLocationFromHash(hash: string): ParsedLocation {
@@ -142,9 +146,41 @@ export function parseLocationFromHash(hash: string): ParsedLocation {
     };
   }
 
+  if (normalized.startsWith('#/plus/evaluations?')) {
+    const rawQuery = trimmed.slice('#/plus/evaluations?'.length);
+    const searchParams = new URLSearchParams(rawQuery);
+    const modeValue = searchParams.get('mode');
+    if (modeValue === 'express') {
+      return {
+        route: 'assessments',
+        params: { mode: 'express' },
+      };
+    }
+    const assessmentId = searchParams.get('assessmentId')?.trim() ?? '';
+    if (assessmentId === 'express') {
+      return {
+        route: 'assessments',
+        params: { mode: 'express' },
+      };
+    }
+    if (assessmentId.length > 0) {
+      return {
+        route: 'assessments',
+        params: { assessmentId },
+      };
+    }
+    return { route: 'assessments', params: {} };
+  }
+
   if (normalized.startsWith('#/plus/evaluations/')) {
     const rawId = trimmed.slice('#/plus/evaluations/'.length);
     const assessmentId = rawId ? decodeURIComponent(rawId) : '';
+    if (assessmentId === 'express') {
+      return {
+        route: 'assessments',
+        params: { mode: 'express' },
+      };
+    }
     if (assessmentId.length > 0) {
       return {
         route: 'assessments',
@@ -204,7 +240,7 @@ export interface RouterContextValue {
   ) => void;
   openAssessment: (
     assessmentId?: string,
-    options?: { returnTo?: AppRoute },
+    options?: { returnTo?: AppRoute; mode?: 'express' },
   ) => void;
   returnFromReader: () => void;
   returnFromAssessment: () => void;

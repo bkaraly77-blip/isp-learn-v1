@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Bookmark,
@@ -7,6 +8,7 @@ import {
   CalendarPlus,
   Check,
   CheckCircle2,
+  ChevronDown,
   ClipboardCheck,
   ExternalLink,
   FileText,
@@ -20,6 +22,7 @@ import {
   StickyNote,
   Trash2,
   X,
+  Zap,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -38,6 +41,7 @@ import {
   resolveLocalizedResourceContent,
   resolveLocalizedText,
 } from '../../shared/utils/localized-text';
+import { extractExpressSummary } from './markdown-blocks';
 import {
   StructuredContentRenderer,
   type ReaderFontSize,
@@ -83,6 +87,7 @@ export function ContentReaderPage() {
 
   const [isTocOpen, setIsTocOpen] = useState(false);
   const [isNotesOpen, setIsNotesOpen] = useState(false);
+  const [isSummaryOpen, setIsSummaryOpen] = useState(false);
   const [noteBody, setNoteBody] = useState('');
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingNoteBody, setEditingNoteBody] = useState('');
@@ -113,6 +118,7 @@ export function ContentReaderPage() {
         }
         setError(null);
         setData(result);
+        setIsSummaryOpen(false);
         setIsScheduledThisWeek(
           weeklyOverview ? weeklyOverview.items.some((item) => item.resourceId === resourceId) : false,
         );
@@ -439,6 +445,12 @@ export function ContentReaderPage() {
   const sortedSections = resolvedContent
     ? [...resolvedContent.sections].sort((a, b) => a.order - b.order)
     : [];
+  const expressSummaryItems = extractExpressSummary(
+    sortedSections.map((section) => section.bodyMarkdown).join('\n\n'),
+    resource.learningObjectives,
+    i18n.language,
+  );
+  const primaryAssessment = linkedAssessments[0] ?? null;
 
   const liveReadingPercent = liveScrollPercent ?? readingPosition?.scrollPercent ?? 0;
 
@@ -718,6 +730,84 @@ export function ContentReaderPage() {
         </div>
       ) : null}
 
+      {expressSummaryItems.length > 0 ? (
+        <section
+          aria-label={t('reader.expressSummaryTitle')}
+          className="max-w-[65ch] overflow-hidden rounded-2xl border border-[var(--brand-soft-border)] bg-[var(--surface-card)] text-start shadow-[var(--shadow-card)]"
+        >
+          <button
+            type="button"
+            aria-expanded={isSummaryOpen}
+            aria-controls="reader-express-summary-panel"
+            onClick={() => setIsSummaryOpen((prev) => !prev)}
+            className="flex min-h-11 w-full items-center justify-between gap-2.5 bg-[var(--brand-soft)]/55 px-4 py-3 text-start transition-colors hover:bg-[var(--brand-soft)]"
+          >
+            <span className="flex min-w-0 flex-wrap items-center gap-2">
+              <Zap className="h-4 w-4 shrink-0 text-[var(--brand-text)]" aria-hidden={true} />
+              <span className="text-sm font-bold text-[var(--text-primary)]">
+                {t('reader.expressSummaryTitle')}
+              </span>
+              <span className="inline-flex items-center rounded-full border border-[var(--brand-soft-border)] bg-[var(--surface-card)] px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--brand-text)]">
+                {expressSummaryItems.length === 1
+                  ? t('reader.expressSummaryCountOne')
+                  : t('reader.expressSummaryCountMany', { count: expressSummaryItems.length })}
+              </span>
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 shrink-0 text-[var(--brand-text)] transition-transform duration-200 ${
+                isSummaryOpen ? 'rotate-180' : ''
+              }`}
+              aria-hidden={true}
+            />
+          </button>
+
+          {isSummaryOpen ? (
+            <div
+              id="reader-express-summary-panel"
+              className="space-y-2.5 border-t border-[var(--brand-soft-border)] p-4"
+            >
+              {expressSummaryItems.map((item) => {
+                const isWarning = item.kind === 'warning';
+                return (
+                  <div
+                    key={item.id}
+                    className={`flex items-start gap-2.5 rounded-e-xl rounded-s-sm border border-s-4 p-3 text-start ${
+                      isWarning
+                        ? 'border-[var(--notice-border)]/70 border-s-[var(--notice-border)] bg-[var(--notice-bg)] text-[var(--notice-text)]'
+                        : 'border-[var(--brand-soft-border)] border-s-[var(--brand-primary)] bg-[var(--brand-soft)]/50 text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {isWarning ? (
+                      <AlertTriangle
+                        className="mt-0.5 h-4 w-4 shrink-0 text-[var(--notice-text)]"
+                        aria-hidden={true}
+                      />
+                    ) : (
+                      <Lightbulb
+                        className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brand-text)]"
+                        aria-hidden={true}
+                      />
+                    )}
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <p
+                        className={`text-[11px] font-bold uppercase tracking-wide rtl:tracking-normal ${
+                          isWarning ? 'text-[var(--notice-text)]' : 'text-[var(--brand-text)]'
+                        }`}
+                      >
+                        {isWarning
+                          ? t('reader.expressSummaryVigilanceLabel')
+                          : t('reader.expressSummaryTakeawayLabel')}
+                      </p>
+                      <p className="text-sm leading-relaxed">{item.text}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
       <Card padding="none" className="space-y-8 p-5 text-start sm:p-8">
         <h2 className="sr-only">{t('reader.contentSectionTitle')}</h2>
 
@@ -858,19 +948,6 @@ export function ContentReaderPage() {
             <span>{t('reader.resetProgress')}</span>
           </button>
 
-          {linkedAssessments.length > 0 ? (
-            <button
-              type="button"
-              onClick={() =>
-                openAssessment(linkedAssessments[0].id, { returnTo: 'content-reader' })
-              }
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--brand-soft-border)] bg-[var(--brand-soft)] px-4 py-2 text-sm font-semibold text-[var(--brand-text)] hover:border-[var(--brand-primary)]"
-            >
-              <ClipboardCheck className="h-4 w-4 shrink-0" aria-hidden={true} />
-              <span>{t('reader.launchQuizAction')}</span>
-            </button>
-          ) : null}
-
           <button
             type="button"
             onClick={() => openAiAssistant(data.resource.id)}
@@ -904,6 +981,56 @@ export function ContentReaderPage() {
                 : t('reader.scheduleThisWeekAction')}
             </span>
           </button>
+        </div>
+
+        <div className="border-t border-[var(--border-subtle)] pt-3">
+          {primaryAssessment ? (
+            <button
+              type="button"
+              onClick={() =>
+                openAssessment(primaryAssessment.id, { returnTo: 'content-reader' })
+              }
+              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl bg-[var(--brand-primary)] px-4 py-3 text-start text-[var(--brand-on-primary)] transition-colors hover:bg-[var(--brand-primary-hover)]"
+            >
+              <span className="flex min-w-0 items-center gap-3">
+                <ClipboardCheck className="h-5 w-5 shrink-0" aria-hidden={true} />
+                <span className="min-w-0">
+                  <span className="block text-sm font-bold leading-snug">
+                    {t('reader.testKnowledgeCta')}
+                  </span>
+                  <span className="block text-xs tabular-nums opacity-90">
+                    {t(`reader.shortAssessmentFormat.${primaryAssessment.format}`)} ·{' '}
+                    {primaryAssessment.questions.length}{' '}
+                    {primaryAssessment.questions.length > 1
+                      ? t('assessments.questionsWord')
+                      : t('assessments.questionWord')}
+                  </span>
+                </span>
+              </span>
+              <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden={true} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() =>
+                openAssessment(undefined, { mode: 'express', returnTo: 'content-reader' })
+              }
+              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-[var(--brand-soft-border)] bg-[var(--brand-soft)] px-4 py-3 text-start text-[var(--brand-text)] transition-colors hover:border-[var(--brand-primary)]"
+            >
+              <span className="flex min-w-0 items-center gap-3">
+                <Zap className="h-5 w-5 shrink-0" aria-hidden={true} />
+                <span className="min-w-0">
+                  <span className="block text-sm font-bold leading-snug">
+                    {t('reader.expressFallbackCta')}
+                  </span>
+                  <span className="block text-xs text-[var(--text-secondary)]">
+                    {t('reader.expressFallbackMeta')}
+                  </span>
+                </span>
+              </span>
+              <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden={true} />
+            </button>
+          )}
         </div>
       </Card>
 

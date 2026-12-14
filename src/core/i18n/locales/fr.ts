@@ -221,6 +221,20 @@ export const fr = {
     scheduleThisWeekAction: 'Planifier cette semaine',
     scheduledThisWeekAction: 'Planifié cette semaine',
     scheduledThisWeekToast: 'Ajouté à votre plan hebdomadaire.',
+    expressSummaryTitle: 'Résumé express · 60 s',
+    expressSummaryCountOne: '1 point clé',
+    expressSummaryCountMany: '{{count}} points clés',
+    expressSummaryVigilanceLabel: 'Vigilance',
+    expressSummaryTakeawayLabel: 'À retenir',
+    testKnowledgeCta: 'Tester mes connaissances sur cette leçon',
+    expressFallbackCta: 'Lancer une révision express (3 questions)',
+    expressFallbackMeta: '2 min · 100 % hors ligne',
+    shortAssessmentFormat: {
+      MCQ: 'QCM',
+      CASE_VIGNETTE: 'Vignette',
+      FLASHCARD_SELF_CHECK: 'Flashcards',
+      CLINICAL_REASONING_SCENARIO: 'Scénario',
+    },
   },
   library: {
     title: 'Bibliothèque',
@@ -1269,6 +1283,20 @@ export type TranslationDictionary = {
     scheduleThisWeekAction: string;
     scheduledThisWeekAction: string;
     scheduledThisWeekToast: string;
+    expressSummaryTitle: string;
+    expressSummaryCountOne: string;
+    expressSummaryCountMany: string;
+    expressSummaryVigilanceLabel: string;
+    expressSummaryTakeawayLabel: string;
+    testKnowledgeCta: string;
+    expressFallbackCta: string;
+    expressFallbackMeta: string;
+    shortAssessmentFormat: {
+      MCQ: string;
+      CASE_VIGNETTE: string;
+      FLASHCARD_SELF_CHECK: string;
+      CLINICAL_REASONING_SCENARIO: string;
+    };
   };
   library: {
     title: string;

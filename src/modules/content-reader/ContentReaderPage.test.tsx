@@ -7,11 +7,14 @@ import { IspLearnDatabase, createDexieRepositories } from '../../core/infrastruc
 import { buildLocalizedResourceContent, mapPublishedEditorialResource } from '../../core/infrastructure/remote/sync-published-catalog';
 import { getCurrentIsoWeek } from '../../shared/utils/iso-week';
 
-const readerPageSources = import.meta.glob<string>('./ContentReaderPage.tsx', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-});
+const readerPageSources = import.meta.glob<string>(
+  ['./ContentReaderPage.tsx', './StructuredContentRenderer.tsx'],
+  {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  },
+);
 
 const NOW = '2026-12-12T08:00:00.000Z';
 
@@ -252,11 +255,12 @@ describe('ContentReaderPage — bascule de langue FR / AR sur ressource publiée
       const progressBar = screen.getByRole('progressbar', { name: 'Avancement de lecture' });
       expect(progressBar).toHaveClass('h-0.5');
 
-      const readerSource = Object.values(readerPageSources)[0] ?? '';
-      expect(readerSource.length).toBeGreaterThan(0);
-      expect(readerSource).not.toMatch(
-        /\b(?:ml|mr|pl|pr|left|right|text-left|text-right|border-l|border-r|origin-left|origin-right)-/,
-      );
+      for (const [path, source] of Object.entries(readerPageSources)) {
+        expect(source.length, `Source empty: ${path}`).toBeGreaterThan(0);
+        expect(source, `Physical CSS class found in ${path}`).not.toMatch(
+          /\b(?:ml|mr|pl|pr|left|right|text-left|text-right|border-l|border-r|rounded-l|rounded-r|origin-left|origin-right)-/,
+        );
+      }
 
       // Planifier cette semaine en 1 tap sans doublon
       fireEvent.click(screen.getByRole('button', { name: 'Planifier cette semaine' }));
@@ -273,6 +277,208 @@ describe('ContentReaderPage — bascule de langue FR / AR sur ressource publiée
       expect(
         await screen.findByRole('heading', { level: 1, name: 'Plan hebdomadaire' }),
       ).toBeInTheDocument();
+    } finally {
+      db.close();
+      await db.delete();
+    }
+  });
+
+  it('affiche Résumé express · 60 s repliable (FR/AR) et le CTA Tester mes connaissances (lié ou repli express)', async () => {
+    const db = new IspLearnDatabase(
+      `isp-learn-reader-p2-${Math.random().toString(36).slice(2, 10)}`,
+    );
+    const repos = createDexieRepositories(db);
+
+    await repos.catalog.saveResource({
+      id: 'res-linked',
+      slug: 'prevention-ias',
+      kind: 'LESSON',
+      title: { fr: 'Prévention IAS', ar: 'الوقاية من العدوى' },
+      summary: { fr: 'Résumé.' },
+      learningObjectives: [{ fr: 'Appliquer les 5 indications OMS.' }],
+      domainIds: ['dom-hygiene-prevention'],
+      competencyIds: [],
+      estimatedMinutes: 12,
+      status: 'PUBLISHED',
+      version: '1.1.0',
+      publishedAt: NOW,
+      updatedAt: NOW,
+      nonClinicalDisclaimer: true,
+      containsRealPatientData: false,
+    });
+
+    await repos.catalog.saveResourceContent({
+      resourceId: 'res-linked',
+      version: '1.1.0',
+      locale: 'fr',
+      sections: [
+        {
+          id: 'sec-1',
+          heading: 'Hygiène des mains',
+          bodyMarkdown: [
+            '> **Attention :** Ne jamais remplacer le lavage simple par des gants.',
+            '',
+            '> **À retenir :** Friction hydro-alcoolique 20 à 30 secondes.',
+          ].join('\n'),
+          order: 1,
+        },
+      ],
+      references: [],
+      keyTakeaways: [],
+      locales: {
+        ar: {
+          sections: [
+            {
+              id: 'sec-ar-1',
+              heading: 'نظافة اليدين',
+              bodyMarkdown: [
+                '> **تنبيه:** لا تعوض القفازات نظافة اليدين أبداً.',
+                '',
+                '> **للتذكر:** الفرك الكحولي من 20 إلى 30 ثانية.',
+              ].join('\n'),
+              order: 1,
+            },
+          ],
+        },
+      },
+      updatedAt: NOW,
+    });
+
+    await repos.catalog.saveResource({
+      id: 'res-unlinked',
+      slug: 'constantes-vitales',
+      kind: 'LESSON',
+      title: { fr: 'Surveillance des constantes vitales' },
+      summary: { fr: 'Paramètres vitaux.' },
+      learningObjectives: [{ fr: 'Reconnaître les seuils d’alerte.' }],
+      domainIds: ['dom-hygiene-prevention'],
+      competencyIds: [],
+      estimatedMinutes: 12,
+      status: 'PUBLISHED',
+      version: '1.1.0',
+      publishedAt: NOW,
+      updatedAt: NOW,
+      nonClinicalDisclaimer: true,
+      containsRealPatientData: false,
+    });
+
+    await repos.catalog.saveResourceContent({
+      resourceId: 'res-unlinked',
+      version: '1.1.0',
+      locale: 'fr',
+      sections: [
+        {
+          id: 'sec-u1',
+          heading: 'SpO2',
+          bodyMarkdown: '> **Attention :** SpO2 < 90 % impose une alerte immédiate.',
+          order: 1,
+        },
+      ],
+      references: [],
+      keyTakeaways: [],
+      updatedAt: NOW,
+    });
+
+    await repos.catalog.saveAssessment({
+      id: 'assess-linked-1',
+      resourceId: 'res-linked',
+      format: 'MCQ',
+      title: { fr: 'QCM Prévention IAS', ar: 'اختبار الوقاية' },
+      instructions: { fr: 'Choisissez la bonne réponse.' },
+      passingScorePercent: 75,
+      isCertifying: false,
+      questions: [
+        {
+          id: 'q1',
+          prompt: { fr: 'Durée de la FHA ?' },
+          options: [
+            { id: 'a', label: { fr: '20 à 30 secondes' } },
+            { id: 'b', label: { fr: '5 secondes' } },
+          ],
+          correctOptionIds: ['a'],
+          rationale: { fr: '20 à 30 secondes selon l’OMS.' },
+        },
+      ],
+      status: 'PUBLISHED',
+      version: '1.0.0',
+      updatedAt: NOW,
+    });
+
+    const service = createLocalApplicationService({
+      appMetadata: repos.appMetadata,
+      preferences: repos.preferences,
+      catalog: repos.catalog,
+      progress: repos.progress,
+      personalWorkspace: repos.personalWorkspace,
+      backup: repos.backup,
+      serializer: repos.serializer,
+    });
+
+    try {
+      // 1. Leçon avec évaluation liée : Résumé express replié -> déplié FR + AR, puis CTA Tester mes connaissances
+      window.location.hash = '#/lecteur/res-linked';
+      render(<App service={service} />);
+
+      const summaryToggle = await screen.findByRole('button', { name: /Résumé express · 60 s/i });
+      expect(summaryToggle).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.getByText('2 points clés')).toBeInTheDocument();
+      expect(screen.queryByText('Vigilance')).not.toBeInTheDocument();
+
+      fireEvent.click(summaryToggle);
+      expect(summaryToggle).toHaveAttribute('aria-expanded', 'true');
+      const summaryPanel = document.getElementById('reader-express-summary-panel');
+      expect(summaryPanel).not.toBeNull();
+      expect(within(summaryPanel!).getByText('Vigilance')).toBeInTheDocument();
+      expect(within(summaryPanel!).getByText('À retenir')).toBeInTheDocument();
+      expect(
+        within(summaryPanel!).getByText(
+          'Ne jamais remplacer le lavage simple par des gants.',
+        ),
+      ).toBeInTheDocument();
+
+      // Bascule AR (RTL) sur Résumé express
+      await act(async () => {
+        await changeAppLanguage('ar');
+      });
+      expect(document.documentElement.dir).toBe('rtl');
+      expect(screen.getByRole('button', { name: /ملخص سريع · 60 ثانية/i })).toBeInTheDocument();
+      const summaryPanelAr = document.getElementById('reader-express-summary-panel');
+      expect(summaryPanelAr).not.toBeNull();
+      expect(within(summaryPanelAr!).getByText('تنبيه ويقظة')).toBeInTheDocument();
+      expect(
+        within(summaryPanelAr!).getByText('لا تعوض القفازات نظافة اليدين أبداً.'),
+      ).toBeInTheDocument();
+
+      await act(async () => {
+        await changeAppLanguage('fr');
+      });
+
+      // CTA Tester mes connaissances -> ouvre directement l'évaluation liée + Retour vers leçon
+      const testCta = screen.getByRole('button', {
+        name: /Tester mes connaissances sur cette leçon/i,
+      });
+      expect(testCta).toHaveTextContent('QCM · 1 question');
+      fireEvent.click(testCta);
+
+      expect(await screen.findByText('QCM Prévention IAS')).toBeInTheDocument();
+      expect(window.location.hash).toBe('#/plus/evaluations?assessmentId=assess-linked-1');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Prévention IAS' }),
+      ).toBeInTheDocument();
+
+      // 2. Leçon sans évaluation dédiée -> CTA de repli vers Révision express
+      window.location.hash = '#/lecteur/res-unlinked';
+      fireEvent(window, new HashChangeEvent('hashchange'));
+
+      const expressCta = await screen.findByRole('button', {
+        name: /Lancer une révision express \(3 questions\)/i,
+      });
+      fireEvent.click(expressCta);
+
+      expect(await screen.findByText('Question 1 / 1')).toBeInTheDocument();
+      expect(window.location.hash).toBe('#/plus/evaluations?mode=express');
     } finally {
       db.close();
       await db.delete();
