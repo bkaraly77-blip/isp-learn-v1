@@ -44,6 +44,9 @@ const MAX_QUESTION_LENGTH = 2000;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const AUTH_RATE_LIMIT = 30;
 const ANON_RATE_LIMIT = 15;
+const EMBEDDING_DIMENSION = 1536;
+const EMBEDDING_MODELS = ["gemini-embedding-001", "text-embedding-004"] as const;
+const QUERY_EMBEDDING_TIMEOUT_MS = 3000;
 
 const rateLimitStore = new Map<string, number[]>();
 
@@ -510,6 +513,383 @@ function selectTopGroundedChunks(
     .map((entry) => entry.chunk);
 }
 
+interface SemanticMatchRow {
+  id: string;
+  similarity: number;
+}
+
+function normalizeL2(values: readonly number[]): number[] {
+  let normSq = 0;
+  for (const v of values) {
+    normSq += v * v;
+  }
+  const norm = Math.sqrt(normSq);
+  if (!Number.isFinite(norm) || norm <= 0) {
+    return values.slice();
+  }
+  return values.map((v) => v / norm);
+}
+
+function formatVectorLiteral(values: readonly number[]): string {
+  return `[${values.map((v) => (Number.isFinite(v) ? Number(v.toFixed(8)) : 0)).join(",")}]`;
+}
+
+async function embedQueryText(
+  apiKey: string,
+  text: string,
+): Promise<number[] | null> {
+  if (!apiKey || text.trim().length === 0) {
+    return null;
+  }
+  const trimmed = text.trim().slice(0, 2000);
+  for (const model of EMBEDDING_MODELS) {
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:embedContent`;
+      const response = await fetch(endpoint, {
+        method: "POST",
+        signal: AbortSignal.timeout(QUERY_EMBEDDING_TIMEOUT_MS),
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify({
+          model: `models/${model}`,
+          content: {
+            parts: [{ text: trimmed }],
+          },
+          taskType: "RETRIEVAL_QUERY",
+          outputDimensionality: EMBEDDING_DIMENSION,
+        }),
+      });
+
+      if (!response.ok) {
+        console.error(`[ai-assistant] Query embedding ${model} HTTP ${response.status}`);
+        continue;
+      }
+
+      const payload = (await response.json()) as {
+        embedding?: { values?: unknown };
+      };
+      const rawValues = Array.isArray(payload.embedding?.values)
+        ? (payload.embedding.values as number[])
+        : null;
+      if (
+        rawValues &&
+        rawValues.length === EMBEDDING_DIMENSION &&
+        rawValues.every((v) => typeof v === "number" && Number.isFinite(v))
+      ) {
+        return normalizeL2(rawValues);
+      }
+    } catch (err: unknown) {
+      console.error(
+        `[ai-assistant] Query embedding ${model} exception:`,
+        err instanceof Error ? err.message : "unknown",
+      );
+    }
+  }
+  return null;
+}
+
+async function embedDocumentBatch(
+  apiKey: string,
+  items: readonly { title: string; sectionHeading: string | null; contentText: string }[],
+  timeoutMs = 12000,
+): Promise<{ modelUsed: string; vectors: number[][] } | null> {
+  if (!apiKey || items.length === 0) {
+    return null;
+  }
+  for (const model of EMBEDDING_MODELS) {
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:batchEmbedContents`;
+      const requests = items.map((item) => {
+        const heading = item.sectionHeading ? `${item.sectionHeading}\n` : "";
+        const docText = `${item.title}\n${heading}\n${item.contentText}`.slice(0, 6000);
+        return {
+          model: `models/${model}`,
+          content: {
+            parts: [{ text: docText }],
+          },
+          taskType: "RETRIEVAL_DOCUMENT",
+          title: item.title.slice(0, 256),
+          outputDimensionality: EMBEDDING_DIMENSION,
+        };
+      });
+
+      const response = await fetch(endpoint, {
+        method: "POST",
+        signal: AbortSignal.timeout(timeoutMs),
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify({ requests }),
+      });
+
+      if (!response.ok) {
+        console.error(`[ai-assistant] Batch embedding ${model} HTTP ${response.status}`);
+        continue;
+      }
+
+      const payload = (await response.json()) as {
+        embeddings?: Array<{ values?: unknown }>;
+      };
+      const embeddings = Array.isArray(payload.embeddings) ? payload.embeddings : [];
+      if (embeddings.length !== items.length) {
+        console.error(`[ai-assistant] Batch embedding ${model} length mismatch`);
+        continue;
+      }
+
+      const vectors: number[][] = [];
+      let valid = true;
+      for (const entry of embeddings) {
+        const raw = Array.isArray(entry?.values) ? (entry.values as number[]) : null;
+        if (
+          !raw ||
+          raw.length !== EMBEDDING_DIMENSION ||
+          !raw.every((v) => typeof v === "number" && Number.isFinite(v))
+        ) {
+          valid = false;
+          break;
+        }
+        vectors.push(normalizeL2(raw));
+      }
+
+      if (valid) {
+        return { modelUsed: model, vectors };
+      }
+    } catch (err: unknown) {
+      console.error(
+        `[ai-assistant] Batch embedding ${model} exception:`,
+        err instanceof Error ? err.message : "unknown",
+      );
+    }
+  }
+  return null;
+}
+
+interface HydrateEmbeddingsResult {
+  updated: number;
+  remaining: number;
+  modelUsed?: string;
+}
+
+async function hydrateMissingPublishedEmbeddings(
+  serviceClient: SupabaseClient,
+  apiKey: string,
+  options: { maxBatches?: number; batchSize?: number; timeoutMs?: number } = {},
+): Promise<HydrateEmbeddingsResult> {
+  if (!apiKey) {
+    return { updated: 0, remaining: -1 };
+  }
+  const maxBatches = options.maxBatches ?? 2;
+  const batchSize = options.batchSize ?? 100;
+  const timeoutMs = options.timeoutMs ?? 10000;
+  let totalUpdated = 0;
+  let lastModelUsed: string | undefined;
+
+  for (let batch = 0; batch < maxBatches; batch += 1) {
+    const { data: missingRows, error: fetchError } = await serviceClient
+      .from("rag_document_chunks")
+      .select("id, title, section_heading, content_text")
+      .eq("status", "PUBLISHED")
+      .eq("non_clinical_disclaimer", true)
+      .eq("contains_real_patient_data", false)
+      .is("embedding", null)
+      .order("id", { ascending: true })
+      .limit(batchSize);
+
+    if (fetchError || !Array.isArray(missingRows) || missingRows.length === 0) {
+      break;
+    }
+
+    const typedRows = missingRows as Array<{
+      id: string;
+      title: string;
+      section_heading: string | null;
+      content_text: string;
+    }>;
+
+    const batchResult = await embedDocumentBatch(
+      apiKey,
+      typedRows.map((row) => ({
+        title: row.title,
+        sectionHeading: row.section_heading,
+        contentText: row.content_text,
+      })),
+      timeoutMs,
+    );
+
+    if (!batchResult) {
+      break;
+    }
+
+    lastModelUsed = batchResult.modelUsed;
+    let batchUpdated = 0;
+    const SLICE_SIZE = 25;
+    for (let i = 0; i < typedRows.length; i += SLICE_SIZE) {
+      const slice = typedRows.slice(i, i + SLICE_SIZE);
+      const results = await Promise.all(
+        slice.map(async (row, idx) => {
+          const vecLiteral = formatVectorLiteral(batchResult.vectors[i + idx]);
+          const { error: updateErr } = await serviceClient
+            .from("rag_document_chunks")
+            .update({ embedding: vecLiteral })
+            .eq("id", row.id);
+          return !updateErr;
+        }),
+      );
+      batchUpdated += results.filter(Boolean).length;
+    }
+
+    totalUpdated += batchUpdated;
+    if (typedRows.length < batchSize || batchUpdated === 0) {
+      break;
+    }
+  }
+
+  const { count: remainingCount } = await serviceClient
+    .from("rag_document_chunks")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "PUBLISHED")
+    .is("embedding", null);
+
+  return {
+    updated: totalUpdated,
+    remaining: typeof remainingCount === "number" ? remainingCount : 0,
+    ...(lastModelUsed ? { modelUsed: lastModelUsed } : {}),
+  };
+}
+
+async function selectHybridGroundedChunks(
+  serviceClient: SupabaseClient,
+  geminiKey: string,
+  allChunks: readonly RagChunkRow[],
+  question: string,
+  locale: LocaleCode,
+  contextResourceId?: string,
+): Promise<RagChunkRow[]> {
+  if (allChunks.length === 0) {
+    return [];
+  }
+
+  if (!geminiKey) {
+    return selectTopGroundedChunks(allChunks, question, contextResourceId);
+  }
+
+  // Opportunistically hydrate any un-embedded PUBLISHED chunks (0-row fast check when already hydrated)
+  try {
+    await hydrateMissingPublishedEmbeddings(serviceClient, geminiKey, {
+      maxBatches: 2,
+      batchSize: 100,
+      timeoutMs: 10000,
+    });
+  } catch (err: unknown) {
+    console.error(
+      "[ai-assistant] Hydration warning:",
+      err instanceof Error ? err.message : "unknown",
+    );
+  }
+
+  const queryEmbedding = await embedQueryText(geminiKey, question);
+  if (!queryEmbedding) {
+    return selectTopGroundedChunks(allChunks, question, contextResourceId);
+  }
+
+  const { data: semanticRows, error: rpcError } = await serviceClient.rpc(
+    "match_rag_document_chunks",
+    {
+      query_embedding: formatVectorLiteral(queryEmbedding),
+      target_locale: locale,
+      match_count: 12,
+      filter_resource_id: null,
+    },
+  );
+
+  if (rpcError || !Array.isArray(semanticRows)) {
+    console.error(
+      "[ai-assistant] match_rag_document_chunks fallback:",
+      rpcError?.message ?? "empty",
+    );
+    return selectTopGroundedChunks(allChunks, question, contextResourceId);
+  }
+
+  const semanticSimById = new Map<string, number>();
+  for (const row of semanticRows as SemanticMatchRow[]) {
+    if (typeof row?.id === "string" && typeof row?.similarity === "number") {
+      semanticSimById.set(row.id, row.similarity);
+    }
+  }
+
+  if (semanticSimById.size === 0) {
+    return selectTopGroundedChunks(allChunks, question, contextResourceId);
+  }
+
+  const normalizedQuery = normalizeTextForSearch(question);
+  const queryTerms = extractQueryTerms(normalizedQuery);
+
+  const scored = allChunks
+    .map((chunk) => {
+      const { score: lexScore, specificMatches } =
+        queryTerms.length > 0
+          ? scoreRagChunk(chunk, queryTerms, contextResourceId)
+          : { score: 0, specificMatches: 0 };
+      const sim = semanticSimById.get(chunk.id) ?? 0;
+
+      let semanticBoost = 0;
+      if (sim >= 0.62) {
+        semanticBoost = (sim - 0.50) * 24;
+      } else if (sim >= 0.55) {
+        semanticBoost = (sim - 0.50) * 16;
+      }
+
+      const contextBoost =
+        contextResourceId &&
+        chunk.resource_id === contextResourceId &&
+        specificMatches === 0 &&
+        sim >= 0.60
+          ? 2.0
+          : 0;
+
+      const hybridScore = lexScore + semanticBoost + contextBoost;
+      return {
+        chunk,
+        lexScore,
+        specificMatches,
+        sim,
+        hybridScore,
+      };
+    })
+    .filter((entry) => {
+      const lexicalQualified =
+        (entry.specificMatches >= 2 && entry.lexScore >= 3.0) ||
+        (entry.specificMatches === 1 && entry.lexScore >= 5.0);
+      const semanticQualified = entry.sim >= 0.64;
+      const hybridQualified =
+        entry.sim >= 0.58 &&
+        entry.specificMatches >= 1 &&
+        entry.hybridScore >= 3.8;
+      return lexicalQualified || semanticQualified || hybridQualified;
+    })
+    .sort((a, b) => b.hybridScore - a.hybridScore || b.sim - a.sim);
+
+  if (scored.length === 0) {
+    return [];
+  }
+
+  const bestHybridScore = scored[0].hybridScore;
+  const bestSim = scored.reduce((max, entry) => Math.max(max, entry.sim), 0);
+  const minHybridThreshold = Math.max(3.0, bestHybridScore * 0.48);
+
+  return scored
+    .filter(
+      (entry) =>
+        entry.hybridScore >= minHybridThreshold ||
+        (entry.sim >= 0.64 && entry.sim >= bestSim - 0.05),
+    )
+    .slice(0, 4)
+    .map((entry) => entry.chunk);
+}
+
 function buildCitationsFromChunks(chunks: readonly RagChunkRow[]): AiCitation[] {
   const seenResources = new Set<string>();
   const citations: AiCitation[] = [];
@@ -668,26 +1048,61 @@ async function resolveOptionalAuthenticatedUser(
   req: Request,
   supabaseUrl: string,
   anonKey: string,
+  serviceRoleKey: string,
   serviceClient: SupabaseClient,
 ): Promise<
-  | { ok: true; rateKey: string; maxRequests: number }
+  | {
+      ok: true;
+      rateKey: string;
+      maxRequests: number;
+      isServiceRole: boolean;
+      userRole: string | null;
+    }
   | { ok: false; status: number; code: string; error: string }
 > {
   const token = extractBearerJwt(req);
   if (!token) {
-    return { ok: true, rateKey: `ip:${getClientIp(req)}`, maxRequests: ANON_RATE_LIMIT };
+    return {
+      ok: true,
+      rateKey: `ip:${getClientIp(req)}`,
+      maxRequests: ANON_RATE_LIMIT,
+      isServiceRole: false,
+      userRole: null,
+    };
+  }
+
+  if (serviceRoleKey && token === serviceRoleKey) {
+    return {
+      ok: true,
+      rateKey: "service_role",
+      maxRequests: 120,
+      isServiceRole: true,
+      userRole: "ADMIN",
+    };
   }
 
   if (anonKey && token === anonKey) {
-    return { ok: true, rateKey: `ip:${getClientIp(req)}`, maxRequests: ANON_RATE_LIMIT };
+    return {
+      ok: true,
+      rateKey: `ip:${getClientIp(req)}`,
+      maxRequests: ANON_RATE_LIMIT,
+      isServiceRole: false,
+      userRole: null,
+    };
   }
 
   const role = decodeJwtRole(token);
   if (role === "anon") {
-    return { ok: true, rateKey: `ip:${getClientIp(req)}`, maxRequests: ANON_RATE_LIMIT };
+    return {
+      ok: true,
+      rateKey: `ip:${getClientIp(req)}`,
+      maxRequests: ANON_RATE_LIMIT,
+      isServiceRole: false,
+      userRole: null,
+    };
   }
 
-  const keyForAuth = anonKey || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")?.trim() || "";
+  const keyForAuth = anonKey || serviceRoleKey || "";
   const authClient = createClient(supabaseUrl, keyForAuth, {
     auth: {
       persistSession: false,
@@ -715,7 +1130,7 @@ async function resolveOptionalAuthenticatedUser(
 
   const { data: profile, error: profileError } = await serviceClient
     .from("user_profiles")
-    .select("id, is_active")
+    .select("id, is_active, role")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -737,7 +1152,13 @@ async function resolveOptionalAuthenticatedUser(
     };
   }
 
-  return { ok: true, rateKey: `user:${user.id}`, maxRequests: AUTH_RATE_LIMIT };
+  return {
+    ok: true,
+    rateKey: `user:${user.id}`,
+    maxRequests: AUTH_RATE_LIMIT,
+    isServiceRole: false,
+    userRole: typeof profile?.role === "string" ? profile.role : null,
+  };
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
@@ -778,6 +1199,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     req,
     supabaseUrl,
     anonKey,
+    serviceRoleKey,
     serviceClient,
   );
   if (!authCheck.ok) {
@@ -806,6 +1228,38 @@ Deno.serve(async (req: Request): Promise<Response> => {
     body = await req.json();
   } catch {
     return jsonResponse({ code: "INVALID_JSON", error: "Corps JSON invalide." }, 400);
+  }
+
+  const geminiKey =
+    Deno.env.get("GEMINI_API_KEY")?.trim() ||
+    Deno.env.get("LLM_API_KEY")?.trim() ||
+    "";
+
+  if (isPlainRecord(body) && body.action === "backfill_embeddings") {
+    if (!authCheck.isServiceRole && authCheck.userRole !== "ADMIN") {
+      return jsonResponse(
+        {
+          code: "FORBIDDEN",
+          error: "Action réservée aux administrateurs ou au service interne.",
+        },
+        403,
+      );
+    }
+    if (!geminiKey) {
+      return jsonResponse(
+        {
+          code: "LLM_SECRET_NOT_CONFIGURED",
+          error: "GEMINI_API_KEY manquant pour la génération des embeddings.",
+        },
+        503,
+      );
+    }
+    const result = await hydrateMissingPublishedEmbeddings(serviceClient, geminiKey, {
+      maxBatches: 5,
+      batchSize: 100,
+      timeoutMs: 15000,
+    });
+    return jsonResponse(result, 200);
   }
 
   if (!isPlainRecord(body) || typeof body.question !== "string") {
@@ -884,15 +1338,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   const allChunks = (Array.isArray(chunkRows) ? chunkRows : []) as RagChunkRow[];
-  const matchedChunks = selectTopGroundedChunks(
+  const matchedChunks = await selectHybridGroundedChunks(
+    serviceClient,
+    geminiKey,
     allChunks,
     question,
+    locale,
     contextResourceId,
   );
-  const geminiKey =
-    Deno.env.get("GEMINI_API_KEY")?.trim() ||
-    Deno.env.get("LLM_API_KEY")?.trim() ||
-    "";
 
   // Cas A : Réponse RAG ancrée sur les sources PUBLISHED vérifiées
   if (matchedChunks.length > 0) {

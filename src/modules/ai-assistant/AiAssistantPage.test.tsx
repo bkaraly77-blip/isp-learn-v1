@@ -2,6 +2,8 @@ import 'fake-indexeddb/auto';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App';
+import { i18n } from '../../core/i18n';
+import type { SpeechRecognitionInstanceLike } from '../../shared/hooks/useVoiceDictation';
 import {
   createAiAssistantService,
   createLocalApplicationService,
@@ -114,6 +116,7 @@ async function seedPublishedResource(db: IspLearnDatabase) {
 }
 
 afterEach(async () => {
+  await i18n.changeLanguage('fr');
   setNavigatorOnline(true);
   vi.restoreAllMocks();
   window.localStorage.clear();
@@ -459,5 +462,203 @@ describe('AiAssistantPage (M07) — Garde-fous D-02/D-18, Citations M04, Hors-li
     expect(
       await screen.findByRole('heading', { level: 1, name: 'اليقظة العلمية' }),
     ).toBeInTheDocument();
+  });
+
+  it('adapte les questions rapides au service hospitalier épinglé (FR/AR) sans auto-soumission', async () => {
+    window.localStorage.setItem('isp-learn:pinned-service', 'dom-cardiologie');
+
+    const db = createTestDb('pinned-prompts');
+    const { repos, localService } = await seedPublishedResource(db);
+
+    const queryMock = vi.fn<AiAssistantPort['query']>().mockResolvedValue({
+      kind: 'RESPONSE',
+      response: {
+        status: 'NO_VERIFIED_SOURCE',
+        citations: [],
+        nonClinicalDisclaimer: true,
+        generatedAt: NOW,
+      },
+    });
+
+    const remotePort: AiAssistantPort = {
+      mode: 'REMOTE_SUPABASE',
+      query: queryMock,
+    };
+
+    const aiService = createAiAssistantService({
+      port: remotePort,
+      catalog: repos.catalog,
+      isOnline: () => true,
+      now: () => NOW,
+    });
+
+    render(<App service={localService} aiService={aiService} />);
+
+    const mobileNav = screen.getByRole('navigation', { name: 'Navigation mobile' });
+    fireEvent.click(within(mobileNav).getByRole('link', { name: 'Assistant IA' }));
+
+    expect(
+      await screen.findByText(/Questions rapides · Cardiologie/),
+    ).toBeInTheDocument();
+
+    const ecgChip = screen.getByRole('button', { name: 'Placement électrodes ECG 12' });
+    expect(ecgChip).toHaveClass('min-h-11');
+    fireEvent.click(ecgChip);
+
+    const textarea = screen.getByLabelText(
+      'Votre question documentaire ou pédagogique (anonymisée)',
+    ) as HTMLTextAreaElement;
+    expect(textarea.value).toContain('ECG 12 dérivations');
+    expect(queryMock).not.toHaveBeenCalled();
+
+    // Bascule AR RTL -> label et suggestions Cardiologie en arabe
+    await act(async () => {
+      await i18n.changeLanguage('ar');
+    });
+
+    expect(await screen.findByText(/أسئلة سريعة · أمراض القلب/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'تثبيت أقطاب تخطيط القلب 12' })).toBeInTheDocument();
+  });
+
+  it('gère la dictée vocale (masquée sans support, insère pour relecture sans auto-envoi, et notifie les erreurs)', async () => {
+    const originalSR = window.SpeechRecognition;
+    const originalWebkitSR = window.webkitSpeechRecognition;
+
+    delete window.SpeechRecognition;
+    delete window.webkitSpeechRecognition;
+
+    const db1 = createTestDb('voice-unsupported');
+    const seeded1 = await seedPublishedResource(db1);
+
+    const queryMock = vi.fn<AiAssistantPort['query']>().mockResolvedValue({
+      kind: 'RESPONSE',
+      response: {
+        status: 'ANSWERED',
+        answerMarkdown: 'Réponse validée sur la chaîne du froid.',
+        citations: [],
+        nonClinicalDisclaimer: true,
+        generatedAt: NOW,
+      },
+    });
+
+    const remotePort: AiAssistantPort = {
+      mode: 'REMOTE_SUPABASE',
+      query: queryMock,
+    };
+
+    const aiService1 = createAiAssistantService({
+      port: remotePort,
+      catalog: seeded1.repos.catalog,
+      isOnline: () => true,
+      now: () => NOW,
+    });
+
+    const firstRender = render(<App service={seeded1.localService} aiService={aiService1} />);
+    const nav1 = screen.getByRole('navigation', { name: 'Navigation mobile' });
+    fireEvent.click(within(nav1).getByRole('link', { name: 'Assistant IA' }));
+
+    expect(
+      screen.queryByRole('button', { name: /dictée vocale/i }),
+    ).not.toBeInTheDocument();
+    firstRender.unmount();
+
+    const instances: SpeechRecognitionInstanceLike[] = [];
+    class MockSpeechRecognition implements SpeechRecognitionInstanceLike {
+      lang = '';
+      continuous = true;
+      interimResults = false;
+      maxAlternatives = 0;
+      onresult: SpeechRecognitionInstanceLike['onresult'] = null;
+      onerror: SpeechRecognitionInstanceLike['onerror'] = null;
+      onend: SpeechRecognitionInstanceLike['onend'] = null;
+      start = vi.fn();
+      stop = vi.fn();
+      abort = vi.fn();
+
+      constructor() {
+        instances.push(this);
+      }
+    }
+
+    window.SpeechRecognition =
+      MockSpeechRecognition as unknown as typeof window.SpeechRecognition;
+
+    try {
+      const db2 = createTestDb('voice-supported');
+      const seeded2 = await seedPublishedResource(db2);
+      const aiService2 = createAiAssistantService({
+        port: remotePort,
+        catalog: seeded2.repos.catalog,
+        isOnline: () => true,
+        now: () => NOW,
+      });
+
+      render(<App service={seeded2.localService} aiService={aiService2} />);
+      const nav2 = screen.getByRole('navigation', { name: 'Navigation mobile' });
+      fireEvent.click(within(nav2).getByRole('link', { name: 'Assistant IA' }));
+
+      const micButton = await screen.findByRole('button', {
+        name: 'Démarrer la dictée vocale',
+      });
+      expect(micButton).toHaveClass('min-h-11', 'min-w-11');
+      expect(micButton).toHaveAttribute('aria-pressed', 'false');
+
+      fireEvent.click(micButton);
+
+      expect(instances).toHaveLength(1);
+      expect(instances[0].lang).toBe('fr-FR');
+      expect(
+        screen.getByRole('button', { name: 'Arrêter la dictée' }),
+      ).toHaveAttribute('aria-pressed', 'true');
+      expect(
+        screen.getByText(/Écoute en cours… Vérifiez le texte avant l’envoi/),
+      ).toBeInTheDocument();
+
+      act(() => {
+        instances[0].onresult?.({
+          results: {
+            length: 1,
+            0: {
+              isFinal: true,
+              length: 1,
+              0: { transcript: 'Comment surveiller la chaîne du froid ?' },
+            },
+          },
+        });
+      });
+
+      const textarea = screen.getByLabelText(
+        'Votre question documentaire ou pédagogique (anonymisée)',
+      ) as HTMLTextAreaElement;
+      expect(textarea.value).toBe('Comment surveiller la chaîne du froid ?');
+      // Confidentialité D-18 : aucune auto-soumission sans validation de l'infirmier
+      expect(queryMock).not.toHaveBeenCalled();
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Interroger le corpus validé' }));
+      });
+      expect(queryMock).toHaveBeenCalledTimes(1);
+      expect(queryMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          question: 'Comment surveiller la chaîne du froid ?',
+          locale: 'fr',
+        }),
+      );
+
+      // Simulation d'une erreur micro (not-allowed) -> arrêt propre + toast explicite
+      fireEvent.click(screen.getByRole('button', { name: 'Démarrer la dictée vocale' }));
+      act(() => {
+        instances[1].onerror?.({ error: 'not-allowed' });
+      });
+      expect(
+        await screen.findByText(/Accès au microphone refusé/i),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Démarrer la dictée vocale' }),
+      ).toHaveAttribute('aria-pressed', 'false');
+    } finally {
+      window.SpeechRecognition = originalSR;
+      window.webkitSpeechRecognition = originalWebkitSR;
+    }
   });
 });

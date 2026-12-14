@@ -7,6 +7,8 @@ import {
   ChevronDown,
   Copy,
   FileText,
+  Mic,
+  MicOff,
   Search,
   Send,
   ShieldAlert,
@@ -23,7 +25,10 @@ import {
   AI_QUESTION_MAX_LENGTH,
   type AiExchangeEntry,
 } from '../../core/application';
+import { HOSPITAL_SERVICES } from '../../core/domain/hospital-services';
 import { useOnlineStatus } from '../../shared/hooks/useOnlineStatus';
+import { usePinnedHospitalService } from '../../shared/hooks/usePinnedHospitalService';
+import { useVoiceDictation } from '../../shared/hooks/useVoiceDictation';
 import { Badge } from '../../shared/ui/Badge';
 import { Card } from '../../shared/ui/Card';
 import { HonestStateCard } from '../../shared/ui/HonestStateCard';
@@ -32,6 +37,7 @@ import { useToast } from '../../shared/ui/toast-context';
 import { formatUiError, type FormattedUiError } from '../../shared/utils/error-display';
 import { resolveLocalizedText } from '../../shared/utils/localized-text';
 import { StructuredContentRenderer } from '../content-reader/StructuredContentRenderer';
+import { getServiceAwarePromptSuggestions } from './service-prompts';
 
 const KNOWN_PATIENT_RULE_KEYS = new Set([
   'ALGERIAN_NIN_18_DIGITS',
@@ -142,6 +148,50 @@ export function AiAssistantPage() {
 
   const isLocalOnlyMode = aiService.mode === 'LOCAL_NOOP';
   const locale = i18n.language === 'ar' ? 'ar' : 'fr';
+  const { pinnedServiceId } = usePinnedHospitalService();
+  const pinnedService = pinnedServiceId
+    ? HOSPITAL_SERVICES.find((entry) => entry.id === pinnedServiceId) ?? null
+    : null;
+  const promptSuggestions = getServiceAwarePromptSuggestions(pinnedServiceId, locale);
+  const promptSectionLabel = pinnedService
+    ? `${t('aiAssistant.quickPromptsServicePrefix')} · ${resolveLocalizedText(pinnedService.title, i18n.language)}`
+    : t('aiAssistant.starterPromptsLabel');
+
+  const dictationBaseRef = useRef('');
+  const voiceDictation = useVoiceDictation({
+    locale,
+    onTranscript: (transcript) => {
+      const base = dictationBaseRef.current;
+      const combined = base.length > 0 ? `${base} ${transcript}` : transcript;
+      setQuestion(combined.slice(0, AI_QUESTION_MAX_LENGTH));
+    },
+    onError: (code) => {
+      if (code === 'aborted') {
+        return;
+      }
+      if (code === 'not-allowed') {
+        showToast({ message: t('aiAssistant.voiceErrorPermission'), variant: 'error' });
+      } else if (code === 'no-speech') {
+        showToast({ message: t('aiAssistant.voiceErrorNoSpeech'), variant: 'notice' });
+      } else if (code === 'network') {
+        showToast({ message: t('aiAssistant.voiceErrorNetwork'), variant: 'error' });
+      } else {
+        showToast({ message: t('aiAssistant.voiceErrorGeneric'), variant: 'error' });
+      }
+    },
+  });
+
+  function handleToggleVoiceDictation() {
+    if (voiceDictation.isListening) {
+      voiceDictation.stop();
+      questionInputRef.current?.focus();
+      return;
+    }
+    dictationBaseRef.current = question.trim();
+    if (voiceDictation.start()) {
+      questionInputRef.current?.focus();
+    }
+  }
 
   function resolvePatientRuleLabels(reasonCode?: string): string[] {
     if (!reasonCode) {
@@ -167,6 +217,10 @@ export function AiAssistantPage() {
     event.preventDefault();
     if (isSubmitting || isLocalOnlyMode || !isOnline) {
       return;
+    }
+
+    if (voiceDictation.isListening) {
+      voiceDictation.stop();
     }
 
     setIsSubmitting(true);
@@ -437,40 +491,22 @@ export function AiAssistantPage() {
             <div className="space-y-2">
               <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
                 <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--brand-text)]" aria-hidden={true} />
-                <span>{t('aiAssistant.starterPromptsLabel')}</span>
+                <span className="min-w-0 break-words">{promptSectionLabel}</span>
               </p>
               <div
                 role="group"
-                aria-label={t('aiAssistant.starterPromptsLabel')}
+                aria-label={promptSectionLabel}
                 className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
               >
-                {(
-                  [
-                    {
-                      id: 'rag',
-                      labelKey: 'aiAssistant.starterPromptRagShort',
-                      promptKey: 'aiAssistant.starterPromptRag',
-                    },
-                    {
-                      id: 'general',
-                      labelKey: 'aiAssistant.starterPromptGeneralShort',
-                      promptKey: 'aiAssistant.starterPromptGeneral',
-                    },
-                    {
-                      id: 'guardrail',
-                      labelKey: 'aiAssistant.starterPromptGuardrailShort',
-                      promptKey: 'aiAssistant.starterPromptGuardrail',
-                    },
-                  ] as const
-                ).map((chip) => (
+                {promptSuggestions.map((chip) => (
                   <button
                     key={chip.id}
                     type="button"
                     disabled={!isOnline || isSubmitting}
-                    onClick={() => handleSelectStarterPrompt(t(chip.promptKey))}
+                    onClick={() => handleSelectStarterPrompt(chip.prompt)}
                     className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {t(chip.labelKey)}
+                    {chip.shortLabel}
                   </button>
                 ))}
               </div>
@@ -503,12 +539,21 @@ export function AiAssistantPage() {
                   : t('aiAssistant.emptyExchangeHint')}
               </p>
 
-              <div className="flex flex-wrap items-center gap-3">
+              {voiceDictation.isListening ? (
+                <p
+                  role="status"
+                  className="text-xs font-medium text-[var(--brand-text)]"
+                >
+                  {t('aiAssistant.voiceListeningHint')}
+                </p>
+              ) : null}
+
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
                 <button
                   type="submit"
                   disabled={!isOnline || isSubmitting || question.trim().length === 0}
                   aria-busy={isSubmitting}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-sm font-semibold text-[var(--brand-on-primary)] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-sm font-semibold text-[var(--brand-on-primary)] disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
                 >
                   <Send className="h-4 w-4 shrink-0 rtl:-scale-x-100" aria-hidden={true} />
                   <span>
@@ -517,6 +562,41 @@ export function AiAssistantPage() {
                       : t('aiAssistant.submitButton')}
                   </span>
                 </button>
+
+                {voiceDictation.isSupported ? (
+                  <button
+                    type="button"
+                    onClick={handleToggleVoiceDictation}
+                    disabled={!isOnline || isSubmitting}
+                    aria-pressed={voiceDictation.isListening}
+                    aria-label={
+                      voiceDictation.isListening
+                        ? t('aiAssistant.voiceStopLabel')
+                        : t('aiAssistant.voiceStartLabel')
+                    }
+                    className={
+                      voiceDictation.isListening
+                        ? 'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-bg)] px-3.5 py-2 text-xs font-semibold text-[var(--danger-text)] transition-colors disabled:cursor-not-allowed disabled:opacity-60'
+                        : 'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-60'
+                    }
+                  >
+                    {voiceDictation.isListening ? (
+                      <>
+                        <MicOff className="h-4 w-4 shrink-0" aria-hidden={true} />
+                        <span>{t('aiAssistant.voiceStopLabel')}</span>
+                        <span
+                          className="h-2 w-2 shrink-0 rounded-full bg-current motion-safe:animate-pulse"
+                          aria-hidden={true}
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <Mic className="h-4 w-4 shrink-0" aria-hidden={true} />
+                        <span>{t('aiAssistant.voiceStartShort')}</span>
+                      </>
+                    )}
+                  </button>
+                ) : null}
               </div>
             </form>
           </Card>

@@ -478,6 +478,7 @@ export const fr = {
     safetyToggleShow: 'Détails D-02 / D-18',
     safetyToggleHide: 'Masquer les détails',
     starterPromptsLabel: 'Exemples rapides',
+    quickPromptsServicePrefix: 'Questions rapides',
     starterPromptRagShort: 'Étapes friction hydro-alcoolique',
     starterPromptRag:
       'Quelles sont les étapes clés de la friction hydro-alcoolique selon les fiches publiées ?',
@@ -487,6 +488,16 @@ export const fr = {
     starterPromptGuardrailShort: 'Périmètre non clinique (D-02)',
     starterPromptGuardrail:
       'Peux-tu poser un diagnostic ou prescrire un traitement pour un patient ?',
+    voiceStartLabel: 'Démarrer la dictée vocale',
+    voiceStartShort: 'Dicter',
+    voiceStopLabel: 'Arrêter la dictée',
+    voiceListeningHint:
+      'Écoute en cours… Vérifiez le texte avant l’envoi (aucun audio enregistré).',
+    voiceErrorPermission:
+      'Accès au microphone refusé. Autorisez le micro dans votre navigateur pour utiliser la dictée.',
+    voiceErrorNoSpeech: 'Aucune voix détectée. Parlez plus près du micro et réessayez.',
+    voiceErrorNetwork: 'Erreur réseau lors de la reconnaissance vocale.',
+    voiceErrorGeneric: 'Impossible de démarrer la dictée vocale sur cet appareil.',
     privacyReminderTitle: 'Protection stricte des données (D-18 / BR-15)',
     privacyReminderBody:
       'N’inscrivez jamais de données patient réelles : ni nom, ni NIN, ni numéro CNAS/CASNOS/NSS, ni téléphone, ni courriel, ni date de naissance associée à un lit ou service.',
@@ -1514,12 +1525,21 @@ export type TranslationDictionary = {
     safetyToggleShow: string;
     safetyToggleHide: string;
     starterPromptsLabel: string;
+    quickPromptsServicePrefix: string;
     starterPromptRagShort: string;
     starterPromptRag: string;
     starterPromptGeneralShort: string;
     starterPromptGeneral: string;
     starterPromptGuardrailShort: string;
     starterPromptGuardrail: string;
+    voiceStartLabel: string;
+    voiceStartShort: string;
+    voiceStopLabel: string;
+    voiceListeningHint: string;
+    voiceErrorPermission: string;
+    voiceErrorNoSpeech: string;
+    voiceErrorNetwork: string;
+    voiceErrorGeneric: string;
     privacyReminderTitle: string;
     privacyReminderBody: string;
     volatileHistoryNotice: string;

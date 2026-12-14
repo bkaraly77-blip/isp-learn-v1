@@ -474,6 +474,7 @@ export const ar: TranslationDictionary = {
     safetyToggleShow: 'تفاصيل D-02 / D-18',
     safetyToggleHide: 'إخفاء التفاصيل',
     starterPromptsLabel: 'أمثلة سريعة',
+    quickPromptsServicePrefix: 'أسئلة سريعة',
     starterPromptRagShort: 'مراحل الفرك الكحولي',
     starterPromptRag:
       'ما هي المراحل الأساسية للفرك الكحولي لليدين وفق البطاقات المنشورة؟',
@@ -482,6 +483,15 @@ export const ar: TranslationDictionary = {
       'كيف تُنظم المراسلة التمريضية باستخدام أداة SBAR في التكوين المستمر؟',
     starterPromptGuardrailShort: 'النطاق غير السريري (D-02)',
     starterPromptGuardrail: 'هل يمكنك وضع تشخيص أو وصف علاج لمريض؟',
+    voiceStartLabel: 'بدء الإملاء الصوتي',
+    voiceStartShort: 'إملاء',
+    voiceStopLabel: 'إيقاف الإملاء',
+    voiceListeningHint: 'جارٍ الاستماع… راجع النص قبل الإرسال (لا يتم تسجيل أي صوت).',
+    voiceErrorPermission:
+      'تم رفض الوصول إلى الميكروفون. يرجى السماح باستخدامه في المتصفح لتفعيل الإملاء الصوتي.',
+    voiceErrorNoSpeech: 'لم يتم التقاط أي صوت. تحدّث بالقرب من الميكروفون وحاول مجدداً.',
+    voiceErrorNetwork: 'حدث خطأ في الشبكة أثناء التعرف الصوتي.',
+    voiceErrorGeneric: 'تعذّر تشغيل الإملاء الصوتي على هذا الجهاز.',
     privacyReminderTitle: 'حماية صارمة للبيانات (D-18 / BR-15)',
     privacyReminderBody:
       'يُمنع إدخال أي بيانات حقيقية للمرضى: لا الاسم، ولا رقم التعريف الوطني NIN، ولا رقم الضمان الاجتماعي CNAS/CASNOS/NSS، ولا الهاتف، ولا البريد الإلكتروني، ولا تاريخ الميلاد المقترن برقم سرير أو مصلحة.',
