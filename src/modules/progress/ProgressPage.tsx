@@ -113,7 +113,7 @@ export function ProgressPage() {
         </button>
       </div>
 
-      <div className="flex flex-wrap items-start justify-between gap-3 text-start">
+      <div className="flex flex-col gap-3 text-start sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1 space-y-2">
           <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
             {t('progress.title')}
@@ -126,7 +126,7 @@ export function ProgressPage() {
         <button
           type="button"
           onClick={handlePrintSummary}
-          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)] print:hidden"
+          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)] sm:w-auto print:hidden"
         >
           <Printer className="h-4 w-4 shrink-0 text-[var(--brand-text)]" aria-hidden={true} />
           <span>{t('progress.printExportButton')}</span>
@@ -168,47 +168,50 @@ export function ProgressPage() {
 
       {overview ? (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 print-avoid-break">
-            <Card className="p-4 text-start">
-              <span className="block text-xs text-[var(--text-muted)]">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 print-avoid-break">
+            <Card padding="none" className="min-w-0 p-3.5 text-start sm:p-4">
+              <span className="block text-xs leading-snug text-[var(--text-muted)]">
                 {t('progress.summaryPaths')}
               </span>
-              <span className="mt-1 block text-xl font-bold tabular-nums text-[var(--text-primary)]">
+              <span className="mt-1.5 block text-base font-bold tabular-nums text-[var(--text-primary)] sm:text-lg">
                 {overview.completedPaths} / {overview.paths.length}
               </span>
             </Card>
-            <Card className="p-4 text-start">
-              <span className="block text-xs text-[var(--text-muted)]">
+            <Card padding="none" className="min-w-0 p-3.5 text-start sm:p-4">
+              <span className="block text-xs leading-snug text-[var(--text-muted)]">
                 {t('progress.summaryResources')}
               </span>
-              <span className="mt-1 block text-xl font-bold tabular-nums text-[var(--text-primary)]">
+              <span className="mt-1.5 block text-base font-bold tabular-nums text-[var(--text-primary)] sm:text-lg">
                 {overview.completedResources} / {overview.resources.length}
               </span>
             </Card>
-            <Card className="col-span-2 p-4 text-start sm:col-span-1">
-              <span className="block text-xs text-[var(--text-muted)]">
+            <Card padding="none" className="min-w-0 p-3.5 text-start sm:p-4">
+              <span className="block text-xs leading-snug text-[var(--text-muted)]">
                 {t('progress.summaryEvents')}
               </span>
-              <span className="mt-1 block text-xl font-bold tabular-nums text-[var(--text-primary)]">
+              <span className="mt-1.5 block text-base font-bold tabular-nums text-[var(--text-primary)] sm:text-lg">
                 {overview.totalEvents}
               </span>
             </Card>
             {assessmentsOverview ? (
-              <Card className="p-4 text-start">
-                <span className="block text-xs text-[var(--text-muted)]">
+              <Card padding="none" className="min-w-0 p-3.5 text-start sm:p-4">
+                <span className="block text-xs leading-snug text-[var(--text-muted)]">
                   {t('progress.printAssessmentsSummary')}
                 </span>
-                <span className="mt-1 block text-base font-bold tabular-nums text-[var(--text-primary)]">
+                <span className="mt-1.5 block text-base font-bold leading-snug tabular-nums text-[var(--text-primary)] sm:text-lg">
                   {assessmentsOverview.totalAttempts} {t('progress.printAttemptsSuffix')}
                 </span>
               </Card>
             ) : null}
             {weeklyOverview ? (
-              <Card className="p-4 text-start">
-                <span className="block text-xs text-[var(--text-muted)]">
+              <Card
+                padding="none"
+                className="col-span-2 min-w-0 p-3.5 text-start sm:p-4 lg:col-span-1"
+              >
+                <span className="block text-xs leading-snug text-[var(--text-muted)]">
                   {t('progress.printWeeklySummary')} ({weeklyOverview.weekIso})
                 </span>
-                <span className="mt-1 block text-base font-bold tabular-nums text-[var(--text-primary)]">
+                <span className="mt-1.5 block text-base font-bold tabular-nums text-[var(--text-primary)] sm:text-lg">
                   {weeklyOverview.summary.doneCount} / {weeklyOverview.summary.totalCount} ·{' '}
                   {weeklyOverview.summary.completedMinutes} min
                 </span>
