@@ -158,7 +158,7 @@ export function MorePage() {
     const shareUrl =
       typeof window !== 'undefined' && window.location?.origin
         ? window.location.origin
-        : 'https://isp-learn.app';
+        : 'https://soinnum.app';
 
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {

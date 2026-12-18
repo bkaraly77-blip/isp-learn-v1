@@ -17,6 +17,7 @@ import type {
   WeeklyPlanOverview,
 } from '../../core/application';
 import { Badge } from '../../shared/ui/Badge';
+import { BrandLogo } from '../../shared/ui/BrandLogo';
 import { Card } from '../../shared/ui/Card';
 import { HonestStateCard } from '../../shared/ui/HonestStateCard';
 import { LoadingSkeleton } from '../../shared/ui/LoadingSkeleton';
@@ -84,13 +85,16 @@ export function ProgressPage() {
     <div className="space-y-6">
       <div className="hidden border-b border-[var(--border-subtle)] pb-4 text-start print:block">
         <div className="flex items-baseline justify-between gap-4">
-          <div>
-            <p className="text-xs font-bold tracking-wide text-[var(--brand-text)] uppercase">
-              {t('app.name')} · {t('app.subtitle')}
-            </p>
-            <p className="mt-1 text-xl font-bold text-[var(--text-primary)]">
-              {t('progress.printReportTitle')}
-            </p>
+          <div className="flex items-center gap-3">
+            <BrandLogo className="h-9 w-9 shrink-0" />
+            <div>
+              <p className="text-xs font-bold tracking-wide text-[var(--brand-text)] uppercase">
+                {t('app.name')} · {t('app.subtitle')}
+              </p>
+              <p className="mt-1 text-xl font-bold text-[var(--text-primary)]">
+                {t('progress.printReportTitle')}
+              </p>
+            </div>
           </div>
           <p className="text-xs tabular-nums text-[var(--text-muted)]">
             {t('progress.printExportDateLabel')} {exportedDateLabel}

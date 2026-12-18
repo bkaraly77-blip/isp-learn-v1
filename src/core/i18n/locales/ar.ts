@@ -2,7 +2,7 @@ import type { TranslationDictionary } from './fr';
 
 export const ar: TranslationDictionary = {
   app: {
-    name: 'ISP-Learn',
+    name: 'SoinNum',
     subtitle: 'التكوين المستمر للممرضين',
     milestoneBadge: 'الوضع المحلي',
   },
@@ -45,7 +45,7 @@ export const ar: TranslationDictionary = {
   },
   nonClinical: {
     title: 'استخدام تعليمي وتوثيقي حصرياً',
-    body: 'منصة ISP-Learn مخصصة للتكوين المستمر للممرضين فقط. لا تقدم أي مساعدة في القرار السريري أو التشخيص أو الوصف الطبي أو التوصية العلاجية الفردية، ولا يجوز إدخال أي بيانات حقيقية للمرضى.',
+    body: 'منصة سوان نوم (SoinNum) مخصصة للتكوين المستمر للممرضين فقط. لا تقدم أي مساعدة في القرار السريري أو التشخيص أو الوصف الطبي أو التوصية العلاجية الفردية، ولا يجوز إدخال أي بيانات حقيقية للمرضى.',
     compactBody:
       'منصة تكوين مستمر فقط: لا مساعدة في القرار السريري ولا بيانات حقيقية للمرضى.',
   },
@@ -105,7 +105,7 @@ export const ar: TranslationDictionary = {
     pinnedServiceBadge: 'مصلحتي',
     pinServiceAction: 'تثبيت هذه المصلحة أولاً',
     unpinServiceAction: 'إلغاء تثبيت المصلحة',
-    onboardingTitle: 'مرحباً بك في ISP-Learn',
+    onboardingTitle: 'مرحباً بك في سوان نوم (SoinNum)',
     onboardingOfflineSummary: 'تكوينات تمريضية معتمدة، متاحة 100% دون إنترنت على هاتفك.',
     onboardingGuideLink: 'عرض الدليل الكامل',
     onboardingSelectServicePrompt: 'اختر مصلحتك الرئيسية',
@@ -271,7 +271,7 @@ export const ar: TranslationDictionary = {
     unknownResource: 'مورد غير موجود في الفهرس المرئي حالياً',
     backupTitle: 'النسخ الاحتياطي والاستيراد المحلي',
     backupDescription:
-      'صدّر جميع بيانات التكوين المحلية أو استورد ملف نسخة احتياطية متوافقاً مع ISP-Learn.',
+      'صدّر جميع بيانات التكوين المحلية أو استورد ملف نسخة احتياطية متوافقاً مع SoinNum.',
     countsSummary: 'الحالة الحالية للقاعدة المحلية',
     pathsCount: 'مسارات',
     resourcesCount: 'موارد',
@@ -287,8 +287,8 @@ export const ar: TranslationDictionary = {
     importModeReplace: 'استبدال القاعدة المحلية (REPLACE)',
     importModeMerge: 'دمج مع البيانات الحالية (MERGE)',
     importFileLabel: 'الاستيراد من ملف .json',
-    importPasteLabel: 'أو ألصق محتوى JSON لـ ISP-Learn v1',
-    importPastePlaceholder: '{"schemaVersion": 1, "appName": "ISP-Learn", ...}',
+    importPasteLabel: 'أو ألصق محتوى JSON لـ SoinNum v1',
+    importPastePlaceholder: '{"schemaVersion": 1, ...}',
     importPasteButton: 'استيراد JSON المدخل',
     importSuccess: 'تم التحقق من الاستيراد وحفظه محلياً.',
     importRecordsCount: 'سجلاً تم استيرادها.',
@@ -312,7 +312,7 @@ export const ar: TranslationDictionary = {
     printWeeklySummary: 'الخطة الأسبوعية',
     printAttemptsSuffix: 'محاولة محلية',
     printDisclaimer:
-      'ملخص إرشادي للتكوين الذاتي المستمر المحلي — دون قيمة إشهادية ودون أي بيانات مرضى (الإطار الأخلاقي لـ ISP-Learn).',
+      'ملخص إرشادي للتكوين الذاتي المستمر المحلي — دون قيمة إشهادية ودون أي بيانات مرضى (الإطار الأخلاقي لـ SoinNum).',
     pathsSectionTitle: 'التقدم حسب المسار',
     resourcesSectionTitle: 'التقدم حسب المورد',
     readingPositionsTitle: 'مواضع القراءة المسجلة (منفصلة)',
@@ -399,7 +399,7 @@ export const ar: TranslationDictionary = {
     sourceLabel: 'المصدر',
     publishedOnLabel: 'تاريخ النشر',
     openSourceLink: 'الاطلاع على المصدر الخارجي',
-    externalLinkNotice: 'رابط خارجي خارج تطبيق ISP-Learn (بروتوكول HTTPS موثق).',
+    externalLinkNotice: 'رابط خارجي خارج تطبيق SoinNum (بروتوكول HTTPS موثق).',
     externalLinkOfflineHint: 'يلزم الاتصال بالإنترنت لفتح المصدر الخارجي.',
   },
   more: {
@@ -416,7 +416,7 @@ export const ar: TranslationDictionary = {
     shareCardTitle: 'مشاركة المنصة',
     shareCardDescription: 'إرسال رابط المنصة إلى زملائك الممرضين.',
     sharePlatformText:
-      'ISP-Learn — منصة ثنائية اللغة للتكوين المستمر للممرضين، متاحة دون اتصال.',
+      'سوان نوم (SoinNum) — منصة ثنائية اللغة للتكوين المستمر للممرضين، متاحة دون اتصال.',
     shareLinkCopiedToast: 'تم نسخ الرابط إلى الحافظة.',
     shareErrorToast: 'تعذّر مشاركة الرابط أو نسخه.',
     progressCardTitle: 'التقدم المحلي',
@@ -439,7 +439,7 @@ export const ar: TranslationDictionary = {
       'إدارة الأدوار الرسمية الستة والاطلاع للقراءة فقط على سجل التدقيق BR-16.',
     legalEthicsTitle: 'الإطار الأخلاقي والتنظيمي',
     legalEthicsSubtitle:
-      'الضمانات التنظيمية والأخلاقية والإشراف البشري المدمجة في منصة ISP-Learn.',
+      'الضمانات التنظيمية والأخلاقية والإشراف البشري المدمجة في منصة سوان نوم (SoinNum).',
     legalDataProtectionTitle:
       'حماية البيانات الشخصية (القانون رقم 18-07 المعدّل والمتمّم بالقانون رقم 25-11)',
     legalDataProtectionBody:
@@ -537,13 +537,13 @@ export const ar: TranslationDictionary = {
     statusAnsweredBadge: 'إجابة موثقة بالمصادر',
     statusGeneralPedagogicalBadge: 'مرجع بيداغوجي عام (خارج الرصيد المعتمد)',
     generalPedagogicalNoticeTitle:
-      'شرح بيداغوجي عام (غير مستمد من بطاقة معتمدة في ISP-Learn)',
+      'شرح بيداغوجي عام (غير مستمد من بطاقة معتمدة في SoinNum)',
     generalPedagogicalNoticeBody:
       'هذا الموضوع غير مغطى بعد في الرصيد المنشور للمنصة. يُقدَّم هذا الشرح العام لأغراض تعليمية فقط (غير سريري، D-02): يُرجى دائماً الرجوع إلى البروتوكولات المؤسسية لمؤسستك الصحية.',
     statusRefusedClinicalBadge: 'خارج النطاق السريري (D-02)',
     refusedClinicalTitle: 'رفض الطلب السريري أو العلاجي (D-02)',
     refusedClinicalBody:
-      'منصة ISP-Learn مخصصة للتكوين المستمر ولا تقدم أي تشخيص أو وصفة طبية أو حساب جرعة فردية لمريض. يُرجى الرجوع إلى البروتوكولات المؤسسية لمصلحتك والطبيب المرجعي، أو تصفح مواردنا البيداغوجية المحلية.',
+      'منصة سوان نوم (SoinNum) مخصصة للتكوين المستمر ولا تقدم أي تشخيص أو وصفة طبية أو حساب جرعة فردية لمريض. يُرجى الرجوع إلى البروتوكولات المؤسسية لمصلحتك والطبيب المرجعي، أو تصفح مواردنا البيداغوجية المحلية.',
     statusRefusedPatientDataBadge: 'محظور — بيانات مريض (D-18 / BR-15)',
     refusedPatientDataClientTitle: 'تم الحظر على المتصفح قبل أي طلب شبكي',
     refusedPatientDataServerTitle: 'تم رفض الطلب من مرشح الخادم (HTTP 422)',
@@ -714,12 +714,12 @@ export const ar: TranslationDictionary = {
     offlineHint: 'وضع عدم الاتصال نشط: تبقى بياناتك المحلية متاحة على هذا الجهاز.',
     updateAvailableTitle: 'يتوفر إصدار جديد',
     updateAvailableDescription:
-      'تحديث محلي لمنصة ISP-Learn جاهز. يمكنك إعادة التحميل متى شئت لتطبيقه.',
+      'تحديث محلي لمنصة SoinNum جاهز. يمكنك إعادة التحميل متى شئت لتطبيقه.',
     updateAction: 'تحديث الآن',
     updatingAction: 'جارٍ التحديث…',
     laterAction: 'لاحقاً',
     checkUpdatesTitle: 'التحقق من التحديثات',
-    checkUpdatesDescription: 'البحث الفوري عن إصدار جديد لمنصة ISP-Learn.',
+    checkUpdatesDescription: 'البحث الفوري عن إصدار جديد لمنصة SoinNum.',
     checkingUpdatesAction: 'جارٍ التحقق…',
     upToDateToast: 'التطبيق محدّث بالفعل.',
     checkOfflineToast: 'دون اتصال: يتعذّر التحقق من التحديثات دون شبكة.',
@@ -733,16 +733,16 @@ export const ar: TranslationDictionary = {
       'تعذّر تسجيل وضع عدم الاتصال، لكن بياناتك المحلية تبقى متاحة.',
     installTitle: 'تثبيت التطبيق',
     installAndroidDescription:
-      'أضف ISP-Learn إلى شاشتك الرئيسية للوصول السريع حتى دون اتصال.',
-    installAction: 'تثبيت ISP-Learn',
-    installSuccessToast: 'تم تثبيت ISP-Learn على جهازك.',
+      'أضف SoinNum إلى شاشتك الرئيسية للوصول السريع حتى دون اتصال.',
+    installAction: 'تثبيت SoinNum',
+    installSuccessToast: 'تم تثبيت SoinNum على جهازك.',
     installIosDescription: 'على iPhone أو iPad (سفاري)، ثبّت التطبيق في خطوتين:',
     installIosStep1: 'اضغط على زر المشاركة في أسفل متصفح سفاري.',
     installIosStep2: 'اختر «إضافة إلى الشاشة الرئيسية» ثم أكّد.',
   },
   guide: {
     modalTitle: 'دليل الاستخدام',
-    modalSubtitle: 'دليل سريع لاستخدام منصة ISP-Learn على الهاتف والحاسوب.',
+    modalSubtitle: 'دليل سريع لاستخدام منصة سوان نوم (SoinNum) على الهاتف والحاسوب.',
     closeButton: 'إغلاق الدليل',
     openGuideSidebarLabel: 'دليل الاستخدام',
     formationsTitle: '1. التكوينات، العمل دون اتصال وتثبيت PWA',

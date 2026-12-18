@@ -174,7 +174,7 @@ function deriveFallbackDisplayName(user: SupabaseRawUser): string {
       return prefix;
     }
   }
-  return 'Apprenant ISP-Learn';
+  return 'Apprenant SoinNum';
 }
 
 function deriveLocale(rawLocale: unknown): LocaleCode {
@@ -347,7 +347,7 @@ export function createSupabaseAuthAdapter(options: SupabaseAuthAdapterOptions): 
         await getClient().signOut();
         throw new IspLearnError(
           'UNAUTHORIZED_ROLE',
-          'Ce compte est désactivé. Contactez un administrateur ISP-Learn.',
+          'Ce compte est désactivé. Contactez un administrateur SoinNum.',
         );
       }
 

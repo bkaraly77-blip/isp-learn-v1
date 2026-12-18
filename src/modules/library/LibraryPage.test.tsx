@@ -104,9 +104,9 @@ describe('LibraryPage — Phase 3 onglets, recherche locale, édition inline et 
       // Onglet Sauvegarde & Import + tuiles + mode avancé replié par défaut
       fireEvent.click(screen.getByRole('tab', { name: /Sauvegarde & Import/i }));
       expect(await screen.findByText('État actuel de la base locale')).toBeInTheDocument();
-      expect(screen.queryByLabelText('Ou coller un contenu JSON ISP-Learn v1')).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Ou coller un contenu JSON SoinNum v1')).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: /Mode avancé/i }));
-      expect(screen.getByLabelText('Ou coller un contenu JSON ISP-Learn v1')).toBeInTheDocument();
+      expect(screen.getByLabelText('Ou coller un contenu JSON SoinNum v1')).toBeInTheDocument();
     } finally {
       db.close();
       await db.delete();

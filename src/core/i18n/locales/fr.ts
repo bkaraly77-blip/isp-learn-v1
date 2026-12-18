@@ -1,6 +1,6 @@
 export const fr = {
   app: {
-    name: 'ISP-Learn',
+    name: 'SoinNum',
     subtitle: 'Formation continue infirmière',
     milestoneBadge: 'Mode hors ligne',
   },
@@ -43,7 +43,7 @@ export const fr = {
   },
   nonClinical: {
     title: 'Usage exclusivement éducatif et documentaire',
-    body: "ISP-Learn est une plateforme de formation continue pour les infirmiers. Elle ne fournit aucune aide à la décision clinique, aucun diagnostic, aucune prescription ni recommandation thérapeutique personnalisée. Aucune donnée patient réelle ne doit être saisie.",
+    body: "SoinNum est une plateforme de formation continue pour les infirmiers. Elle ne fournit aucune aide à la décision clinique, aucun diagnostic, aucune prescription ni recommandation thérapeutique personnalisée. Aucune donnée patient réelle ne doit être saisie.",
     compactBody:
       'Plateforme de formation continue uniquement : aucune aide à la décision clinique ni donnée patient réelle.',
   },
@@ -104,7 +104,7 @@ export const fr = {
     pinnedServiceBadge: 'Mon service',
     pinServiceAction: 'Épingler ce service en premier',
     unpinServiceAction: 'Retirer l’épingle du service',
-    onboardingTitle: 'Bienvenue sur ISP-Learn',
+    onboardingTitle: 'Bienvenue sur SoinNum',
     onboardingOfflineSummary:
       'Formations infirmières validées, accessibles 100 % hors ligne sur votre téléphone.',
     onboardingGuideLink: 'Voir le guide complet',
@@ -274,7 +274,7 @@ export const fr = {
     unknownResource: 'Ressource non présente dans le catalogue visible',
     backupTitle: 'Sauvegarde & importation locale',
     backupDescription:
-      'Exportez l’ensemble de vos données de formation locales ou importez un fichier de sauvegarde ISP-Learn.',
+      'Exportez l’ensemble de vos données de formation locales ou importez un fichier de sauvegarde SoinNum.',
     countsSummary: 'État actuel de la base locale',
     pathsCount: 'parcours',
     resourcesCount: 'ressources',
@@ -290,8 +290,8 @@ export const fr = {
     importModeReplace: 'Remplacer la base locale (REPLACE)',
     importModeMerge: 'Fusionner avec l’existant (MERGE)',
     importFileLabel: 'Importer depuis un fichier .json',
-    importPasteLabel: 'Ou coller un contenu JSON ISP-Learn v1',
-    importPastePlaceholder: '{"schemaVersion": 1, "appName": "ISP-Learn", ...}',
+    importPasteLabel: 'Ou coller un contenu JSON SoinNum v1',
+    importPastePlaceholder: '{"schemaVersion": 1, ...}',
     importPasteButton: 'Importer le JSON saisi',
     importSuccess: 'Importation validée et enregistrée localement.',
     importRecordsCount: 'enregistrements importés.',
@@ -315,7 +315,7 @@ export const fr = {
     printWeeklySummary: 'Plan hebdomadaire',
     printAttemptsSuffix: 'tentative(s) locale(s)',
     printDisclaimer:
-      'Synthèse informative d’auto-formation continue locale — sans valeur certificative ni donnée patient (cadre éthique ISP-Learn).',
+      'Synthèse informative d’auto-formation continue locale — sans valeur certificative ni donnée patient (cadre éthique SoinNum).',
     pathsSectionTitle: 'Avancement par parcours',
     resourcesSectionTitle: 'Avancement par ressource',
     readingPositionsTitle: 'Positions de lecture enregistrées (séparées)',
@@ -403,7 +403,7 @@ export const fr = {
     sourceLabel: 'Source',
     publishedOnLabel: 'Publié le',
     openSourceLink: 'Consulter la source externe',
-    externalLinkNotice: 'Lien externe hors application ISP-Learn (HTTPS vérifié).',
+    externalLinkNotice: 'Lien externe hors application SoinNum (HTTPS vérifié).',
     externalLinkOfflineHint: 'Connexion Internet requise pour ouvrir la source externe.',
   },
   more: {
@@ -417,10 +417,10 @@ export const fr = {
     quickUtilitiesSection: 'Aide & installation',
     guideCardTitle: 'Guide d’utilisation',
     guideCardDescription: 'Prendre en main les formations, le mode hors-ligne et l’Assistant IA.',
-    shareCardTitle: 'Partager ISP-Learn',
+    shareCardTitle: 'Partager SoinNum',
     shareCardDescription: 'Envoyer le lien de la plateforme à vos collègues infirmiers.',
     sharePlatformText:
-      'ISP-Learn — Plateforme bilingue FR/AR de formation continue infirmière, accessible hors ligne.',
+      'SoinNum — Plateforme bilingue FR/AR de formation continue infirmière, accessible hors ligne.',
     shareLinkCopiedToast: 'Lien copié dans le presse-papiers.',
     shareErrorToast: 'Impossible de partager ou copier le lien.',
     progressCardTitle: 'Progression locale',
@@ -443,7 +443,7 @@ export const fr = {
       'Gestion des 6 rôles officiels et consultation lecture seule du journal BR-16.',
     legalEthicsTitle: 'Cadre éthique & réglementaire',
     legalEthicsSubtitle:
-      'Garanties réglementaires, déontologiques et supervision humaine intégrées à ISP-Learn.',
+      'Garanties réglementaires, déontologiques et supervision humaine intégrées à SoinNum.',
     legalDataProtectionTitle:
       'Protection des données (Loi n° 18-07 modifiée et complétée par la Loi n° 25-11)',
     legalDataProtectionBody:
@@ -543,13 +543,13 @@ export const fr = {
     statusAnsweredBadge: 'Réponse sourcée',
     statusGeneralPedagogicalBadge: 'Repère pédagogique général (hors corpus validé)',
     generalPedagogicalNoticeTitle:
-      'Explication pédagogique générale (non issue d’une fiche validée ISP-Learn)',
+      'Explication pédagogique générale (non issue d’une fiche validée SoinNum)',
     generalPedagogicalNoticeBody:
       'Ce sujet n’est pas encore couvert dans le corpus publié de la plateforme. Cette explication générale est fournie à titre éducatif uniquement (non clinique, D-02) : référez-vous toujours aux protocoles institutionnels de votre établissement.',
     statusRefusedClinicalBadge: 'Hors périmètre clinique (D-02)',
     refusedClinicalTitle: 'Demande clinique ou thérapeutique refusée (D-02)',
     refusedClinicalBody:
-      'ISP-Learn est une plateforme de formation continue et ne fournit aucun diagnostic, aucune prescription ni calcul de posologie personnalisé. Référez-vous aux protocoles institutionnels de votre service et au médecin référent, ou consultez nos ressources pédagogiques locales.',
+      'SoinNum est une plateforme de formation continue et ne fournit aucun diagnostic, aucune prescription ni calcul de posologie personnalisé. Référez-vous aux protocoles institutionnels de votre service et au médecin référent, ou consultez nos ressources pédagogiques locales.',
     statusRefusedPatientDataBadge: 'Bloqué — Données patient (D-18 / BR-15)',
     refusedPatientDataClientTitle: 'Envoi bloqué côté navigateur avant toute requête réseau',
     refusedPatientDataServerTitle: 'Requête rejetée par le filtre serveur (HTTP 422)',
@@ -724,12 +724,12 @@ export const fr = {
     offlineHint: 'Mode hors-ligne actif : vos données locales restent accessibles sur cet appareil.',
     updateAvailableTitle: 'Nouvelle version disponible',
     updateAvailableDescription:
-      'Une mise à jour locale d’ISP-Learn est prête. Rechargez quand vous le souhaitez pour l’appliquer.',
+      'Une mise à jour locale de SoinNum est prête. Rechargez quand vous le souhaitez pour l’appliquer.',
     updateAction: 'Mettre à jour maintenant',
     updatingAction: 'Mise à jour…',
     laterAction: 'Plus tard',
     checkUpdatesTitle: 'Vérifier les mises à jour',
-    checkUpdatesDescription: 'Rechercher immédiatement une nouvelle version d’ISP-Learn.',
+    checkUpdatesDescription: 'Rechercher immédiatement une nouvelle version de SoinNum.',
     checkingUpdatesAction: 'Vérification…',
     upToDateToast: 'Application à jour.',
     checkOfflineToast: 'Hors ligne : impossible de vérifier les mises à jour sans réseau.',
@@ -743,16 +743,16 @@ export const fr = {
       'L’enregistrement du mode hors-ligne a échoué. Vos données locales restent toutefois accessibles.',
     installTitle: 'Installer l’application',
     installAndroidDescription:
-      'Ajoutez ISP-Learn sur votre écran d’accueil pour un accès rapide, même hors ligne.',
-    installAction: 'Installer ISP-Learn',
-    installSuccessToast: 'ISP-Learn a été installé sur votre appareil.',
+      'Ajoutez SoinNum sur votre écran d’accueil pour un accès rapide, même hors ligne.',
+    installAction: 'Installer SoinNum',
+    installSuccessToast: 'SoinNum a été installé sur votre appareil.',
     installIosDescription: 'Sur iPhone ou iPad (Safari), installez l’application en 2 étapes :',
     installIosStep1: 'Appuyez sur le bouton Partager en bas de Safari.',
     installIosStep2: 'Choisissez « Sur l’écran d’accueil », puis validez.',
   },
   guide: {
     modalTitle: 'Guide d’utilisation',
-    modalSubtitle: 'Prise en main rapide d’ISP-Learn sur mobile et ordinateur.',
+    modalSubtitle: 'Prise en main rapide de SoinNum sur mobile et ordinateur.',
     closeButton: 'Fermer le guide',
     openGuideSidebarLabel: 'Guide d’utilisation',
     formationsTitle: '1. Formations, mode hors-ligne & installation PWA',

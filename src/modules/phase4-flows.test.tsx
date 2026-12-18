@@ -246,7 +246,7 @@ async function importBundleViaLibrary(bundle: LocalDataExportBundle) {
   fireEvent.click(screen.getByRole('button', { name: /Bibliothèque/i }));
   fireEvent.click(await screen.findByRole('tab', { name: /Sauvegarde & Import/i }));
   fireEvent.click(screen.getByRole('button', { name: /Mode avancé/i }));
-  const pasteInput = await screen.findByLabelText('Ou coller un contenu JSON ISP-Learn v1');
+  const pasteInput = await screen.findByLabelText('Ou coller un contenu JSON SoinNum v1');
   fireEvent.change(pasteInput, { target: { value: JSON.stringify(bundle) } });
   fireEvent.click(screen.getByRole('button', { name: 'Importer le JSON saisi' }));
   expect(await screen.findByRole('status')).toHaveTextContent(/Importation validée/i);

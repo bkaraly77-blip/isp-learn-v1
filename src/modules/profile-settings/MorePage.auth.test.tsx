@@ -155,7 +155,7 @@ describe('MorePage — Authentification optionnelle FR/AR & mode local sans comp
       fireEvent.click(within(mobileNav).getByRole('link', { name: 'Plus' }));
 
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: /Partager ISP-Learn/i }));
+        fireEvent.click(screen.getByRole('button', { name: /Partager SoinNum/i }));
       });
       expect(writeTextSpy).toHaveBeenCalledWith(window.location.origin);
       expect(await screen.findByText('Lien copié dans le presse-papiers.')).toBeInTheDocument();
@@ -171,7 +171,7 @@ describe('MorePage — Authentification optionnelle FR/AR & mode local sans comp
       });
 
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: /Partager ISP-Learn/i }));
+        fireEvent.click(screen.getByRole('button', { name: /Partager SoinNum/i }));
       });
       expect(shareMock).toHaveBeenCalledTimes(1);
       expect(writeTextSpy).toHaveBeenCalledTimes(1);

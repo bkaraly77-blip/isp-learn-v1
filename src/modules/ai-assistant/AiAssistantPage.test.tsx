@@ -428,7 +428,7 @@ describe('AiAssistantPage (M07) — Garde-fous D-02/D-18, Citations M04, Hors-li
       await screen.findByText('مرجع بيداغوجي عام (خارج الرصيد المعتمد)'),
     ).toBeInTheDocument();
     expect(
-      screen.getByText('شرح بيداغوجي عام (غير مستمد من بطاقة معتمدة في ISP-Learn)'),
+      screen.getByText('شرح بيداغوجي عام (غير مستمد من بطاقة معتمدة في SoinNum)'),
     ).toBeInTheDocument();
 
     nextPortResult = {

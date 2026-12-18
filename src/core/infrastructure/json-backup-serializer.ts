@@ -8,7 +8,7 @@ export class ZodBackupSerializer implements BackupSerializer {
       localDataExportBundleSchema,
       bundle,
       'VALIDATION_ERROR',
-      'Le lot de données à exporter ne respecte pas le schéma ISP-Learn v1.',
+      'Le lot de données à exporter ne respecte pas le schéma SoinNum v1.',
     );
     return JSON.stringify(validated, null, 2);
   }
@@ -29,7 +29,7 @@ export class ZodBackupSerializer implements BackupSerializer {
       localDataExportBundleSchema,
       parsed,
       'IMPORT_VALIDATION_ERROR',
-      'Le format de sauvegarde ISP-Learn est invalide.',
+      'Le format de sauvegarde SoinNum est invalide.',
     );
   }
 }

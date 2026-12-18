@@ -11,7 +11,6 @@ import {
   Layers,
   Pin,
   Play,
-  Sparkles,
   Star,
   Zap,
 } from 'lucide-react';
@@ -24,6 +23,7 @@ import { syncPublishedCatalogToLocalDb } from '../../core/infrastructure/remote/
 import { useOnlineStatus } from '../../shared/hooks/useOnlineStatus';
 import { usePinnedHospitalService } from '../../shared/hooks/usePinnedHospitalService';
 import { Badge } from '../../shared/ui/Badge';
+import { BrandLogo } from '../../shared/ui/BrandLogo';
 import { Button } from '../../shared/ui/Button';
 import { Card } from '../../shared/ui/Card';
 import { HonestStateCard } from '../../shared/ui/HonestStateCard';
@@ -269,9 +269,7 @@ export function HomePage() {
         >
           <div className="flex items-start justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-primary)] text-[var(--brand-on-primary)]">
-                <Sparkles className="h-4 w-4" aria-hidden={true} />
-              </span>
+              <BrandLogo className="h-8 w-8 shrink-0" />
               <h2
                 id="home-onboarding-title"
                 className="text-base font-bold text-[var(--text-primary)] sm:text-lg"

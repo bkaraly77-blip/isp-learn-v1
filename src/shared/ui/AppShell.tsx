@@ -11,7 +11,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Search,
-  Stethoscope,
   Sun,
 } from 'lucide-react';
 import { useCallback, useMemo, useState, type ComponentType, type MouseEvent, type ReactNode } from 'react';
@@ -23,6 +22,7 @@ import { changeAppLanguage, type SupportedLanguage } from '../../core/i18n';
 import { UserGuideModal } from '../../modules/help-onboarding/UserGuideModal';
 import { UserGuideContext } from '../../modules/help-onboarding/guide-context';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import { BrandLogo } from './BrandLogo';
 import { PwaUpdatePrompt } from './PwaUpdatePrompt';
 
 interface NavDestination {
@@ -247,17 +247,13 @@ export function AppShell({ children }: AppShellProps) {
         <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3">
           {!isSidebarCollapsed ? (
             <div className="flex min-w-0 items-center gap-2.5 px-1">
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-primary)] text-[var(--brand-on-primary)]">
-                <Stethoscope className="h-5 w-5" aria-hidden={true} />
-              </span>
+              <BrandLogo className="h-9 w-9 shrink-0" />
               <span className="block truncate text-sm font-bold text-[var(--text-primary)]">
                 {t('app.name')}
               </span>
             </div>
           ) : (
-            <span className="mx-auto inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--brand-primary)] text-[var(--brand-on-primary)]">
-              <Stethoscope className="h-5 w-5" aria-hidden={true} />
-            </span>
+            <BrandLogo className="mx-auto h-9 w-9 shrink-0" />
           )}
 
           <button
@@ -337,9 +333,7 @@ export function AppShell({ children }: AppShellProps) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/95 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-sm sm:gap-2 sm:px-4 md:px-8 print:hidden">
           <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-2.5 md:shrink">
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-primary)] text-[var(--brand-on-primary)] sm:h-9 sm:w-9 md:hidden">
-              <Stethoscope className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden={true} />
-            </span>
+            <BrandLogo className="h-8 w-8 shrink-0 sm:h-9 sm:w-9 md:hidden" />
             <div className="min-w-0 text-start">
               <span className="block whitespace-nowrap text-sm font-bold text-[var(--text-primary)] md:hidden">
                 {t('app.name')}

@@ -3,11 +3,11 @@ import {
   ClipboardCheck,
   Compass,
   GraduationCap,
-  HelpCircle,
   X,
 } from 'lucide-react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BrandLogo } from '../../shared/ui/BrandLogo';
 import { NonClinicalNotice } from '../../shared/ui/NonClinicalNotice';
 import { useUserGuide } from './guide-context';
 
@@ -75,9 +75,7 @@ export function UserGuideModal() {
       >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
           <div className="flex min-w-0 items-start gap-2.5">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand-text)]">
-              <HelpCircle className="h-5 w-5" aria-hidden={true} />
-            </span>
+            <BrandLogo className="h-9 w-9 shrink-0" />
             <div className="min-w-0 space-y-0.5">
               <h2
                 id="user-guide-modal-title"

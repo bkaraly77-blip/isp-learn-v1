@@ -222,7 +222,7 @@ describe('ISP-Learn Phase 5 — PWA prompt de mise à jour, indicateur hors-lign
       const main = screen.getByRole('main');
       expect(within(main).getByRole('button', { name: /Guide d’utilisation/i })).toBeInTheDocument();
       expect(within(main).getByRole('button', { name: /Bibliothèque/i })).toBeInTheDocument();
-      expect(within(main).queryByRole('button', { name: 'Installer ISP-Learn' })).not.toBeInTheDocument();
+      expect(within(main).queryByRole('button', { name: 'Installer SoinNum' })).not.toBeInTheDocument();
 
       const promptMock = vi.fn(async () => {});
       const promptEvent = new Event('beforeinstallprompt', { cancelable: true }) as Event & {
@@ -236,14 +236,14 @@ describe('ISP-Learn Phase 5 — PWA prompt de mise à jour, indicateur hors-lign
         window.dispatchEvent(promptEvent);
       });
 
-      const installBtn = await screen.findByRole('button', { name: 'Installer ISP-Learn' });
+      const installBtn = await screen.findByRole('button', { name: 'Installer SoinNum' });
       await act(async () => {
         fireEvent.click(installBtn);
       });
 
       expect(promptMock).toHaveBeenCalledTimes(1);
-      expect(await screen.findByText('ISP-Learn a été installé sur votre appareil.')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Installer ISP-Learn' })).not.toBeInTheDocument();
+      expect(await screen.findByText('SoinNum a été installé sur votre appareil.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Installer SoinNum' })).not.toBeInTheDocument();
     } finally {
       window.matchMedia = originalMatchMedia;
     }

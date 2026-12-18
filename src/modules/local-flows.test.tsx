@@ -150,7 +150,7 @@ describe('ISP-Learn Phase 3 — Écrans métier locaux (UI + IndexedDB)', () => 
     fireEvent.click(screen.getByRole('tab', { name: /Sauvegarde & Import/i }));
     fireEvent.click(screen.getByRole('button', { name: /Mode avancé/i }));
 
-    const pasteInput = screen.getByLabelText('Ou coller un contenu JSON ISP-Learn v1');
+    const pasteInput = screen.getByLabelText('Ou coller un contenu JSON SoinNum v1');
     fireEvent.change(pasteInput, { target: { value: '{ json invalide' } });
     fireEvent.click(screen.getByRole('button', { name: 'Importer le JSON saisi' }));
 
@@ -176,7 +176,7 @@ describe('ISP-Learn Phase 3 — Écrans métier locaux (UI + IndexedDB)', () => 
     fireEvent.click(await screen.findByRole('tab', { name: /Sauvegarde & Import/i }));
     fireEvent.click(screen.getByRole('button', { name: /Mode avancé/i }));
 
-    const pasteInput = await screen.findByLabelText('Ou coller un contenu JSON ISP-Learn v1');
+    const pasteInput = await screen.findByLabelText('Ou coller un contenu JSON SoinNum v1');
     fireEvent.change(pasteInput, {
       target: { value: JSON.stringify(buildValidTestBundle()) },
     });

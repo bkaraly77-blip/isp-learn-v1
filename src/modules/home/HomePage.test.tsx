@@ -262,7 +262,7 @@ describe('HomePage — Tableau de bord infirmier actionnable (Phase 2)', () => {
     // Carte de bienvenue non bloquante visible, avec Reprendre / Accès rapides toujours accessibles
     const welcomeHeading = await screen.findByRole('heading', {
       level: 2,
-      name: 'Bienvenue sur ISP-Learn',
+      name: 'Bienvenue sur SoinNum',
     });
     const welcomeCard = welcomeHeading.closest('section');
     expect(welcomeCard).not.toBeNull();
@@ -274,7 +274,7 @@ describe('HomePage — Tableau de bord infirmier actionnable (Phase 2)', () => {
     expect(window.localStorage.getItem(PINNED_SERVICE_STORAGE_KEY)).toBe('dom-cardiologie');
     expect(window.localStorage.getItem(ONBOARDING_DISMISSED_STORAGE_KEY)).toBe('1');
     expect(await screen.findByText('Service principal configuré : Cardiologie')).toBeInTheDocument();
-    expect(screen.queryByText('Bienvenue sur ISP-Learn')).not.toBeInTheDocument();
+    expect(screen.queryByText('Bienvenue sur SoinNum')).not.toBeInTheDocument();
 
     unmount();
 
@@ -283,14 +283,14 @@ describe('HomePage — Tableau de bord infirmier actionnable (Phase 2)', () => {
     const { unmount: unmountSecond } = render(<App service={service} />);
 
     const welcomeCard2 = (
-      await screen.findByRole('heading', { level: 2, name: 'Bienvenue sur ISP-Learn' })
+      await screen.findByRole('heading', { level: 2, name: 'Bienvenue sur SoinNum' })
     ).closest('section');
     expect(welcomeCard2).not.toBeNull();
 
     fireEvent.click(within(welcomeCard2!).getByRole('button', { name: 'Passer' }));
     expect(window.localStorage.getItem(ONBOARDING_DISMISSED_STORAGE_KEY)).toBe('1');
     expect(window.localStorage.getItem(PINNED_SERVICE_STORAGE_KEY)).toBeNull();
-    expect(screen.queryByText('Bienvenue sur ISP-Learn')).not.toBeInTheDocument();
+    expect(screen.queryByText('Bienvenue sur SoinNum')).not.toBeInTheDocument();
 
     unmountSecond();
 
@@ -301,9 +301,9 @@ describe('HomePage — Tableau de bord infirmier actionnable (Phase 2)', () => {
     });
     render(<App service={service} />);
     expect(document.documentElement.dir).toBe('rtl');
-    expect(await screen.findByText('مرحباً بك في ISP-Learn')).toBeInTheDocument();
+    expect(await screen.findByText('مرحباً بك في سوان نوم (SoinNum)')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'تخطي' }));
-    expect(screen.queryByText('مرحباً بك في ISP-Learn')).not.toBeInTheDocument();
+    expect(screen.queryByText('مرحباً بك في سوان نوم (SoinNum)')).not.toBeInTheDocument();
   });
 
   it('lance la Révision express (3 questions) depuis Accueil, enregistre sans altérer BR-04 et revient à Accueil', async () => {
